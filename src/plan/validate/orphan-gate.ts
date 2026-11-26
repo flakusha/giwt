@@ -16,6 +16,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { verifyIndexStamp } from "../../tickets/index-stamp";
+import { indexArtifactPaths, readIndexStore } from "../../tickets/index-store";
 import type { PlanIndex } from "../orphan-detect";
 import { declaredTags, orphanBindings, orphanTags } from "../orphan-detect";
 import type { Finding } from "./types";
@@ -34,9 +35,10 @@ export interface OrphanGateOptions {
 export function checkOrphans(opts: OrphanGateOptions): Finding[] {
   const findings: Finding[] = [];
   const indexPath = join(opts.ticketsDir, "index.json");
-  if (!existsSync(indexPath)) return findings;
-  // Never errors (policy above) — but a hand-edited index must not be
+  if (!indexArtifactPaths(opts.ticketsDir).some((p) => existsSync(p))) return findings;
+  // Never errors (policy above) — but a hand-edited legacy index must not be
   // silently aggregated either: report it as the advisory remedy instead.
+  // Sharded indexes get the equivalent check via checksums in readIndexStore.
   if (verifyIndexStamp(indexPath) === "mismatch") {
     findings.push({
       gate: "tickets",
@@ -46,12 +48,7 @@ export function checkOrphans(opts: OrphanGateOptions): Finding[] {
     });
     return findings;
   }
-  let index: PlanIndex;
-  try {
-    index = JSON.parse(readFileSync(indexPath, "utf8")) as PlanIndex;
-  } catch {
-    return findings;
-  }
+  const index = readIndexStore(opts.ticketsDir) as PlanIndex;
   const files: Record<string, string> = {};
   for (const dir of [opts.ticketsDir, opts.epicsDir]) {
     if (!existsSync(dir)) continue;

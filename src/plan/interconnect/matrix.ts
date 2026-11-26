@@ -10,8 +10,9 @@
  * paths, **Generates:** for artifacts).
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { basename } from "node:path";
+import { indexArtifactPaths, readIndexStore, ticketsDirOf } from "../../tickets/index-store";
 import type { IndexEntry } from "../../tickets/sync-ticket-types";
 import { buildMatrix, type MatrixRow } from "../feature-matrix";
 import { pushVia } from "./build";
@@ -24,24 +25,21 @@ import type { InterconnectEdge, InterconnectNode, InterconnectOptions } from "./
 const SYNTHETIC_ROWS = new Set(["(untagged)", "(unbound)"]);
 
 /** Ticket-index entries for matrix derivation, or null when derivation is
- * off. Undefined/missing/unparseable indexes all yield null WITHOUT a new
- * finding — buildResolution already emits the degraded-resolution warn for
- * exactly those causes. Entries are not stamp-checked here: the index is
- * read tolerantly, matching buildResolution. Non-object entries (hand-
- * corrupted `null` values) are dropped — buildMatrix dereferences entry
- * fields and would otherwise throw, turning a degraded index into a
- * links CLI crash. */
+ * off. Undefined/missing indexes yield null WITHOUT a new finding —
+ * buildResolution already emits the degraded-resolution warn for exactly
+ * those causes. A corrupt index or checksum/stamp mismatch fails closed via
+ * the seam. Non-object entries are dropped — buildMatrix dereferences entry
+ * fields and would otherwise throw. */
 export function readIndexEntries(
   opts: InterconnectOptions,
 ): Record<string, IndexEntry> | null {
-  if (opts.indexPath === undefined || !existsSync(opts.indexPath)) return null;
-  let raw: unknown;
-  try {
-    raw = JSON.parse(readFileSync(opts.indexPath, "utf8"));
-  } catch {
-    return null; // already warned by buildResolution
+  if (
+    opts.indexPath === undefined
+    || !indexArtifactPaths(ticketsDirOf(opts.indexPath)).some((p) => existsSync(p))
+  ) {
+    return null;
   }
-  if (raw === null || typeof raw !== "object") return null;
+  const raw = readIndexStore(opts.indexPath);
   const entries: Record<string, IndexEntry> = {};
   for (const [extid, entry] of Object.entries(raw as Record<string, unknown>)) {
     if (entry === null || typeof entry !== "object") continue;

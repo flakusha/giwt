@@ -22,7 +22,7 @@ import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { resolveStatus, scanHeaderStatusLines } from "../../plan/status-vocab";
 import { resolveFromRoot } from "../../plan/validate";
-import { assertIndexUnedited } from "../../tickets/index-stamp";
+import { indexArtifactPaths, readIndexStore, ticketsDirOf } from "../../tickets/index-store";
 import { persistIndexCanonical } from "../../tickets/sync-index-write";
 import { normalizeStatus } from "../../tickets/sync-normalize";
 import type { WorktreeConfig } from "../../utils/config";
@@ -93,11 +93,14 @@ function normalizeIndex(
 ): IndexResult {
   const changes: Tally = new Map();
   const unresolved: Tally = new Map();
-  if (!existsSync(indexPath)) return { changes, unresolved, columns: [] };
+  const ticketsDir = ticketsDirOf(indexPath);
+  if (!indexArtifactPaths(ticketsDir).some((p) => existsSync(p))) {
+    return { changes, unresolved, columns: [] };
+  }
 
-  // Fail closed on a stamped-but-mismatched index before consuming it.
-  assertIndexUnedited(indexPath);
-  const index = JSON.parse(readFileSync(indexPath, "utf8")) as Record<
+  // Seam fails closed on a stamped-but-mismatched legacy index or a
+  // checksum-mismatched shard before consuming it.
+  const index = readIndexStore(ticketsDir) as Record<
     string,
     { status?: string; [k: string]: unknown; }
   >;

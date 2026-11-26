@@ -24,14 +24,14 @@ Alternatives: keep the monolith and accept churn; or let each repo patch giwt lo
 
 - Auto-detect legacy single index.json vs sharded layout through a small manifest (layout version, shard list, counts/checksums); no extra flag at call sites.
 - Shards are per ticket-type prefix, so branches touching different types write disjoint files and the single-file churn disappears.
-- One reader/writer used by `giwt sync` (check and `--fix`), the `plan validate` tickets gate, `plan matrix`/`priority`/`code-map`/`links`, and finalize post-merge reconciliation.
-- Migration from a tracked single index.json to shards: atomic, idempotent, and fail-closed on missing or corrupt shards (never degrade to an empty index).
+- One reader/writer used by `giwt sync` (check and `--fix`), the `plan validate` tickets gate, `plan matrix`/`report`/`links`, the metadata/normalization commands, and finalize post-merge reconciliation.
+- Migration from a tracked single index.json to shards via explicit `giwt sync --migrate-shards`: atomic, idempotent, and fail-closed on missing or corrupt shards (never degrade to an empty index).
 - Linked-worktree guard from the 461e906 decision still applies: fix-mode writes are deferred to the target branch, not committed per branch.
 - Legacy repos keep current behavior byte-for-byte.
 
 **Acceptance Criteria:**
 
-- [ ] Fixture with two or more type shards: `giwt sync` check and `--fix` read, reconcile, and write shards; `plan validate`, `plan matrix`, `plan priority`, and `plan links` green against them.
+- [ ] Fixture with two or more type shards: `giwt sync` check and `--fix` read, reconcile, and write shards; `plan validate`, `plan matrix`, `plan report`, and `plan links` green against them.
 - [ ] Corrupt/missing shard and malformed manifest fail closed with path-specific errors; no silent empty index.
 - [ ] Migration from single index.json to shards loses no entries, leaves no tracked monolith, and a rerun is a no-op.
 - [ ] Regression test proves two branches touching different ticket types produce no index conflict.

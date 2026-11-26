@@ -13,9 +13,17 @@
  */
 
 import { existsSync } from "node:fs";
-import { normalize } from "node:path";
+import { basename, normalize } from "node:path";
 import { mapSourcesFor } from "../../commands/plan/code-map";
 import { writeIndexStamp } from "../../tickets/index-stamp";
+import {
+  indexArtifactPaths,
+  LEGACY_INDEX,
+  legacyIndexPath,
+  MANIFEST_NAME,
+  manifestPathOf,
+  refreshShardManifest,
+} from "../../tickets/index-store";
 import { log, raw } from "../../utils/output";
 import { repoIgnoredPaths } from "../../utils/repo-ignore";
 import { buildMap, writeMap } from "../code-map";
@@ -26,7 +34,7 @@ import { asRecord, mergeIndexRecords } from "./json-merge";
 
 function generatedPaths(root: string, planDir: string, ticketsPath: string): string[] {
   return [
-    fromRoot(root, `${ticketsPath}/index.json`),
+    ...indexArtifactPaths(fromRoot(root, ticketsPath)),
     fromRoot(root, `${planDir}/code-map.json`),
     fromRoot(root, `${planDir}/epics-index.md`),
     fromRoot(root, `${planDir}/feature-matrix.md`),
@@ -38,15 +46,14 @@ function readStage(root: string, path: string, stage: number) {
 }
 
 function regenerate(root: string, planDir: string, ticketsPath: string): void {
-  const indexPath = fromRoot(root, `${ticketsPath}/index.json`);
-  if (existsSync(indexPath)) {
+  const ticketsDir = fromRoot(root, ticketsPath);
+  const indexPath = legacyIndexPath(ticketsDir);
+  if (existsSync(indexPath) || existsSync(manifestPathOf(ticketsDir))) {
     // The rebase owns these bytes: a replayed commit may have applied
     // CLEANLY (no generated conflict → no re-stamp in resolveGenerated)
-    // while changing index.json — refresh the fingerprint so the
-    // readTicketIndex authenticity guard below does not misread the
-    // replay as a manual edit. Reproduced: clean-apply replay + stamp →
-    // genMatrix threw "manually edited" mid-rebase.
-    writeIndexStamp(indexPath);
+    // while changing the index — refresh the fingerprint so the reader
+    // authenticity guard does not misread the replay as a manual edit.
+    if (existsSync(indexPath)) writeIndexStamp(indexPath);
     genMatrix({ indexPath, outPath: fromRoot(root, `${planDir}/feature-matrix.md`) });
   }
   const epicsDir = fromRoot(root, `${planDir}/epics`);
@@ -72,9 +79,15 @@ export interface ResolveGeneratedOpts {
 export function resolveGenerated(
   { root, planDir, ticketsPath }: ResolveGeneratedOpts,
 ): string[] {
-  const known = new Set(generatedPaths(root, planDir, ticketsPath));
   const stages = unmergedStages(root);
   const unmerged = [...stages.keys()];
+  const ticketsRel = repoPath(root, fromRoot(root, ticketsPath));
+  const isIndexArtifact = (path: string): boolean =>
+    path.startsWith(`${ticketsRel}/`) && /^index(\.[A-Za-z0-9_-]+)?\.json$/.test(basename(path));
+  const known = new Set([
+    ...generatedPaths(root, planDir, ticketsPath),
+    ...unmerged.filter(isIndexArtifact),
+  ]);
   if (unmerged.length === 0) return [];
   const normalized = (path: string): string => normalize(path).replaceAll("\\", "/");
   // A path the repo itself ignores is a retired artifact: the repo dropped
@@ -94,23 +107,32 @@ export function resolveGenerated(
     return [];
   }
 
-  const indexPath = repoPath(root, `${ticketsPath}/index.json`);
-  if (conflicts.includes(indexPath)) {
+  // Merge shard files independently: branches touching different ticket
+  // types must not turn a disjoint change into a whole-index conflict.
+  const indexConflicts = conflicts.filter(
+    (path) => isIndexArtifact(path) && basename(path) !== MANIFEST_NAME,
+  );
+  for (const path of indexConflicts) {
     const merged = mergeIndexRecords(
-      readStage(root, indexPath, 1),
-      readStage(root, indexPath, 2),
-      readStage(root, indexPath, 3),
+      readStage(root, path, 1),
+      readStage(root, path, 2),
+      readStage(root, path, 3),
     );
-    atomicWrite(fromRoot(root, indexPath), `${JSON.stringify(merged.value, null, 2)}\n`);
-    // giwt-owned write: refresh the authenticity stamp so the merged index
-    // is not flagged as a manual edit by read/use paths.
-    writeIndexStamp(fromRoot(root, indexPath));
+    atomicWrite(fromRoot(root, path), `${JSON.stringify(merged.value, null, 2)}\n`);
+    if (basename(path) === LEGACY_INDEX) writeIndexStamp(fromRoot(root, path));
     if (merged.conflicts.length > 0) {
       log(
         "warn",
         `index fields had competing edits; kept rebase-side values: ${merged.conflicts.join(", ")}`,
       );
     }
+  }
+  if (
+    conflicts.some(isIndexArtifact)
+    && existsSync(manifestPathOf(fromRoot(root, ticketsPath)))
+  ) {
+    // The manifest carries counts/checksums of the merged shard bytes.
+    refreshShardManifest(fromRoot(root, ticketsPath));
   }
 
   // Non-index artifacts keep the replayed (stage-3) side for now; the
@@ -119,7 +141,7 @@ export function resolveGenerated(
   // must NOT be followed by an add — that would stage conflict markers —
   // so the path is left unmerged and the rebase fails safely.
   for (const path of conflicts) {
-    if (path !== indexPath) {
+    if (!indexConflicts.includes(path)) {
       if (runGit(root, "checkout", "--theirs", "--", path).exitCode !== 0) continue;
     }
     runGit(root, "add", "-f", "--", path);

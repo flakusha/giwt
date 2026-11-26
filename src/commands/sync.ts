@@ -8,11 +8,12 @@
  */
 
 import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { warnMissingPlanArtifacts } from "../plan/artifact-init";
 import { buildMap, writeMap } from "../plan/code-map";
 import { genMatrix } from "../plan/feature-matrix";
 import { resolveFromRoot } from "../plan/validate";
+import { indexLayout, LEGACY_INDEX, migrateToShards } from "../tickets/index-store";
 import { runSync, type SyncSummary } from "../tickets/sync-index";
 import { type WorktreeConfig } from "../utils/config";
 import { parseOutFlags, renderRecords } from "../utils/emit";
@@ -34,8 +35,11 @@ export async function sync(
   const hasVerbose = rest.includes("--verbose");
   const hasImport = rest.includes("--import");
   const hasImportBack = rest.includes("--import-back");
+  const hasMigrateShards = rest.includes("--migrate-shards");
   let diffBase = "";
-  const knownFlags = new Set(["--fix", "--verbose", "--import", "--import-back", "--diff-base"]);
+  const knownFlags = new Set(
+    ["--fix", "--verbose", "--import", "--import-back", "--diff-base", "--migrate-shards"],
+  );
   const consumed = new Set<number>();
   for (let i = 0; i < rest.length; i++) {
     if (rest[i] !== "--diff-base") continue;
@@ -43,7 +47,7 @@ export async function sync(
       log("error", "--diff-base requires <ref>");
       log(
         "error",
-        "usage: giwt sync [--fix] [--import] [--import-back] [--verbose] [--diff-base <ref>] [--json|--toml|--emoji]",
+        "usage: giwt sync [--fix] [--import] [--import-back] [--verbose] [--diff-base <ref>] [--migrate-shards] [--json|--toml|--emoji]",
       );
       process.exit(1);
     }
@@ -54,7 +58,7 @@ export async function sync(
   if (unknown.length > 0) {
     log("error", `unknown flag '${unknown[0]}'`);
     raw(
-      "  Usage: giwt sync [--fix] [--import] [--import-back] [--verbose] [--diff-base <ref>] [--json|--toml|--emoji]",
+      "  Usage: giwt sync [--fix] [--import] [--import-back] [--verbose] [--diff-base <ref>] [--migrate-shards] [--json|--toml|--emoji]",
     );
     process.exit(1);
   }
@@ -82,6 +86,31 @@ export async function sync(
       return true;
     }) as never;
   }
+  const ticketsPath = resolve(config.worktreeRoot, config.settings.paths.tickets);
+  let migrationNote: string | undefined;
+  // Opt-in one-way migration runs before any sync reader touches the index.
+  if (hasMigrateShards) {
+    if (existsSync(join(ticketsPath, LEGACY_INDEX))) {
+      const migrated = migrateToShards(ticketsPath);
+      migrationNote = migrated.changed
+        ? `migrated legacy index to ${migrated.shards} shards`
+        : `index already sharded (${migrated.shards} shards)`;
+    } else {
+      // Nothing to migrate: a sharded repo (or one whose index is not yet
+      // generated) must not crash on the opt-in flag.
+      const current = indexLayout(ticketsPath);
+      migrationNote = current.layout === "sharded"
+        ? `index already sharded (${current.shardCount} shards)`
+        : "no legacy index to migrate";
+    }
+    log("info", migrationNote);
+  }
+  // Both lines stay inside the machine-format stdout rerouting window.
+  const layout = indexLayout(ticketsPath);
+  const layoutLabel = layout.layout === "sharded"
+    ? `sharded (${layout.shardCount} shards)`
+    : "legacy (1 file)";
+  log("info", `Index layout: ${layoutLabel}`);
   // Non-gating hint before the sync runs; deliberately inside the
   // machine-format stdout rerouting window so --json/--toml payloads stay
   // pure (the info line follows the report to stderr).
@@ -105,7 +134,10 @@ export async function sync(
   if (summary !== null) {
     // Outcome lands on the run record BEFORE any exit path: the exit hook
     // backfills end/exitCode only, never outcome data.
-    activeRun()?.outcome({ sync: summary });
+    activeRun()?.outcome({
+      sync: summary,
+      ...(migrationNote === undefined ? {} : { indexMigration: migrationNote }),
+    });
   }
   // A --fix pass that changed plan state (index adoption, .md status
   // rewrites, import-back) leaves the generated plan artifacts stale — the

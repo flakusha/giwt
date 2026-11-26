@@ -36,6 +36,8 @@ export interface RunOutcome {
   clean?: string | undefined;
   /** One-line tmp summary (temp-root bytes freed by `giwt tmp`). */
   tmp?: string | undefined;
+  /** One-line shard-migration summary (`giwt sync --migrate-shards`). */
+  indexMigration?: string | undefined;
   /** One-line backup summary (dump/verify archives, chain verdicts). */
   backup?: string | undefined;
   /** One-line intercom summary (init/claim/done/gc). */

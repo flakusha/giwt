@@ -8,8 +8,9 @@
  * path — never a guess, never a silent skip.
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { basename } from "node:path";
+import { indexArtifactPaths, readIndexStore, ticketsDirOf } from "../../tickets/index-store";
 import { canonicalIndexOrder, type IndexEntryLike } from "../index-projection";
 import type { SnapshotFile } from "./snapshot";
 import type { InterconnectFinding } from "./types";
@@ -47,7 +48,7 @@ export function buildResolution(
   for (const f of snapshot) bySlug.set(basename(f.rel).replace(/\.md$/, ""), f.rel);
   const byExtid = new Map<string, string>();
   if (indexPath === undefined) return { bySlug, byExtid };
-  if (!existsSync(indexPath)) {
+  if (!indexArtifactPaths(ticketsDirOf(indexPath)).some((p) => existsSync(p))) {
     findings.push({
       level: "warn",
       file: indexPath,
@@ -56,23 +57,15 @@ export function buildResolution(
     });
     return { bySlug, byExtid };
   }
-  try {
-    const index = canonicalIndexOrder(
-      JSON.parse(readFileSync(indexPath, "utf8")) as Record<string, IndexEntryLike>,
-    );
-    for (const [extid, entry] of Object.entries(index)) {
-      const node = entry.source === undefined
-        ? undefined
-        : bySlug.get(basename(entry.source).replace(/\.md$/, ""));
-      if (node !== undefined) byExtid.set(extid, node);
-    }
-  } catch {
-    findings.push({
-      level: "warn",
-      file: indexPath,
-      field: "index.json",
-      message: `${indexPath}: unparseable ticket index — extid Related resolution degraded`,
-    });
+  // Fail closed: the seam rejects corrupt indexes / mismatched stamps and
+  // checksums instead of degrading resolution on bad data.
+  const index = canonicalIndexOrder(readIndexStore(indexPath) as Record<string, IndexEntryLike>);
+  for (const [extid, entry] of Object.entries(index)) {
+    if (entry === null || typeof entry !== "object") continue;
+    const node = entry.source === undefined
+      ? undefined
+      : bySlug.get(basename(entry.source).replace(/\.md$/, ""));
+    if (node !== undefined) byExtid.set(extid, node);
   }
   return { bySlug, byExtid };
 }

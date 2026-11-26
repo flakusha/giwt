@@ -49,15 +49,14 @@ describe("buildResolution", () => {
     expect(findings[0]?.message).toContain("ticket index missing");
   });
 
-  test("unparseable index degrades with a warn finding", () => {
+  test("unparseable index fails closed with a path-named error", () => {
     const root = mkdtempSync(join(scratchRoot(), "giwt-icresolve-"));
     try {
       const indexPath = join(root, "index.json");
       writeFileSync(indexPath, "{ not json");
       const findings: InterconnectFinding[] = [];
-      const res = buildResolution(snapshot([]), indexPath, findings);
-      expect(res.byExtid.size).toBe(0);
-      expect(findings[0]?.message).toContain("unparseable ticket index");
+      expect(() => buildResolution(snapshot([]), indexPath, findings)).toThrow(indexPath);
+      expect(findings).toEqual([]);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

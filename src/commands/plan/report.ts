@@ -21,7 +21,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { declaredTags, orphanBindings, orphanTags, type PlanIndex } from "../../plan/orphan-detect";
 import { aggregate, byEpic, byTag, danglingRelated } from "../../plan/report-queries";
-import { assertIndexUnedited } from "../../tickets/index-stamp";
+import { readIndexStore } from "../../tickets/index-store";
 import type { WorktreeConfig } from "../../utils/config";
 import { log, raw } from "../../utils/output";
 
@@ -48,14 +48,9 @@ export async function runReport(args: string[], config: WorktreeConfig): Promise
 
   const planDir = join(config.worktreeRoot, ".plan");
   const indexPath = join(planDir, "tickets", "index.json");
-  // Hand-edited index is rejected like every other read/use path — the
-  // report must not silently aggregate out-of-band index data.
-  if (existsSync(indexPath)) {
-    assertIndexUnedited(indexPath);
-  }
-  const index: PlanIndex = existsSync(indexPath)
-    ? JSON.parse(readFileSync(indexPath, "utf8"))
-    : {};
+  // Seam rejects hand-edited legacy indexes and checksum-mismatched shards:
+  // the report must not silently aggregate out-of-band index data.
+  const index: PlanIndex = readIndexStore(indexPath) as PlanIndex;
   const files: Record<string, string> = {};
   const known = new Set<string>();
   for (const dir of [".plan/epics", ".plan/tickets"]) {

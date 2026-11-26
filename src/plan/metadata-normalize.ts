@@ -21,7 +21,7 @@
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { writeIndexStamp } from "../tickets/index-stamp";
+import { indexArtifactPaths, readIndexStore, writeIndexStore } from "../tickets/index-store";
 import { canonicalIndexOrder, type IndexEntryLike, projectIndex } from "./index-projection";
 import { applyRewrites, planFile, type PlanRewrite, relatedRefs } from "./metadata-fields";
 
@@ -115,8 +115,8 @@ export function normalizePlanMetadata(opts: NormalizePlanOptions): NormalizePlan
   let indexEpicsFilled = 0;
   let indexProjectsFilled = 0;
   let indexDeferred = false;
-  if (existsSync(indexPath)) {
-    const index = JSON.parse(readFileSync(indexPath, "utf8")) as Record<string, IndexEntryLike>;
+  if (indexArtifactPaths(ticketsDir).some((p) => existsSync(p))) {
+    const index = readIndexStore(indexPath) as Record<string, IndexEntryLike>;
     const { next, tagsFilled, epicsFilled, projectsFilled } = projectIndex(index, (src) => {
       const abs = join(root, src);
       return existsSync(abs) ? readFileSync(abs, "utf8") : null;
@@ -127,12 +127,9 @@ export function normalizePlanMetadata(opts: NormalizePlanOptions): NormalizePlan
     if ((tagsFilled > 0 || epicsFilled > 0 || projectsFilled > 0) && !dryRun) {
       if (allowIndexWrite) {
         // Sorted, not insertion order, so a key added out of band lands where
-        // giwt expects it instead of wherever it was appended.
-        writeFileSync(indexPath, JSON.stringify(canonicalIndexOrder(next), null, 2) + "\n");
-        // giwt-owned write: refresh the authenticity stamp, or the next
-        // verified read (ticket close/copy, plan matrix) would false-reject
-        // this frontmatter-driven projection as a manual edit.
-        writeIndexStamp(indexPath);
+        // giwt expects it instead of wherever it was appended. The seam
+        // preserves the active layout and refreshes its integrity metadata.
+        writeIndexStore({ repoRoot: root, indexPath, sorted: canonicalIndexOrder(next) });
       } else {
         indexDeferred = true;
       }

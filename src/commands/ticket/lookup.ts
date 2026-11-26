@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 giwt Contributors
 
-import { existsSync, readFileSync } from "node:fs";
 import { basename, resolve } from "path";
-import { assertIndexUnedited } from "../../tickets/index-stamp";
+import { readIndexStore } from "../../tickets/index-store";
 import type { IndexEntry } from "../../tickets/sync-ticket";
 import { extidForHash, resolveExtid } from "../resolver";
 
@@ -16,21 +15,11 @@ export function readTicketIndex(
   checkoutRoot: string,
   ticketsPath: string,
 ): Record<string, IndexEntry> {
-  const indexPath = resolve(checkoutRoot, ticketsPath, "index.json");
   // Missing index degrades to an empty one: worktrees no longer carry a
-  // per-branch index.json (it is regenerated post-merge on the target
-  // branch), so lookups proceed on .md-only data. Corrupt index stays an
-  // error; a hand-edited index is rejected (frontmatter is source of
-  // truth — FEAT-reject-manual-edits-to-plan-tickets-index).
-  if (!existsSync(indexPath)) {
-    return {};
-  }
-  assertIndexUnedited(indexPath);
-  try {
-    return JSON.parse(readFileSync(indexPath, "utf8")) as Record<string, IndexEntry>;
-  } catch (error) {
-    throw new Error(`${indexPath}: invalid JSON (${(error as Error).message})`, { cause: error });
-  }
+  // per-branch index (it is regenerated post-merge on the target branch),
+  // so lookups proceed on .md-only data. The seam rejects corrupt indexes,
+  // hand-edited legacy indexes, and checksum-mismatched shards.
+  return readIndexStore(resolve(checkoutRoot, ticketsPath)) as Record<string, IndexEntry>;
 }
 
 /** Resolve a `name|extid` operand against a parsed index: exact key match

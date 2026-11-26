@@ -4,9 +4,9 @@
 // ── Read git issues / index.json ──────────────────────────────
 
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
 import { isolatedGitEnv } from "../utils/git";
 import { log } from "../utils/output";
+import { readIndexStore } from "./index-store";
 import type { GitIssue, IndexEntry } from "./sync-ticket-types";
 
 export interface GitIssueRead {
@@ -211,13 +211,7 @@ export function logFixRefusal(
 }
 
 export function readIndex(indexPath: string): Record<string, IndexEntry> {
-  if (!existsSync(indexPath)) return {};
-  try {
-    return JSON.parse(readFileSync(indexPath, "utf8")) as Record<string, IndexEntry>;
-  } catch (error) {
-    // A corrupt index must fail loudly: degrading to {} lets --fix rebuild
-    // index.json from .md files and silently drop phantom entries. Mirrors
-    // commands/ticket/lookup.ts so every index reader reports the same way.
-    throw new Error(`${indexPath}: invalid JSON (${(error as Error).message})`, { cause: error });
-  }
+  // Shared seam: legacy stamp and shard checksums fail closed, a missing
+  // index still degrades to {} so --fix can rebuild it from .md files.
+  return readIndexStore(indexPath) as Record<string, IndexEntry>;
 }

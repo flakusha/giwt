@@ -21,8 +21,8 @@
  * diagnosis explicit and greppable, not parsed.
  */
 
-import { readFileSync, writeFileSync } from "node:fs";
-import { assertIndexUnedited } from "../tickets/index-stamp";
+import { existsSync, writeFileSync } from "node:fs";
+import { indexArtifactPaths, readIndexStore, ticketsDirOf } from "../tickets/index-store";
 import { type IndexEntry, normalizeStatus } from "../tickets/sync-ticket";
 import { generatedHeader } from "../utils/reuse-toml";
 
@@ -235,18 +235,14 @@ export function generateMatrixMarkdown(
  * A hand-edited index (stamp mismatch) is rejected with the remedy message
  * — the matrix is a projection of frontmatter, never of manual index data. */
 export function readTicketIndex(indexPath: string): Record<string, IndexEntry> {
-  assertIndexUnedited(indexPath);
-  let text: string;
-  try {
-    text = readFileSync(indexPath, "utf8");
-  } catch (error) {
-    throw new Error(`${indexPath}: unreadable (${(error as Error).message})`, { cause: error });
+  // The matrix never invents an empty index: a missing one is an error, as
+  // it was before the seam (the check gate must surface the bad path).
+  if (!indexArtifactPaths(ticketsDirOf(indexPath)).some((path) => existsSync(path))) {
+    throw new Error(`${indexPath}: unreadable (missing ticket index)`);
   }
-  try {
-    return JSON.parse(text) as Record<string, IndexEntry>;
-  } catch (error) {
-    throw new Error(`${indexPath}: invalid JSON (${(error as Error).message})`, { cause: error });
-  }
+  // The seam enforces the stamp (legacy) / checksums (shards) and names the
+  // path on corrupt input — the matrix is a projection of frontmatter only.
+  return readIndexStore(indexPath) as Record<string, IndexEntry>;
 }
 
 /** Build + render without writing — the --check/--json path. */

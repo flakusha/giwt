@@ -10,7 +10,7 @@
 
 import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { assertIndexUnedited } from "../tickets/index-stamp";
+import { indexArtifactPaths, readIndexStore, ticketsDirOf } from "../tickets/index-store";
 import { persistIndexCanonical } from "../tickets/sync-index-write";
 import type { WorktreeConfig } from "../utils/config";
 import { log, raw } from "../utils/output";
@@ -118,13 +118,13 @@ export async function runEpicOwnerPick(args: string[], config: WorktreeConfig): 
   }
 
   const indexPath = join(planDir, "tickets", "index.json");
-  if (!existsSync(indexPath)) {
+  if (!indexArtifactPaths(ticketsDirOf(indexPath)).some((p) => existsSync(p))) {
     log("warn", `ticket index not found: ${indexPath}`);
     return;
   }
-  // Fail closed on a stamped-but-mismatched index before consuming it.
-  assertIndexUnedited(indexPath);
-  const index = JSON.parse(readFileSync(indexPath, "utf8")) as Record<string, IndexEntryLike>;
+  // Seam fails closed on a stamped-but-mismatched legacy index or a
+  // checksum-mismatched shard before consuming it.
+  const index = readIndexStore(indexPath) as Record<string, IndexEntryLike>;
   const next: Record<string, IndexEntryLike> = { ...index };
   let mdRewritten = 0;
   const owners = new Map<string, string>();
