@@ -3,7 +3,7 @@
 
 # FEAT: support sharded ticket index for sync and plan gates
 
-**Status:** Not Started
+**Status:** In Progress
 **Priority:** high
 **Effort:** Large
 **Tags:** tickets, sync, plan
