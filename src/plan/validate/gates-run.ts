@@ -23,6 +23,7 @@ import {
   checkStatusVocab,
   checkTicketIndex,
 } from "./content-gates";
+import { checkCaveatsCoverage, checkTitleDrift, checkUnknownHeaders } from "./corpus-gates";
 import {
   fixBacklogGate,
   fixCodeMapGate,
@@ -60,6 +61,11 @@ export function runGate(
         // same scope as checkTicketFormat (undefined = full scan, vacuous).
         ...checkTicketCaveats(opts.ticketsDir, scope.includeTicket),
         ...checkEpicFormat(opts.epicsDir, scope.includeEpic),
+        // Warn-only corpus gates: unknown headers + title drift ride the
+        // diff scope; the coverage metric is deliberately repo-wide.
+        ...checkUnknownHeaders(opts.ticketsDir, scope.includeTicket),
+        ...checkTitleDrift(opts.ticketsDir, scope.includeTicket),
+        ...checkCaveatsCoverage(opts.ticketsDir),
       ];
       return { gate, pass: findings.filter((f) => f.level === "error").length === 0, findings };
     }

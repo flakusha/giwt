@@ -1519,7 +1519,7 @@ describe("validate / worktree path resolution", () => {
       const format = result.results[0]!;
       expect(format.gate).toBe("format");
       expect(format.pass).toBe(true);
-      expect(format.findings).toEqual([]);
+      expect(format.findings.filter((f) => f.level === "error")).toEqual([]);
       // The path join() used to fabricate must not appear in any finding.
       expect(format.findings.some((f) => f.message.includes(join(wtRoot, mainRoot)))).toBe(
         false,
@@ -1561,20 +1561,22 @@ describe("renderValidateSummary / bounded default output", () => {
 
       const gateLine = lines.find((l) => l.includes("format"));
       expect(gateLine).toBeDefined();
-      expect(gateLine).toContain("FAIL (150 error(s))");
+      expect(gateLine).toContain("FAIL (150 error(s)");
 
       const findingLines = lines.filter((l) => l.includes("missing required section"));
       expect(findingLines).toHaveLength(MAX_LISTED_FINDINGS);
 
+      const formatFindings = result.results.find((r) => r.gate === "format")!.findings;
+      expect(formatFindings.filter((f) => f.level === "error")).toHaveLength(150);
       const moreLine = lines.find((l) => l.includes("more"));
-      expect(moreLine).toContain(`… and ${150 - MAX_LISTED_FINDINGS} more`);
+      expect(moreLine).toContain(`… and ${formatFindings.length - MAX_LISTED_FINDINGS} more`);
       expect(moreLine).toContain("--json");
     } finally {
       fx.cleanup();
     }
   });
 
-  test("passing gate reports a single OK line with no findings", () => {
+  test("passing gate reports OK with only warn-level findings", () => {
     const fx = makeFixture();
     try {
       writeTicket(fx, "TASK-good.md");
@@ -1596,10 +1598,13 @@ describe("renderValidateSummary / bounded default output", () => {
         runSync: () => 0,
       });
       const lines = renderValidateSummary(result);
-      expect(lines).toHaveLength(1);
       expect(lines[0]).toContain("✓");
       expect(lines[0]).toContain("OK");
       expect(lines[0]).not.toContain("FAIL");
+      // Warn-only corpus gates (title drift + caveats coverage) always add
+      // findings, even on a green gate — the metric line pins the shape.
+      expect(lines.some((l) => l.includes("caveats coverage:"))).toBe(true);
+      expect(lines.filter((l) => l.includes("✗"))).toHaveLength(0);
     } finally {
       fx.cleanup();
     }
@@ -2217,7 +2222,9 @@ describe("validate / caveats gate", () => {
       const msgs = messages(result);
       expect(result.results.find((r) => r.gate === "format")!.pass).toBe(true);
       expect(msgs.some((m) => m.includes("FEAT-legacy.md"))).toBe(false);
-      expect(msgs.some((m) => m.includes("**Caveats:**"))).toBe(false);
+      expect(msgs.some((m) => m.includes("**Caveats:**") && !m.includes("caveats coverage:"))).toBe(
+        false,
+      );
     } finally {
       fx.cleanup();
     }
@@ -2228,7 +2235,9 @@ describe("validate / caveats gate", () => {
     try {
       const result = runValidate(scopeOpts(fx, ["format"]));
       const msgs = messages(result);
-      expect(msgs.some((m) => m.includes("**Caveats:**"))).toBe(false);
+      expect(msgs.some((m) => m.includes("**Caveats:**") && !m.includes("caveats coverage:"))).toBe(
+        false,
+      );
       expect(result.results.find((r) => r.gate === "format")!.pass).toBe(true);
     } finally {
       fx.cleanup();

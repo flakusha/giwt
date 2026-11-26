@@ -2988,6 +2988,22 @@
     "source": ".plan/tickets/TASK-backlog-dir-requirement-should-be-optional-given-ticket-epic.md",
     "status": "done"
   },
+  "TASK-CAVEATS-COVERAGE-METRIC-FOR-THE-TICKET-CORPUS": {
+    "hash": "b190df1",
+    "git_issue": "b190df1",
+    "extid": "TASK-CAVEATS-COVERAGE-METRIC-FOR-THE-TICKET-CORPUS",
+    "type": "TASK",
+    "title": "caveats coverage metric for the ticket corpus",
+    "label": "task",
+    "priority": "Medium",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "validate"
+    ],
+    "source": ".plan/tickets/TASK-caveats-coverage-metric-for-the-ticket-corpus.md",
+    "status": "in_progress"
+  },
   "TASK-COLOCATION-SWEEP-STRANDED-TESTS-GPG-UNLOCK-SPLIT-TESTKIT": {
     "hash": "e2ad352",
     "git_issue": "e2ad352",
@@ -3034,6 +3050,22 @@
     ],
     "source": ".plan/tickets/TASK-consolidation-worktree-bootstrap-scanflags-stale-size-allow.md",
     "status": "done"
+  },
+  "TASK-DETECT-TITLE-DRIFT-BETWEEN-TICKET-FILENAME-SLUG-AND-H1": {
+    "hash": "ae73e94",
+    "git_issue": "ae73e94",
+    "extid": "TASK-DETECT-TITLE-DRIFT-BETWEEN-TICKET-FILENAME-SLUG-AND-H1",
+    "type": "TASK",
+    "title": "detect title drift between ticket filename slug and H1",
+    "label": "task",
+    "priority": "Medium",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "validate"
+    ],
+    "source": ".plan/tickets/TASK-detect-title-drift-between-ticket-filename-slug-and-h1.md",
+    "status": "in_progress"
   },
   "TASK-DOCUMENT-JJ-INSTALLER-PATH-AND-VERSION-CHURN-POLICY": {
     "hash": "eca286e",
@@ -3235,6 +3267,22 @@
     ],
     "source": ".plan/tickets/TASK-plan-validate-scope-ticket-format-link-gates-to-the-diff-bas.md",
     "status": "done"
+  },
+  "TASK-PLAN-VALIDATE-WARN-ON-UNKNOWN-TICKET-HEADERS": {
+    "hash": "120862f",
+    "git_issue": "120862f",
+    "extid": "TASK-PLAN-VALIDATE-WARN-ON-UNKNOWN-TICKET-HEADERS",
+    "type": "TASK",
+    "title": "plan validate: warn on unknown ticket headers",
+    "label": "task",
+    "priority": "Medium",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "validate"
+    ],
+    "source": ".plan/tickets/TASK-plan-validate-warn-on-unknown-ticket-headers.md",
+    "status": "in_progress"
   },
   "TASK-PRE-COMMIT-HOOK-S-2S-RATIONALE-FOR-THE-UNCONDITIONAL-FULL-GA": {
     "hash": "663605b",
