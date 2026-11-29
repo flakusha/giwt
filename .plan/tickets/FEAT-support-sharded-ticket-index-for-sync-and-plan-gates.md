@@ -3,7 +3,7 @@
 
 # FEAT: support sharded ticket index for sync and plan gates
 
-**Status:** In Progress
+**Status:** Done
 **Priority:** high
 **Effort:** Large
 **Tags:** tickets, sync, plan
@@ -43,3 +43,5 @@ Alternatives: keep the monolith and accept churn; or let each repo patch giwt lo
 **Caveats:** TOCTOU: shard writes must be atomic across files. Security: manifest paths must stay inside the tickets dir. Authorization: n/a. Parallelism: branches touch disjoint shard paths by construction. Partial failure: all shards roll back together. Rollback: restore the single-file index from git. Observability: `sync` report names the active layout and shard count.
 
 **Related:** loop-lore `TASK-split-ticket-index-before-1-0-0` (f7e7988), `TASK-shard-tickets-index-or-stop-per-branch-index-commits` (461e906).
+
+**Resolved:** 2026-11-29 registry-driven close: git issue e5772b8 (registry tip: cfc2c0a Konstantin Fedotov Close issue)

@@ -3,7 +3,7 @@
 
 # TASK: object-to-md serializer for lossless ticket regeneration
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** high
 **Effort:** Large
 **Tags:** serializer, roundtrip
@@ -19,6 +19,7 @@ The md-to-object direction exists (parse to index.json) but no object-to-md seri
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated
+**Resolved:** 2026-11-29T05:14:50.000Z src/tickets/ticket-document.ts + src/document/ (strict multi-format API); `giwt document check .plan/tickets/*.md` and bun test src/document/document.test.ts src/tickets/ticket-document.test.ts

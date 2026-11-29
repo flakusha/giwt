@@ -2503,7 +2503,7 @@
       "plan"
     ],
     "source": ".plan/tickets/FEAT-support-sharded-ticket-index-for-sync-and-plan-gates.md",
-    "status": "open"
+    "status": "done"
   },
   "FEAT-SYNC-RE-READS-TAGS-EPIC-RELATED-FOR-ENTRIES-ALREADY-IN-THE-I": {
     "hash": "10d664b",
@@ -3215,7 +3215,7 @@
       "roundtrip"
     ],
     "source": ".plan/tickets/TASK-object-to-md-serializer-for-lossless-ticket-regeneration.md",
-    "status": "open"
+    "status": "done"
   },
   "TASK-PLAN-VALIDATE-REJECT-CASE-INSENSITIVE-TICKET-FILENAME-COLLIS": {
     "hash": "6093563",

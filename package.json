@@ -7,6 +7,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./document": "./src/document/index.ts",
     "./package.json": "./package.json"
   },
   "bin": {
@@ -39,7 +40,10 @@
   },
   "dependencies": {
     "@optique/core": "^1.2.6",
-    "@optique/run": "^1.2.6"
+    "@optique/run": "^1.2.6",
+    "@xmldom/xmldom": "^0.9.12",
+    "parse5": "^8.1.1",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@types/bun": "^1.4.2",

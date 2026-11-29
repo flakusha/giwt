@@ -26,6 +26,7 @@ import { execute as createCmd } from "./commands/create";
 import { execute as diffCmd } from "./commands/diff";
 import { docs } from "./commands/docs";
 import { doctor } from "./commands/doctor";
+import { runDocument as documentCmd } from "./commands/document";
 import { edit } from "./commands/edit";
 import { finalize } from "./commands/finalize";
 import { gi } from "./commands/gi";
@@ -103,6 +104,10 @@ export const commands: Record<string, CommandHandler> = {
   "docs": {
     description: "List, show, search, or dump the repo's markdown docs",
     run: docs,
+  },
+  "document": {
+    description: "Strict document parser/serializer/converter (md, json, toml, yaml, xml, html)",
+    run: documentCmd,
   },
   "comment": {
     description: "Add comment to issue",
