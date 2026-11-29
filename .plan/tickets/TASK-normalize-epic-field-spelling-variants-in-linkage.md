@@ -23,3 +23,4 @@ The linkage gate only recognizes the **Epic:** spelling, so the **Epic**: varian
 - [x] Tests passing
 - [x] Documentation updated
 **Resolved:** 2026-11-26T12:50:21.809Z
+**Resolved:** 2026-11-26T13:19:56.847Z Verified in installed tree: fence-aware status scan and colon-inside/outside-bold Epic regex; behavioral proof via loop-lore verification script
