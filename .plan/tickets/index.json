@@ -1723,7 +1723,7 @@
       "diff"
     ],
     "source": ".plan/tickets/FEAT-document-diff-across-formats.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "f676d78"
   },
   "FEAT-DOCUMENT-SEMANTIC-SEARCH": {

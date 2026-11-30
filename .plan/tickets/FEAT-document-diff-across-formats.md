@@ -3,7 +3,7 @@
 
 # FEAT: document diff across formats
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** medium
 **Effort:** Small
 **Tags:** document, diff

@@ -26,6 +26,7 @@ const USAGE = [
   "  convert <from> <to> <profile> <file|-> [--out <path>] [--lenient]",
   "                                     profiles: ticket (md↔json), data (json/toml/yaml), tree (xml/html/json)",
   "  check <file ...>                   parse→serialize→parse fixed-point check (format by extension)",
+  "  diff <a> <b> [--format <fmt>] [--json]  normalize both to canonical form (default md) then diff",
 ];
 
 function readInput(file: string): string {
@@ -76,6 +77,72 @@ function formatFromExtension(file: string): DocumentFormat {
   const format = map[ext];
   if (format === undefined) throw new Error(`document check: no format for '${file}'`);
   return format;
+}
+
+function canonical(file: string, from: DocumentFormat, to: string): string {
+  const text = readInput(file);
+  if (from === to) {
+    try {
+      return serializeDocument(parseDocument(text, { format: from, source: file }), {
+        pretty: true,
+      });
+    } catch {
+      return text;
+    }
+  }
+  if (to === "md" && from === "json") {
+    try {
+      return convertDocument(text, {
+        from: "json",
+        to: "md",
+        profile: "ticket",
+        strict: false,
+        source: file,
+      });
+    } catch { /* fall through */ }
+  }
+  try {
+    return convertDocument(text, {
+      from,
+      to: to as DocumentFormat,
+      profile: "data",
+      strict: false,
+      source: file,
+    });
+  } catch { /* fall through */ }
+  try {
+    return convertDocument(text, {
+      from,
+      to: to as DocumentFormat,
+      profile: "tree",
+      strict: false,
+      source: file,
+    });
+  } catch { /* fall through */ }
+  try {
+    return serializeDocument(parseDocument(text, { format: from, source: file }), { pretty: true });
+  } catch {
+    return text;
+  }
+}
+
+function unifiedDiff(a: string, b: string, la: string, lb: string): string {
+  const aLines = a.split("\n");
+  const bLines = b.split("\n");
+  const lines: string[] = [`--- ${la}`, `+++ ${lb}`];
+  const n = aLines.length, m = bLines.length;
+  let i = 0;
+  while (i < n && i < m && aLines[i] === bLines[i]) i++;
+  let j = n - 1, k = m - 1;
+  while (j >= i && k >= i && aLines[j] === bLines[k]) {
+    j--;
+    k--;
+  }
+  for (let p = 0; p < i; p++) lines.push(` ${aLines[p]}`);
+  for (let p = i; p <= j; p++) lines.push(`-${aLines[p]}`);
+  for (let p = i; p <= k; p++) lines.push(`+${bLines[p]}`);
+  for (let p = j + 1; p < n; p++) lines.push(` ${aLines[p]}`);
+  return lines.join("\n");
 }
 
 export async function runDocument(args: string[]): Promise<void> {
@@ -163,6 +230,27 @@ export async function runDocument(args: string[]): Promise<void> {
     }
     if (failures.length > 0) throw new Error(`document check failed: ${failures.join(", ")}`);
     raw(`ok document check ${files.length} file(s) round-trip clean`);
+    return;
+  }
+
+  if (mode === "diff") {
+    const a = rest[0];
+    const b = rest[1];
+    if (!a || !b) throw new Error("document diff: expected <a> <b>");
+    const format = flagValue(rest, "--format") ?? "md";
+    const json = rest.includes("--json");
+    const fa = formatFromExtension(a);
+    const fb = formatFromExtension(b);
+    const ca = canonical(a, fa, format);
+    const cb = canonical(b, fb, format);
+    const identical = ca === cb;
+    const diffText = unifiedDiff(ca, cb, a, b);
+    if (json) {
+      raw(JSON.stringify({ a, b, format, identical, diff: diffText }, null, 2));
+    } else {
+      if (identical) raw("no differences");
+      else raw(diffText);
+    }
     return;
   }
 
