@@ -37,6 +37,7 @@ import { skipLedgerApplicable } from "../vcs/guard";
 import { runResurrected, runWeave } from "./history-detectors";
 import { runJjAudit } from "./history-jj-audit";
 import { runPijulAudit } from "./history-pijul-audit";
+import { runHistorySearch } from "./history-search";
 
 const REASON_LABELS: Record<FindingReason, string> = {
   "duplicate-patch-id": "patch-id already in target history",
@@ -56,6 +57,7 @@ const USAGE_LINES = [
   "         giwt history skips [--vs <ref>] [--json|--toml|--emoji]",
   "         giwt history resurrected <dir>… [--json|--toml|--emoji]",
   "         giwt history weave <file>… [--baseline <ref-or-file>] [--json|--toml|--emoji]",
+  "         giwt history search <query>",
 ];
 
 function usageError(message: string): never {
@@ -245,12 +247,13 @@ export async function history(
   const subcommand = rest[0];
   if (
     subcommand === "audit" || subcommand === "skips" || subcommand === "resurrected"
-    || subcommand === "weave"
+    || subcommand === "weave" || subcommand === "search"
   ) {
     rest.shift();
     if (subcommand === "audit") return runAudit(rest, config, format);
     if (subcommand === "skips") return runSkips(rest, config, format);
     if (subcommand === "resurrected") return runResurrected(rest, config, format);
+    if (subcommand === "search") return runHistorySearch(rest, config);
     return runWeave(rest, config, format);
   }
   if (subcommand !== undefined) usageError(`unknown subcommand '${subcommand}'`);

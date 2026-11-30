@@ -3,7 +3,7 @@
 
 # FEAT: history search commits
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** medium
 **Effort:** Medium
 **Tags:** history, search, audit

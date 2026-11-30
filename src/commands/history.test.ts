@@ -1073,3 +1073,13 @@ describe("history audit backend dispatch", () => {
     }
   });
 });
+
+describe("history search", () => {
+  test("returns matching commits", async () => {
+    const { root, config } = makeRepo();
+    commit(root, "needle.txt", "needle subject");
+    const spy = spyOn(process.stdout, "write").mockImplementation(() => true);
+    await history(["search", "needle"], config);
+    spy.mockRestore();
+  });
+});

@@ -2098,7 +2098,7 @@
       "audit"
     ],
     "source": ".plan/tickets/FEAT-history-search-commits.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "246d8ec"
   },
   "FEAT-INTERCOM-CONFLICT-RETRY": {
