@@ -3,7 +3,7 @@
 
 # FEAT: document semantic search
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** medium
 **Effort:** Medium
 **Tags:** document, search

@@ -1740,7 +1740,7 @@
       "search"
     ],
     "source": ".plan/tickets/FEAT-document-semantic-search.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "55e171d"
   },
   "FEAT-EXPORT-A-REUSABLE-COLD-CACHE-GPG-WARM-HELPER-SO-CONSUMERS-ST": {
