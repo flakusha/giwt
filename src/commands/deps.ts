@@ -49,6 +49,28 @@ function parseBunOutdated(stdout: string): DepOutdated[] {
   return rows;
 }
 
+function runAuditPm(
+  pm: string,
+  cwd: string,
+): { stdout: string; stderr: string; code: number; missing: boolean; } {
+  const cmd = pm === "uv"
+    ? ["uv", "audit"]
+    : pm === "cargo"
+    ? ["cargo", "audit"]
+    : ["bun", "audit"];
+  let r;
+  try {
+    r = spawnSync(cmd, { cwd, stdout: "pipe", stderr: "pipe" });
+  } catch {
+    return { stdout: "", stderr: "", code: 127, missing: true };
+  }
+  const stdout = new TextDecoder().decode(r.stdout ?? new Uint8Array());
+  const stderr = new TextDecoder().decode(r.stderr ?? new Uint8Array());
+  const code = r.exitCode ?? 0;
+  const missing = code === 127 || /not found|No such file|command not found/i.test(stderr);
+  return { stdout, stderr, code, missing };
+}
+
 function runPm(pm: string, cwd: string): { stdout: string; stderr: string; code: number; } {
   const cmd = pm === "uv"
     ? ["uv", "pip", "list", "--outdated"]
@@ -66,8 +88,8 @@ function runPm(pm: string, cwd: string): { stdout: string; stderr: string; code:
 export async function deps(args: string[], config: WorktreeConfig): Promise<void> {
   const { format, rest } = parseOutFlags(args);
   const sub = rest[0];
-  if (sub !== "outdated") {
-    raw("usage: giwt deps outdated [--pm bun|uv|cargo|auto] [--json|--toml|--emoji]");
+  if (sub !== "outdated" && sub !== "audit") {
+    raw("usage: giwt deps outdated|audit [--pm bun|uv|cargo|auto] [--json|--toml|--emoji]");
     return;
   }
   let pm = "bun";
@@ -80,6 +102,16 @@ export async function deps(args: string[], config: WorktreeConfig): Promise<void
     }
   }
   if (pm === "auto") pm = "bun";
+  if (sub === "audit") {
+    const { stdout, stderr, missing } = runAuditPm(pm, config.repoRoot);
+    if (missing) {
+      raw(`warn: ${pm} audit tool not available; skipping`);
+      return;
+    }
+    if (stdout.trim()) raw(stdout.trim());
+    if (stderr.trim()) raw(stderr.trim());
+    return;
+  }
   const { stdout, stderr } = runPm(pm, config.repoRoot);
   let rows: DepOutdated[] = [];
   if (pm === "bun") {

@@ -1550,7 +1550,7 @@
       "security"
     ],
     "source": ".plan/tickets/FEAT-deps-audit.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "ae344a1"
   },
   "FEAT-DEPS-LOCK-CHECK": {

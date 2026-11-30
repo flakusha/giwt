@@ -3,7 +3,7 @@
 
 # FEAT: deps audit
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** low
 **Effort:** Small
 **Tags:** deps, security
