@@ -3170,6 +3170,20 @@
     "source": ".plan/tickets/TASK-giwt-ticket-create-tickets-from-inside-a-worktree.md",
     "status": "done"
   },
+  "TASK-METADATA-PROBE": {
+    "hash": "523e375",
+    "git_issue": "523e375",
+    "extid": "TASK-METADATA-PROBE",
+    "type": "TASK",
+    "title": "metadata probe",
+    "label": "task",
+    "priority": "medium",
+    "epic": "",
+    "project": "",
+    "tags": [],
+    "source": ".plan/tickets/TASK-METADATA-PROBE.md",
+    "status": "done"
+  },
   "TASK-MIGRATE-PLAN-BACKLOG-SYNC-TO-A-TOP-LEVEL-BACKLOG-COMMAND": {
     "hash": "dfecf6f",
     "git_issue": "dfecf6f",
@@ -3424,6 +3438,20 @@
       "verification"
     ],
     "source": ".plan/tickets/TASK-verify-feat-chat-finishers-ticket-claims-before-merge.md",
+    "status": "done"
+  },
+  "TASK-WORKTREE-TICKET-CREATION-WORKS": {
+    "hash": "177587f",
+    "git_issue": "177587f",
+    "extid": "TASK-WORKTREE-TICKET-CREATION-WORKS",
+    "type": "TASK",
+    "title": "worktree ticket creation works",
+    "label": "task",
+    "priority": "medium",
+    "epic": "",
+    "project": "",
+    "tags": [],
+    "source": ".plan/tickets/TASK-WORKTREE-TICKET-CREATION-WORKS.md",
     "status": "done"
   }
 }
