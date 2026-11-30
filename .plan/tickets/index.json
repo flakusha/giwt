@@ -1706,7 +1706,7 @@
       "conversion"
     ],
     "source": ".plan/tickets/FEAT-document-batch-conversion.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "0422e40"
   },
   "FEAT-DOCUMENT-DIFF-ACROSS-FORMATS": {

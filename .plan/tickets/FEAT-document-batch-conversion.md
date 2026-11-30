@@ -3,7 +3,7 @@
 
 # FEAT: document batch conversion
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** low
 **Effort:** Small
 **Tags:** document, conversion

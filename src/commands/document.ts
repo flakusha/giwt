@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 giwt Contributors
+// size-allow: 300
 
 /** `giwt document` — CLI for strict document parse/serialize/convert. */
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { extname, resolve } from "node:path";
 import {
   type ConversionProfile,
@@ -23,7 +24,7 @@ const USAGE = [
   "                                     JSON DocumentObject on stdout (strict by default)",
   "  serialize <format> <file.json> [--out <path>]",
   "                                     render a DocumentObject (or bare data JSON) to text",
-  "  convert <from> <to> <profile> <file|-> [--out <path>] [--lenient]",
+  "  convert <from> <to> <profile> <file|dir|-> [--out <path>] [--lenient]",
   "                                     profiles: ticket (md↔json), data (json/toml/yaml), tree (xml/html/json)",
   "  check <file ...>                   parse→serialize→parse fixed-point check (format by extension)",
   "  diff <a> <b> [--format <fmt>] [--json]  normalize both to canonical form (default md) then diff",
@@ -145,6 +146,16 @@ function unifiedDiff(a: string, b: string, la: string, lb: string): string {
   return lines.join("\n");
 }
 
+function walkFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = resolve(dir, entry.name);
+    if (entry.isDirectory()) out.push(...walkFiles(full));
+    else if (entry.isFile()) out.push(full);
+  }
+  return out;
+}
+
 export async function runDocument(args: string[]): Promise<void> {
   if (args.length === 0 || args.includes("--help") || args.includes("-h")) {
     for (const line of USAGE) raw(line);
@@ -200,10 +211,25 @@ export async function runDocument(args: string[]): Promise<void> {
     if (profile !== "ticket" && profile !== "data" && profile !== "tree") {
       throw new Error(`document convert: unknown profile '${profile ?? ""}'`);
     }
-    const file = rest[3];
-    if (!file) throw new Error("document convert: expected <file|->");
+    const target = rest[3];
+    if (!target) throw new Error("document convert: expected <file|dir|->");
+    if (target !== "-" && statSync(target).isDirectory()) {
+      const outDir = out ?? target + "-converted";
+      const files = walkFiles(target).filter((f) => formatFromExtension(f) === from);
+      let count = 0;
+      for (const file of files) {
+        const rel = file.slice(resolve(target).length + 1);
+        const dest = resolve(outDir, rel).replace(new RegExp("\\." + from + "$"), "." + to);
+        mkdirSync(resolve(dest, ".."), { recursive: true });
+        const text = convertDocument(readInput(file), { from, to, profile, strict });
+        writeFileSync(dest, text);
+        count++;
+      }
+      raw(`ok document convert ${count} file(s) -> ${outDir}`);
+      return;
+    }
     output({
-      text: convertDocument(readInput(file), { from, to, profile, strict }),
+      text: convertDocument(readInput(target), { from, to, profile, strict }),
       out,
       summary: "convert",
     });
