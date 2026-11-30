@@ -3,7 +3,7 @@
 
 # TASK: plan validate: warn on unknown ticket headers
 
-**Status:** In Progress
+**Status:** Done
 **Priority:** Medium
 **Effort:** Small
 **Tags:** validate

@@ -3,7 +3,7 @@
 
 # TASK: caveats coverage metric for the ticket corpus
 
-**Status:** In Progress
+**Status:** Done
 **Priority:** Medium
 **Effort:** Small
 **Tags:** validate

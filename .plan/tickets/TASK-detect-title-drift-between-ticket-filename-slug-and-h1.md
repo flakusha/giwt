@@ -3,7 +3,7 @@
 
 # TASK: detect title drift between ticket filename slug and H1
 
-**Status:** In Progress
+**Status:** Done
 **Priority:** Medium
 **Effort:** Small
 **Tags:** validate

@@ -3002,7 +3002,7 @@
       "validate"
     ],
     "source": ".plan/tickets/TASK-caveats-coverage-metric-for-the-ticket-corpus.md",
-    "status": "in_progress"
+    "status": "done"
   },
   "TASK-COLOCATION-SWEEP-STRANDED-TESTS-GPG-UNLOCK-SPLIT-TESTKIT": {
     "hash": "e2ad352",
@@ -3065,7 +3065,7 @@
       "validate"
     ],
     "source": ".plan/tickets/TASK-detect-title-drift-between-ticket-filename-slug-and-h1.md",
-    "status": "in_progress"
+    "status": "done"
   },
   "TASK-DOCUMENT-JJ-INSTALLER-PATH-AND-VERSION-CHURN-POLICY": {
     "hash": "eca286e",
@@ -3282,7 +3282,7 @@
       "validate"
     ],
     "source": ".plan/tickets/TASK-plan-validate-warn-on-unknown-ticket-headers.md",
-    "status": "in_progress"
+    "status": "done"
   },
   "TASK-PRE-COMMIT-HOOK-S-2S-RATIONALE-FOR-THE-UNCONDITIONAL-FULL-GA": {
     "hash": "663605b",
