@@ -3330,6 +3330,22 @@
     "source": ".plan/tickets/TASK-detect-title-drift-between-ticket-filename-slug-and-h1.md",
     "status": "done"
   },
+  "TASK-DOCS-AGENTS-HELP-GENERATION": {
+    "hash": "pending",
+    "extid": "TASK-DOCS-AGENTS-HELP-GENERATION",
+    "type": "TASK",
+    "title": "docs, agents, help generation and updates",
+    "label": "task",
+    "priority": "low",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "docs",
+      "help"
+    ],
+    "source": ".plan/tickets/TASK-docs-agents-help-generation.md",
+    "status": "open"
+  },
   "TASK-DOCUMENT-JJ-INSTALLER-PATH-AND-VERSION-CHURN-POLICY": {
     "hash": "eca286e",
     "git_issue": "eca286e",
