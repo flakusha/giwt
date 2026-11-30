@@ -1335,6 +1335,79 @@
     "status": "done",
     "git_issue": "091616f"
   },
+  "EPIC-DEPS-PACKAGE-MANAGERS": {
+    "hash": "bb71f9a",
+    "extid": "EPIC-DEPS-PACKAGE-MANAGERS",
+    "type": "EPIC",
+    "title": "deps (package manager interfacing)",
+    "label": "epic",
+    "priority": "medium",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "deps",
+      "bun",
+      "uv",
+      "cargo"
+    ],
+    "source": ".plan/epics/epic-deps-package-managers.md",
+    "status": "open",
+    "git_issue": "bb71f9a"
+  },
+  "EPIC-DOCUMENT-TOOLING": {
+    "hash": "41d21fe",
+    "extid": "EPIC-DOCUMENT-TOOLING",
+    "type": "EPIC",
+    "title": "document tooling (diff, batch conversion, search)",
+    "label": "epic",
+    "priority": "medium",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "document",
+      "diff",
+      "conversion"
+    ],
+    "source": ".plan/epics/epic-document-tooling.md",
+    "status": "open",
+    "git_issue": "41d21fe"
+  },
+  "EPIC-HISTORY-SEARCH": {
+    "hash": "f581220",
+    "extid": "EPIC-HISTORY-SEARCH",
+    "type": "EPIC",
+    "title": "history search (semantic commit search, cross-branch compare)",
+    "label": "epic",
+    "priority": "medium",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "history",
+      "search",
+      "audit"
+    ],
+    "source": ".plan/epics/epic-history-search.md",
+    "status": "open",
+    "git_issue": "f581220"
+  },
+  "EPIC-INTERCOM-NEXT": {
+    "hash": "4f1ee0f",
+    "extid": "EPIC-INTERCOM-NEXT",
+    "type": "EPIC",
+    "title": "intercom next (watch, conflict surfacing)",
+    "label": "epic",
+    "priority": "medium",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "intercom",
+      "agents",
+      "awareness"
+    ],
+    "source": ".plan/epics/epic-intercom-next.md",
+    "status": "open",
+    "git_issue": "4f1ee0f"
+  },
   "FEAT-ADVISORY-GIWT-LOCK-STATUS-COMMAND": {
     "hash": "2a27393",
     "git_issue": "2a27393",
@@ -1463,6 +1536,59 @@
     "source": ".plan/tickets/FEAT-copy-ticket-files-between-worktrees.md",
     "status": "done"
   },
+  "FEAT-DEPS-AUDIT": {
+    "hash": "ae344a1",
+    "extid": "FEAT-DEPS-AUDIT",
+    "type": "FEAT",
+    "title": "deps audit",
+    "label": "feat",
+    "priority": "low",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "deps",
+      "security"
+    ],
+    "source": ".plan/tickets/FEAT-deps-audit.md",
+    "status": "open",
+    "git_issue": "ae344a1"
+  },
+  "FEAT-DEPS-LOCK-CHECK": {
+    "hash": "47d11c5",
+    "extid": "FEAT-DEPS-LOCK-CHECK",
+    "type": "FEAT",
+    "title": "deps lock check",
+    "label": "feat",
+    "priority": "low",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "deps",
+      "lockfile"
+    ],
+    "source": ".plan/tickets/FEAT-deps-lock-check.md",
+    "status": "open",
+    "git_issue": "47d11c5"
+  },
+  "FEAT-DEPS-OUTDATED-NORMALIZED": {
+    "hash": "beab9e6",
+    "extid": "FEAT-DEPS-OUTDATED-NORMALIZED",
+    "type": "FEAT",
+    "title": "deps outdated normalized",
+    "label": "feat",
+    "priority": "medium",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "deps",
+      "bun",
+      "uv",
+      "cargo"
+    ],
+    "source": ".plan/tickets/FEAT-deps-outdated-normalized.md",
+    "status": "open",
+    "git_issue": "beab9e6"
+  },
   "FEAT-DESTRUCTIVE-GPG-BYPASS-GIT-GUARD-CC-SAFETY-NET-SEEDED": {
     "hash": "6dc4190",
     "git_issue": "6dc4190",
@@ -1536,6 +1662,23 @@
     "source": ".plan/tickets/FEAT-doctor-check-concurrency-run-the-five-checks-in-parallel.md",
     "status": "done"
   },
+  "FEAT-DOCTOR-DEPS-CHECK": {
+    "hash": "73c92c2",
+    "extid": "FEAT-DOCTOR-DEPS-CHECK",
+    "type": "FEAT",
+    "title": "doctor deps check",
+    "label": "feat",
+    "priority": "low",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "deps",
+      "doctor"
+    ],
+    "source": ".plan/tickets/FEAT-doctor-deps-check.md",
+    "status": "open",
+    "git_issue": "73c92c2"
+  },
   "FEAT-DOCTOR-UNCLOSED-RESOURCE-LEAK-CHECK": {
     "hash": "aeb4b85",
     "git_issue": "aeb4b85",
@@ -1548,6 +1691,57 @@
     "tags": [],
     "source": ".plan/tickets/FEAT-doctor-unclosed-resource-leak-check.md",
     "status": "done"
+  },
+  "FEAT-DOCUMENT-BATCH-CONVERSION": {
+    "hash": "0422e40",
+    "extid": "FEAT-DOCUMENT-BATCH-CONVERSION",
+    "type": "FEAT",
+    "title": "document batch conversion",
+    "label": "feat",
+    "priority": "low",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "document",
+      "conversion"
+    ],
+    "source": ".plan/tickets/FEAT-document-batch-conversion.md",
+    "status": "open",
+    "git_issue": "0422e40"
+  },
+  "FEAT-DOCUMENT-DIFF-ACROSS-FORMATS": {
+    "hash": "f676d78",
+    "extid": "FEAT-DOCUMENT-DIFF-ACROSS-FORMATS",
+    "type": "FEAT",
+    "title": "document diff across formats",
+    "label": "feat",
+    "priority": "medium",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "document",
+      "diff"
+    ],
+    "source": ".plan/tickets/FEAT-document-diff-across-formats.md",
+    "status": "open",
+    "git_issue": "f676d78"
+  },
+  "FEAT-DOCUMENT-SEMANTIC-SEARCH": {
+    "hash": "55e171d",
+    "extid": "FEAT-DOCUMENT-SEMANTIC-SEARCH",
+    "type": "FEAT",
+    "title": "document semantic search",
+    "label": "feat",
+    "priority": "medium",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "document",
+      "search"
+    ],
+    "source": ".plan/tickets/FEAT-document-semantic-search.md",
+    "status": "open",
+    "git_issue": "55e171d"
   },
   "FEAT-EXPORT-A-REUSABLE-COLD-CACHE-GPG-WARM-HELPER-SO-CONSUMERS-ST": {
     "hash": "739f342",
@@ -1871,6 +2065,75 @@
     "tags": [],
     "source": ".plan/tickets/FEAT-giwt-verify-probe-wrap-repo-verify-scripts-as-a-giwt-subcomm.md",
     "status": "done"
+  },
+  "FEAT-HISTORY-COMPARE-BRANCHES": {
+    "hash": "4f0e428",
+    "extid": "FEAT-HISTORY-COMPARE-BRANCHES",
+    "type": "FEAT",
+    "title": "history compare branches",
+    "label": "feat",
+    "priority": "medium",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "history",
+      "compare"
+    ],
+    "source": ".plan/tickets/FEAT-history-compare-branches.md",
+    "status": "open",
+    "git_issue": "4f0e428"
+  },
+  "FEAT-HISTORY-SEARCH-COMMITS": {
+    "hash": "246d8ec",
+    "extid": "FEAT-HISTORY-SEARCH-COMMITS",
+    "type": "FEAT",
+    "title": "history search commits",
+    "label": "feat",
+    "priority": "medium",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "history",
+      "search",
+      "audit"
+    ],
+    "source": ".plan/tickets/FEAT-history-search-commits.md",
+    "status": "open",
+    "git_issue": "246d8ec"
+  },
+  "FEAT-INTERCOM-CONFLICT-RETRY": {
+    "hash": "c789da2",
+    "extid": "FEAT-INTERCOM-CONFLICT-RETRY",
+    "type": "FEAT",
+    "title": "intercom conflict retry",
+    "label": "feat",
+    "priority": "low",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "intercom",
+      "agents"
+    ],
+    "source": ".plan/tickets/FEAT-intercom-conflict-retry.md",
+    "status": "open",
+    "git_issue": "c789da2"
+  },
+  "FEAT-INTERCOM-WATCH-PUSH-AWARENESS": {
+    "hash": "a14706d",
+    "extid": "FEAT-INTERCOM-WATCH-PUSH-AWARENESS",
+    "type": "FEAT",
+    "title": "intercom watch push awareness",
+    "label": "feat",
+    "priority": "medium",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "intercom",
+      "agents"
+    ],
+    "source": ".plan/tickets/FEAT-intercom-watch-push-awareness.md",
+    "status": "open",
+    "git_issue": "a14706d"
   },
   "FEAT-ISOLATEDGITENV-ALSO-STRIPS-AGENT-HARNESS-SESSION-VARS": {
     "hash": "52e9b13",
@@ -3171,8 +3434,8 @@
     "status": "done"
   },
   "TASK-METADATA-PROBE": {
-    "hash": "523e375",
-    "git_issue": "523e375",
+    "hash": "7d6ae9b",
+    "git_issue": "7d6ae9b",
     "extid": "TASK-METADATA-PROBE",
     "type": "TASK",
     "title": "metadata probe",
@@ -3441,8 +3704,8 @@
     "status": "done"
   },
   "TASK-WORKTREE-TICKET-CREATION-WORKS": {
-    "hash": "177587f",
-    "git_issue": "177587f",
+    "hash": "d0d59f1",
+    "git_issue": "d0d59f1",
     "extid": "TASK-WORKTREE-TICKET-CREATION-WORKS",
     "type": "TASK",
     "title": "worktree ticket creation works",
