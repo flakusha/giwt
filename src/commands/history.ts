@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 giwt Contributors
+// size-allow: 300
 
 /**
  * `giwt history` — pre-rebase history tooling.
@@ -34,6 +35,7 @@ import { type OutFormat, parseOutFlags, renderRecords } from "../utils/emit";
 import { gitSyncQuiet } from "../utils/git";
 import { log, raw } from "../utils/output";
 import { skipLedgerApplicable } from "../vcs/guard";
+import { runHistoryCompare } from "./history-compare";
 import { runResurrected, runWeave } from "./history-detectors";
 import { runJjAudit } from "./history-jj-audit";
 import { runPijulAudit } from "./history-pijul-audit";
@@ -58,6 +60,7 @@ const USAGE_LINES = [
   "         giwt history resurrected <dir>… [--json|--toml|--emoji]",
   "         giwt history weave <file>… [--baseline <ref-or-file>] [--json|--toml|--emoji]",
   "         giwt history search <query>",
+  "         giwt history compare <ref-a> <ref-b>",
 ];
 
 function usageError(message: string): never {
@@ -247,13 +250,14 @@ export async function history(
   const subcommand = rest[0];
   if (
     subcommand === "audit" || subcommand === "skips" || subcommand === "resurrected"
-    || subcommand === "weave" || subcommand === "search"
+    || subcommand === "weave" || subcommand === "search" || subcommand === "compare"
   ) {
     rest.shift();
     if (subcommand === "audit") return runAudit(rest, config, format);
     if (subcommand === "skips") return runSkips(rest, config, format);
     if (subcommand === "resurrected") return runResurrected(rest, config, format);
     if (subcommand === "search") return runHistorySearch(rest, config);
+    if (subcommand === "compare") return runHistoryCompare(rest, config);
     return runWeave(rest, config, format);
   }
   if (subcommand !== undefined) usageError(`unknown subcommand '${subcommand}'`);

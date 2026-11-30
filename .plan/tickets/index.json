@@ -2080,7 +2080,7 @@
       "compare"
     ],
     "source": ".plan/tickets/FEAT-history-compare-branches.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "4f0e428"
   },
   "FEAT-HISTORY-SEARCH-COMMITS": {

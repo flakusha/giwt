@@ -1083,3 +1083,13 @@ describe("history search", () => {
     spy.mockRestore();
   });
 });
+
+describe("history compare", () => {
+  test("runs without error", async () => {
+    const { root, config } = makeRepo();
+    git(root, ["branch", "other"]);
+    const spy = spyOn(process.stdout, "write").mockImplementation(() => true);
+    await history(["compare", "main", "other"], config);
+    spy.mockRestore();
+  });
+});

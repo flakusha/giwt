@@ -3,7 +3,7 @@
 
 # FEAT: history compare branches
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** medium
 **Effort:** Medium
 **Tags:** history, compare
