@@ -23,6 +23,7 @@ import { comment } from "./commands/comment";
 import { commit } from "./commands/commit";
 import { commitWt } from "./commands/commit-wt";
 import { execute as createCmd } from "./commands/create";
+import { deps } from "./commands/deps";
 import { execute as diffCmd } from "./commands/diff";
 import { docs } from "./commands/docs";
 import { doctor } from "./commands/doctor";
@@ -120,6 +121,10 @@ export const commands: Record<string, CommandHandler> = {
   "create": {
     description: "Create worktree for existing branch",
     run: createCmd,
+  },
+  "deps": {
+    description: "Dependency freshness (read-only)",
+    run: deps,
   },
   "diff": {
     description: "Show diff for worktree branch",

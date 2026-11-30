@@ -3,7 +3,7 @@
 
 # FEAT: deps outdated normalized
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** medium
 **Effort:** Medium
 **Tags:** deps, bun, uv, cargo

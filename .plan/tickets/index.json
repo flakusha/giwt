@@ -1586,7 +1586,7 @@
       "cargo"
     ],
     "source": ".plan/tickets/FEAT-deps-outdated-normalized.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "beab9e6"
   },
   "FEAT-DESTRUCTIVE-GPG-BYPASS-GIT-GUARD-CC-SAFETY-NET-SEEDED": {
