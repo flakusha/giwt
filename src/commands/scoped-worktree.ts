@@ -184,7 +184,7 @@ export function applyScopedTickets(
     if (scope !== undefined && !/\*\*Scope:\*\*/i.test(text)) {
       const lines = text.split("\n");
       const status = linesOutsideFences(lines).find(
-        ({ line, text }) => line < 30 && STATUS_LINE_RE.test(text),
+        ({ line, text: statusText }) => line < 30 && STATUS_LINE_RE.test(statusText),
       );
       lines.splice(status !== undefined ? status.line + 1 : 0, 0, `**Scope:** ${scope}`);
       text = lines.join("\n");

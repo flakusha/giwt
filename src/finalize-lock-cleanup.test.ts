@@ -72,43 +72,53 @@ describe("finalize lock cleanup", () => {
         stderr: "pipe",
         env: { ...process.env, NODE_ENV: "test" },
       });
-      // Drain the stream with a manual reader so we can detect the
-      // fixture's `started` marker before sending SIGHUP — without a
-      // wall-clock timer. We collect chunks into a buffer and inspect
-      // after each read; when "started" has been seen we signal the
-      // fixture and wait for it to exit.
-      const reader = proc.stdout.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-      while (!buffer.includes("started")) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
+      try {
+        // Drain the stream with a manual reader so we can detect the
+        // fixture's `started` marker before sending SIGHUP — without a
+        // wall-clock timer. We collect chunks into a buffer and inspect
+        // after each read; when "started" has been seen we signal the
+        // fixture and wait for it to exit.
+        const reader = proc.stdout.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (!buffer.includes("started")) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+        }
+        // SIGHUP, not SIGUSR1: Bun reserves SIGUSR1 for its inspector and
+        // never delivers it to user handlers (verified: default kill, 138).
+        process.kill(proc.pid, "SIGHUP");
+        const code = await proc.exited;
+        // Drain the tail — the fixture prints LEAK/OK from its exit handler.
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+        }
+        buffer += decoder.decode();
+        const leaked = buffer.includes("LEAK");
+        return { exitCode: code, leaked, slotLeaked: false };
+      } finally {
+        proc.kill();
+        await proc.exited;
       }
-      // SIGHUP, not SIGUSR1: Bun reserves SIGUSR1 for its inspector and
-      // never delivers it to user handlers (verified: default kill, 138).
-      process.kill(proc.pid, "SIGHUP");
-      const code = await proc.exited;
-      // Drain the tail — the fixture prints LEAK/OK from its exit handler.
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-      }
-      buffer += decoder.decode();
-      const leaked = buffer.includes("LEAK");
-      return { exitCode: code, leaked, slotLeaked: false };
     }
     const proc = Bun.spawn(["bun", "run", FIXTURE_PATH, tmp, mode, ...(slotDir ? [slotDir] : [])], {
       stdout: "pipe",
       stderr: "pipe",
       env: { ...process.env, NODE_ENV: "test" },
     });
-    const code = await proc.exited;
-    const out = await new Response(proc.stdout).text();
-    const leaked = out.includes("LEAK") && !out.includes("SLOT-LEAK");
-    const slotLeaked = out.includes("SLOT-LEAK");
-    return { exitCode: code, leaked, slotLeaked };
+    try {
+      const code = await proc.exited;
+      const out = await new Response(proc.stdout).text();
+      const leaked = out.includes("LEAK") && !out.includes("SLOT-LEAK");
+      const slotLeaked = out.includes("SLOT-LEAK");
+      return { exitCode: code, leaked, slotLeaked };
+    } finally {
+      proc.kill();
+      await proc.exited;
+    }
   }
 
   it("releases the lock when finalize calls process.exit(1)", async () => {

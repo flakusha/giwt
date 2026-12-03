@@ -38,13 +38,18 @@ const FIXTURE_PATH = join(import.meta.dirname, "../testkit/finalize-lock-fixture
 const LOCK_NAME = ".worktree-finalize.lock";
 const QUEUE_NAME = `${LOCK_NAME}.queue`;
 
+const children: Array<{ kill: () => void; exited: Promise<number>; }> = [];
+
 let tmp: string;
 
 beforeEach(() => {
   tmp = mkdtempSync(join(scratchRoot(), "giwt-finalize-queue-"));
 });
 
-afterEach(() => {
+afterEach(async () => {
+  for (const child of children) child.kill();
+  await Promise.all(children.map((c) => c.exited));
+  children.length = 0;
   rmSync(tmp, { recursive: true, force: true });
 });
 
@@ -52,6 +57,7 @@ interface Child {
   pid: number;
   exited: Promise<number>;
   output: () => string;
+  kill: () => void;
   waitForMarker: (marker: string) => Promise<void>;
 }
 
@@ -82,10 +88,13 @@ function spawnChild(mode: string, env?: Record<string, string>): Child {
   };
   void drain(proc.stdout);
   void drain(proc.stderr);
-  return {
+  const child: Child = {
     pid: proc.pid,
     exited: proc.exited,
     output: () => buffer,
+    kill: () => {
+      proc.kill();
+    },
     waitForMarker: (marker: string) =>
       new Promise<void>((resolve, reject) => {
         if (buffer.includes(marker)) return resolve();
@@ -105,6 +114,8 @@ function spawnChild(mode: string, env?: Record<string, string>): Child {
         });
       }),
   };
+  children.push(child);
+  return child;
 }
 
 /** Deterministic fs sync: wait until the queue dir holds `n` tickets.

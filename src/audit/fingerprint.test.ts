@@ -66,9 +66,14 @@ async function stablePatchId(root: string, sha: string): Promise<string> {
     stdin: "pipe",
     env: isolatedGitEnv(),
   });
-  proc.stdin.write(diff);
-  await proc.stdin.end();
-  return ((await new Response(proc.stdout).text()).split(" ")[0]) ?? "";
+  try {
+    proc.stdin.write(diff);
+    await proc.stdin.end();
+    return ((await new Response(proc.stdout).text()).split(" ")[0]) ?? "";
+  } finally {
+    proc.kill();
+    await proc.exited;
+  }
 }
 
 describe("parseDiffTree", () => {

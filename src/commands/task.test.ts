@@ -298,15 +298,20 @@ describe("task handler output", () => {
           timeout: 30_000,
         },
       );
-      proc.stdin.write("piped directive\n");
-      proc.stdin.end();
-      const [out, code] = await Promise.all([
-        new Response(proc.stdout).text(),
-        proc.exited,
-      ]);
-      expect(code).toBe(0);
-      expect(out).toContain("# Task");
-      expect(out.trimEnd().endsWith("piped directive")).toBe(true);
+      try {
+        proc.stdin.write("piped directive\n");
+        proc.stdin.end();
+        const [out, code] = await Promise.all([
+          new Response(proc.stdout).text(),
+          proc.exited,
+        ]);
+        expect(code).toBe(0);
+        expect(out).toContain("# Task");
+        expect(out.trimEnd().endsWith("piped directive")).toBe(true);
+      } finally {
+        proc.kill();
+        await proc.exited;
+      }
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
