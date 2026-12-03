@@ -6,6 +6,8 @@
 **Status:** Done (fix shipped in 6e6e7d6; colon-form hardening + lockstep review landed 2026-09-25)
 **Priority:** low
 **Effort:** Medium
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
+**Epic:** epic-plan-tooling.md
 
 **Summary:**
 

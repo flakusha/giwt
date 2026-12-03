@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** high
 **Effort:** Large
+**Epic:** epic-plan-tooling.md
 **Tags:** plan, interconnection, validation
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 
@@ -16,7 +18,7 @@ Scope: add src/plan/interconnect.ts; add giwt plan links with --write/--check/--
 
 Consumer: loop-lore .plan/ with 3473 tickets, 332 epics, and shared hubs such as src/db/schema-core.ts and src/routes/v1/actors-surface.ts.
 
-**Possible Caveats and Issues to Avoid:**
+**Caveats:**
 
 - TOCTOU: `.plan/` files can change between graph read and `--check`; read once per run and fail if fingerprints diverge.
 - Security: never follow links outside repo root; reject symlinked targets and absolute-path escapes in `Related` targets.

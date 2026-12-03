@@ -8,6 +8,7 @@
 Resolution detail: orchestration lane landed on master (commit 3900f68: status/staleness/schedule/remote/discover/annex-status in src/backup/; e2e probe passed 2026-10-17).
 **Priority:** medium
 **Effort:** Large
+**Epic:** epic-backup-annex-and-api.md
 **Tags:** backup, orchestration, offsite
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 

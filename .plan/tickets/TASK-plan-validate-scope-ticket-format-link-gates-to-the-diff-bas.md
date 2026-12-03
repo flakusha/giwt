@@ -6,8 +6,10 @@
 **Status:** Done
 **Priority:** high
 **Effort:** medium
+**Epic:** epic-plan-tooling.md
 **Epic:**
 **Tags:** plan,validate,finalize,parallel-sessions
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

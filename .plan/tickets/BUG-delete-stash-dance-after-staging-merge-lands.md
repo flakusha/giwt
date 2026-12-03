@@ -7,7 +7,9 @@
 Landed with FEAT-merge-in-staging-worktree (staging.ts / staging-sync.ts / staging-tree.ts split)
 **Priority:** medium
 **Effort:** Medium
+**Epic:** epic-finalize-worktree-lifecycle.md
 **Tags:** stash, finalize
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

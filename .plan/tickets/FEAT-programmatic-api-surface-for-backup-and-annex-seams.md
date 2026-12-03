@@ -8,7 +8,7 @@
 Resolution detail: implemented 2026-10-17 (sha below in git log): index.ts re-exports + `classifyGit` wrapper + trust-boundary note; `src/index.test.ts` covers AC1/AC2/AC6; `bun run check` green (2140 pass, coverage ratchet PASS).
 **Priority:** medium
 **Effort:** Medium
-**Epic:** epic-backup-annex-and-api
+**Epic:** epic-backup-annex-and-api.md
 **Tags:** api, backup, annex, exports
 **Related:** FEAT-annex-sync-orchestration-lane-in-giwt-backup.md FEAT-git-annex-passthrough-second-level-classifier-policy-for-des.md FEAT-backup-orchestration-state-staleness-alerts-scheduling-off-s.md
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability

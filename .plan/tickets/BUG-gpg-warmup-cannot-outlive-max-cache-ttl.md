@@ -6,6 +6,7 @@
 **Status:** Done (fixed 2026-11-24: hermetic per-test max-cache-ttl regression in `src/commands/gpg-unlock.test.ts`; TTL cap semantics documented in `src/utils/gpg-cache.ts`; durable setup documented in `AGENTS.md`)
 **Priority:** medium
 **Effort:** Small
+**Epic:** epic-git-rerouting-safety.md
 **Tags:** gpg
 **Caveats:** TTL, security, environment, observability
 **Related:** BUG-gpg-unlock-warmup-success-is-not-verifiable-across-agents (Done), FEAT-export-a-reusable-cold-cache-gpg-warm-helper-so-consumers-st.md

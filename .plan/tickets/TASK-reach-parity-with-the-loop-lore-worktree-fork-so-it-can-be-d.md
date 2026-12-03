@@ -13,7 +13,9 @@ filtered env with only `GIT_COMMITTER_*` re-set (`commit.ts:99`,
 `commit-wt.ts:118`). The loop-lore fork deletion is tracked in that repo.
 **Priority:** high
 **Effort:** Medium
+**Epic:** epic-history-search.md
 **Tags:** worktree, migration, isolation, history-safety
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** high
 **Effort:** Small
+**Epic:** epic-finalize-worktree-lifecycle.md
 **Tags:** commit-wt, hooks, git
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 `giwt commit-wt` spawns its commit with a hardcoded, non-configurable

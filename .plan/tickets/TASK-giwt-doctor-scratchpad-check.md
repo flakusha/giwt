@@ -1,12 +1,14 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: 2026 giwt Contributors -->
 
-# TASK: Add `giwt doctor scratchpad` check (size + orphan + oldest)
+# TASK: giwt doctor scratchpad check
 
 **Status:** Done
 **Priority:** low
 **Effort:** Small
+**Epic:** epic-quality.md
 **Tags:** doctor, scratchpad
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

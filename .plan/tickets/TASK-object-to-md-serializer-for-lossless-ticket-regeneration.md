@@ -6,6 +6,7 @@
 **Status:** Done
 **Priority:** high
 **Effort:** Large
+**Epic:** epic-document-tooling.md
 **Tags:** serializer, roundtrip
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 

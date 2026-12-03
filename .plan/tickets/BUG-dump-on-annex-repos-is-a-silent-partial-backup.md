@@ -6,7 +6,7 @@
 **Status:** Done (dump-lane fixes session, 2026-10-17: loud advisory gate landed, not a refusal — see Context design decision below; implemented as `annexAdvisory` in src/backup/annex-gate.ts wired into `runDumpCommand` in src/commands/backup.ts; verified end-to-end on a real git-annex fixture: dropped-but-present file → dump exits 0 with warn lines naming count, file, remediation, and the outcome line reads `annex advisory: 1 dropped file(s)`)
 **Priority:** high
 **Effort:** Large
-**Epic:** epic-backup-annex-and-api
+**Epic:** epic-backup-annex-and-api.md
 **Tags:** backup, annex, dump, data-loss
 **Related:** BUG-backup-dump-verify-scratch-cleanup-eacces-and-leaked-trees.md FEAT-programmatic-api-surface-for-backup-and-annex-seams.md FEAT-backup-command-family-l0-dump-engine-tar-zst-listed-incremen.md
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability

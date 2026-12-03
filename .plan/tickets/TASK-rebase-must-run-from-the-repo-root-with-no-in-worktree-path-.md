@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** low
 **Effort:** Small
+**Epic:** epic-git-rerouting-safety.md
 **Tags:** cli, rebase, worktree, dx
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 `rebase` is listed in `ROOT_ONLY_COMMANDS` (`src/cli.ts:69-76`), so invoking

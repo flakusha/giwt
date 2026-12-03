@@ -6,7 +6,9 @@
 **Status:** Done (v1 landed: pure generator + `giwt plan matrix` + default-on `matrix` validate gate; §4 defaults: counts only, closed issues included, co-occurrence = tag×tag opt-in, --check/--json exclusive)
 **Priority:** medium
 **Effort:** Large
+**Epic:** epic-plan-tooling.md
 **Tags:** plan, matrix, research
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 **Context:** Capstone consumer of the tags workstream (TASK-ticket-index-tags-end-to-end-unbound-to-epic-advisory-notice). Deep-researched spec — practice scan with primary sources, data model, output contract, implementation approach, test plan, rollout recommendation. Draft reviewed and landed as-is; open questions in §4 need owner decisions before build.
 
 **Summary:**

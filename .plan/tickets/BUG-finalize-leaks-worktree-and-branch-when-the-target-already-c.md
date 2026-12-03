@@ -6,6 +6,8 @@
 **Status:** Done (fix `fa4b190`, 2026-10-02: `alreadyMerged` fall-through — warn replaces `process.exit(0)`, `closeScopedIssues`/Step 5/Step 5.5 gated on `!alreadyMerged`, Steps 6/7 unconditional, final line reports "already contained in `<target>`". Repro before: EXIT=0, branch LEAKED, worktree LEAKED, admin=1; after: teardown complete, admin=0. Dirty worktree still refused at Step 1. The leak-pinning test rewritten to assert teardown; added dirty-already-merged refusal + scoped close/reconcile coverage. Full suite 1283 pass / 0 fail, tsc clean.)
 **Priority:** high
 **Effort:** Medium
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
+**Epic:** epic-finalize-worktree-lifecycle.md
 
 **Summary:**
 

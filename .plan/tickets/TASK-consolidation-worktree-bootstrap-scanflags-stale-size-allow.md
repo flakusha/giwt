@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** low
 **Effort:** Medium
+**Epic:** epic-finalize-worktree-lifecycle.md
 **Tags:** refactor, dedup, cli
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

@@ -1,12 +1,14 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: 2026 giwt Contributors -->
 
-# BUG: finalize teardown branch deletion -d to -D fallback is silent — discards unmerged commits without warning
+# BUG: finalize teardown branch deletion fallback is silent
 
 **Status:** Done
 **Priority:** high
 **Effort:** Small
+**Epic:** epic-finalize-worktree-lifecycle.md
 **Tags:** finalize, teardown, data-loss
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

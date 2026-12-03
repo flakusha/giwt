@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** low
 **Effort:** Small
+**Epic:** epic-quality.md
 **Tags:** doctor, check, reporting
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

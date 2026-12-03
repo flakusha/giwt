@@ -6,6 +6,7 @@
 **Status:** Done
 **Priority:** Medium
 **Effort:** Medium
+**Epic:** epic-intercom-next.md
 **Tags:** feat, intercom
 **Caveats:** TOCTOU, parallelism, lock/unlock lifecycle, partial failure, stale state, idempotency, observability
 

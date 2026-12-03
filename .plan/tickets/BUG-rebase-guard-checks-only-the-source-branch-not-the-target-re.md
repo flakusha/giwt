@@ -6,7 +6,9 @@
 **Status:** Done (shipped: target-protected + self-rebase guards, default target from settings)
 **Priority:** high
 **Effort:** Medium
+**Epic:** epic-history-search.md
 **Tags:** rebase, git, history-safety
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

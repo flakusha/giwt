@@ -6,6 +6,7 @@
 **Status:** Wontfix (mis-filed by flag-order typo during creation; issue 218c5c5 closed wontfix, superseded by BUG-backup-dump-test-fixture)
 **Priority:** Medium
 **Effort:** Medium
+**Epic:** epic-output-tooling.md
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**

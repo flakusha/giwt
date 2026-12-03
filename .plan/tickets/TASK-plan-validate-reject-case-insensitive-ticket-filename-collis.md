@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** medium
 **Effort:** Small
+**Epic:** epic-plan-tooling.md
 **Tags:** naming, drift
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:** `giwt plan validate` has no gate rejecting two ticket files whose names differ only by letter case. On loop-lore this silently broke the entire VitePress docs build.
 
@@ -14,7 +16,7 @@
 
 **Acceptance Criteria:** [x] `giwt plan validate` reports a case-insensitive ticket-filename collision as an error naming both files; [x] a repo containing such a pair fails validate; [x] the gate is covered by a colocated test (`validate.test.ts` naming-gate: collision + differs-beyond-case); [x] `bunx tsc --noEmit` and `bun test` stay clean.
 
-**Where:** the existing `naming` gate in `src/plan/validate.ts` (`checkNaming`, line ~384). It already walks `readdirSync(ticketsDir)` and validates every filename, so this is a small extension rather than a new gate — no new `GateName`, `ALL_GATES` entry, or `FIXABLE_GATES`/`MANUAL_FIX_HINTS` work. Suggested shape, folding into the existing loop:
+**Scope:** the existing `naming` gate in `src/plan/validate.ts` (`checkNaming`, line ~384). It already walks `readdirSync(ticketsDir)` and validates every filename, so this is a small extension rather than a new gate — no new `GateName`, `ALL_GATES` entry, or `FIXABLE_GATES`/`MANUAL_FIX_HINTS` work. Suggested shape, folding into the existing loop:
 
 ```ts
 const seen = new Map<string, string>();

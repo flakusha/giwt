@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** medium
 **Effort:** Small
+**Epic:** epic-quality.md
 **Tags:** hooks, githooks, pre-commit
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

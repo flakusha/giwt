@@ -6,6 +6,7 @@
 **Status:** Done
 **Priority:** medium
 **Effort:** Medium
+**Epic:** epic-git-rerouting-safety.md
 **Tags:** jj
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 

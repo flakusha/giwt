@@ -6,6 +6,7 @@
 **Status:** Done
 **Priority:** medium
 **Effort:** Medium
+**Epic:** epic-deps-package-managers.md
 **Tags:** deps, bun, uv, cargo
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 

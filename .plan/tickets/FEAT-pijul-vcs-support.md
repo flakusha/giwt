@@ -6,8 +6,9 @@
 **Status:** Done
 **Priority:** Medium
 **Effort:** Medium
+**Epic:** epic-git-rerouting-safety.md
 **Tags:** feat, pijul
-**Related:** FEAT-feat-vcs-backend-seam-and-backend-setting.md
+**Related:** FEAT-vcs-backend-seam-and-backend-setting.md
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
@@ -42,3 +43,5 @@ Implement the `pijul` backend behind the landed VCS seam (`src/vcs/{types,regist
 Config loading is git-bound but pijul mode must never fall back to git; the installed beta is pinned exactly because protocol/signature formats broke between betas. No git-issue substrate exists, and agents use clone dirs with sshsig identity.
 
 **Not in this ticket:** finalize/rebase/abort rewrite, `giwt pijul` passthrough table, git-interop bridge.
+
+git issue: f229639

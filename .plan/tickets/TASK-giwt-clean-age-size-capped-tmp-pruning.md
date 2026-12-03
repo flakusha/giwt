@@ -1,12 +1,14 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: 2026 giwt Contributors -->
 
-# TASK: Add `giwt clean` for age/size-capped .tmp pruning
+# TASK: giwt clean age size capped tmp pruning
 
 **Status:** Done
 **Priority:** medium
 **Effort:** Small
+**Epic:** epic-output-tooling.md
 **Tags:** scratchpad, cleanup
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

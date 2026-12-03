@@ -1,12 +1,14 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: 2026 giwt Contributors -->
 
-# TASK: Add `giwt plan validate --status-vocab` gate (closed enum + fix)
+# TASK: giwt plan validate status vocab gate
 
 **Status:** Done
 **Priority:** medium
 **Effort:** Small
+**Epic:** epic-plan-tooling.md
 **Tags:** plan-validate, drift
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

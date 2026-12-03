@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** low
 **Effort:** Small
+**Epic:** epic-document-tooling.md
 **Tags:** docs, help
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:** Generate and update documentation, agent guidance, and CLI help text for newly added document subcommands (diff, search, batch conversion) and other recent features.
 
@@ -23,3 +25,5 @@
 - Landed in commit `5b37eac`: `AGENTS.md` documents the cross-repo fingerprint ledger / list-age seam and the document CLI (`diff`, `search`, directory `convert`).
 - `src/cli-usage.ts` and command help in `src/commands/{document,doctor,history,intercom,deps,list}.ts` cover document diff/search, `deps lock --check`, the `deps` doctor check, `intercom watch` and `claim --wait`, and `list --stale-after`.
 - No git issue was bound to this pending TASK (no `git issue:` line), so no issue was closed; status was set from the landed commit and 94 targeted acceptance tests pass.
+
+git issue: d9a07ab

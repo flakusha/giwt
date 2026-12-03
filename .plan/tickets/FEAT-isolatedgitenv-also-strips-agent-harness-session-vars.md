@@ -6,7 +6,9 @@
 **Status:** Done (shipped: ISOLATED_ENV_STRIPPED_PREFIXES covers GIT_/OMP_/PI_/ENGRAM_/MNEMO_)
 **Priority:** medium
 **Effort:** Small
+**Epic:** epic-quality.md
 **Tags:** isolation, hooks, environment
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

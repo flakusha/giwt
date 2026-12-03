@@ -1,11 +1,13 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: 2026 giwt Contributors -->
 
-# FIX: giwt remove cannot delete a branch whose worktree is already gone
+# FIX: giwt remove cannot delete a branch whose worktree is gone
 
 **Status:** Done
 **Priority:** medium
 **Effort:** Small
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
+**Epic:** epic-finalize-worktree-lifecycle.md
 
 **Summary:**
 

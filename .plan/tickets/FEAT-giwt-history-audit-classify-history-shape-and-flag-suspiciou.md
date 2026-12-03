@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** high
 **Effort:** Large
+**Epic:** epic-history-search.md
 **Tags:** git, rebase, audit
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** high
 **Effort:** Small
+**Epic:** epic-finalize-worktree-lifecycle.md
 **Tags:** worktrees
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

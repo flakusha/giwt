@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** medium
 **Effort:** Medium
+**Epic:** epic-plan-tooling.md
 **Tags:** tickets, generator
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

@@ -6,8 +6,9 @@
 **Status:** Done
 **Priority:** high
 **Effort:** Small
-**Epic:** spdx-compliance
+**Epic:** epic-spdx-compliance.md
 **Tags:** spdx, reuse, parser
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

@@ -6,6 +6,8 @@
 **Status:** Done (duplicate of BUG-finalize-check-failure-report-never-names-failed-gates-check, 3022ea0)
 **Priority:** high
 **Effort:** Medium
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
+**Epic:** epic-finalize-worktree-lifecycle.md
 
 **Summary:**
 

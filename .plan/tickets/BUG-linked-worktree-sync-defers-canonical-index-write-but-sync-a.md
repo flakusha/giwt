@@ -6,6 +6,7 @@
 **Status:** Done (fixed 2026-10-17: runSync reclassifies orphan files as deferred in a linked worktree — excluded from the actionable total, exit 0, `deferredRemaining` on the summary; --fix reports "0 persisted, N deferred" instead of the in-memory false green; `plan validate` tickets gate inherits exit 0. Tests: src/tickets/sync-worktree.test.ts repro chain worktree-ticket → --fix deferred → check 0 pre-merge → post-merge regeneration)
 **Priority:** high
 **Effort:** Medium
+**Epic:** epic-plan-tooling.md
 **Tags:** sync, worktree, index, false-green
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 

@@ -6,6 +6,7 @@
 **Status:** Done
 **Priority:** low
 **Effort:** Small
+**Epic:** epic-deps-package-managers.md
 **Tags:** deps, security
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 

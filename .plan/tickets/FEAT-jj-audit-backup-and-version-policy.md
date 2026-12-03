@@ -6,6 +6,7 @@
 **Status:** Done
 **Priority:** medium
 **Effort:** medium
+**Epic:** epic-backup-annex-and-api.md
 **Tags:** jj
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 

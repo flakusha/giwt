@@ -6,7 +6,9 @@
 **Status:** Done (shipped: AbortSignal.timeout kills the child; boundedSpawn bounds the seam; [doctor] timeout_ms + --timeout)
 **Priority:** high
 **Effort:** Medium
+**Epic:** epic-plan-tooling.md
 **Tags:** doctor, reliability, timeout
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

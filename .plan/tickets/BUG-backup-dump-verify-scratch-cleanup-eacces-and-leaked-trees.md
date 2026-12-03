@@ -6,7 +6,7 @@
 **Status:** Done (dump-lane fixes session, 2026-10-17: verify scratch removal made mode-safe in `removeScratchTree`/`makeTreeWritable` (src/backup/verify.ts), verify-scratch tar exclusion anchored from `scratchRel` in `buildTarPlan` (src/backup/tarball.ts), threaded DumpOptions → dumpTarget; repro'd EACCES before and green dump after on a real git-annex fixture)
 **Priority:** critical
 **Effort:** Medium
-**Epic:** epic-backup-annex-and-api
+**Epic:** epic-backup-annex-and-api.md
 **Tags:** backup, annex, verify, filesystem
 **Related:** BUG-dump-on-annex-repos-is-a-silent-partial-backup.md
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability

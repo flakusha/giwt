@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** high
 **Effort:** Medium
+**Epic:** epic-plan-tooling.md
 **Tags:** tickets, parser, sync
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

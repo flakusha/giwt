@@ -6,8 +6,9 @@
 **Status:** Done
 **Priority:** high
 **Effort:** Small
-**Epic:** ledger-redesign
+**Epic:** epic-ledger-redesign.md
 **Tags:** ledger, schema-v2
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

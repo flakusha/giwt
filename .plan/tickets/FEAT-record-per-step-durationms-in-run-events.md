@@ -6,7 +6,9 @@
 **Status:** Done (shipped: durationMs on RunEvent + readRunEvents surfaced by `giwt runs --json`)
 **Priority:** low
 **Effort:** Small
+**Epic:** epic-finalize-worktree-lifecycle.md
 **Tags:** runlog, observability
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

@@ -6,6 +6,8 @@
 **Status:** Done (omp-plugins landed any-done-line parsing + regression tests — find-work.test.ts 135/135; giwt mirrored it 2026-09-25)
 **Priority:** medium
 **Effort:** Small
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
+**Epic:** epic-plan-tooling.md
 
 **Summary:**
 

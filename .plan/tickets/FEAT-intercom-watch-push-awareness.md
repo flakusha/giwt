@@ -6,6 +6,7 @@
 **Status:** Done
 **Priority:** medium
 **Effort:** Small
+**Epic:** epic-intercom-next.md
 **Tags:** intercom, agents
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 

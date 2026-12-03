@@ -6,6 +6,7 @@
 **Status:** Done
 **Priority:** medium
 **Effort:** Small
+**Epic:** epic-plan-tooling.md
 **Tags:** probe
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 

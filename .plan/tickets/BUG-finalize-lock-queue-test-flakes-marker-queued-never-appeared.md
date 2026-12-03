@@ -6,8 +6,9 @@
 **Status:** Done
 **Priority:** Medium
 **Effort:** Medium
-**Epic:** quality
+**Epic:** epic-quality.md
 **Tags:** tests
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

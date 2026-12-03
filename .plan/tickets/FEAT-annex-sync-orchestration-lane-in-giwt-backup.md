@@ -6,7 +6,7 @@
 **Status:** Done (dump-lane session, 2026-10-17: `giwt backup annex-sync` landed in src/backup/annex-sync.ts + gate in src/commands/backup-gates.ts + dispatch in src/commands/backup.ts; repo-only policy resolution via `loadSettings({ skipGlobal: true })` (src/utils/settings.ts); classifier-authored refusals verified end-to-end under /tmp/giwt — denied repo exits 1 with the classifyAnnex policy-source reason, allowed repo syncs and the `sync (local)` row appears in `backup status`)
 **Priority:** low
 **Effort:** Medium
-**Epic:** epic-backup-annex-and-api
+**Epic:** epic-backup-annex-and-api.md
 **Tags:** backup, annex, sync, orchestration
 **Related:** FEAT-backup-orchestration-state-staleness-alerts-scheduling-off-s.md FEAT-programmatic-api-surface-for-backup-and-annex-seams.md FEAT-git-annex-passthrough-second-level-classifier-policy-for-des.md
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability

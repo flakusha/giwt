@@ -6,6 +6,7 @@
 **Status:** Done
 **Priority:** high
 **Effort:** Small
+**Epic:** epic-plan-tooling.md
 **Tags:** parser, status
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 

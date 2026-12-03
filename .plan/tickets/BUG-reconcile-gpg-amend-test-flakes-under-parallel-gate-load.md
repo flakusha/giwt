@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** low
 **Effort:** Medium
+**Epic:** epic-git-rerouting-safety.md
 **Tags:** gpg, flaky, tests
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

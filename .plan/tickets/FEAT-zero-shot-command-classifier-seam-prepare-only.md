@@ -6,8 +6,9 @@
 **Status:** Done
 **Priority:** low
 **Effort:** Medium
-**Epic:** git-rerouting-safety
+**Epic:** epic-git-rerouting-safety.md
 **Tags:** git, classifier
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

@@ -8,6 +8,7 @@
 Resolution detail: L0 dump engine landed on master (commit feat(backup)); verify/rotation/lock/quiesce + tests in src/backup/, orchestration ticket remains open.
 **Priority:** high
 **Effort:** Large
+**Epic:** epic-backup-annex-and-api.md
 **Tags:** backup, dump, tar
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 

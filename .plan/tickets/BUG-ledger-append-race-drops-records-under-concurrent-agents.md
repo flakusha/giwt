@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** high
 **Effort:** Small
+**Epic:** epic-ledger-redesign.md
 **Tags:** ledger, concurrency
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

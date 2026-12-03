@@ -6,7 +6,9 @@
 **Status:** Done (fixed 2026-10-02: pops ordered highest-index-first plus per-pop label re-resolution; interleaved regression test in src/commands/abort.test.ts)
 **Priority:** critical
 **Effort:** Small
+**Epic:** epic-history-search.md
 **Tags:** abort, stash, git, history-safety
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:** `abort()` selects leftover finalize stashes by message but pops them by the positional ref `stash@{N}` captured during the scan; each successful pop renumbers lower indices, so with 2+ finalize stashes the loop pops and destroys user-authored stashes while skipping the finalize stash it meant to restore. Reported from loop-lore, whose live stack had 2 finalize + 2 user entries interleaved.
 **Context:** Confirmed live in giwt source: `loop-lore/node_modules/giwt/src/commands/abort.ts` and `giwt/src/commands/abort.ts` are byte-identical (`diff` reports no difference), so the published copy carries the same defect. Distinct from `FEAT-reconcile-leftover-finalize-stashes-in-a-temp-worktree` (a deferred feature for reconciling leftovers, not a correctness bug) and from `FIX-abort-leaves-stale-rebase-head-and-finalize-is-blocked-by-th` (orphan marker cleanup only).

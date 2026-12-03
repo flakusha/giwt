@@ -6,6 +6,8 @@
 **Status:** Done (argv-array forwarding + diff_base opt-out + verbatim capture landed earlier; display-name punctuation argv test added)
 **Priority:** high
 **Effort:** Medium
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
+**Epic:** epic-output-tooling.md
 
 **Summary:**
 

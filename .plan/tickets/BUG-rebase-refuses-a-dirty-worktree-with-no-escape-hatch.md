@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** medium
 **Effort:** Small
+**Epic:** epic-git-rerouting-safety.md
 **Tags:** rebase, worktree, dx
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 `giwt rebase <branch>` hard-refuses when the target worktree has uncommitted

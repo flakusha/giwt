@@ -6,6 +6,8 @@
 **Status:** Done (landed on master: [output] stream_tail setting, bounded check/test failure tails, argv-fidelity test)
 **Priority:** medium
 **Effort:** Small
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
+**Epic:** epic-finalize-worktree-lifecycle.md
 
 **Summary:**
 

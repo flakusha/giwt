@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** medium
 **Effort:** Large
+**Epic:** epic-plan-tooling.md
 **Tags:** plan, reporting
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

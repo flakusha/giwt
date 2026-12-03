@@ -6,7 +6,9 @@
 **Status:** Done (fixed 2026-10-02: conflict path stops recovery, never resets, exits 1; selection anchored; regression tests in src/commands/abort.test.ts)
 **Priority:** high
 **Effort:** Small
+**Epic:** epic-history-search.md
 **Tags:** abort, stash, git, history-safety
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:** On a non-zero `stash pop` exit, `abort()` runs an unconditional hard reset inside `repoRoot`, which is the shared dev checkout, destroying other live sessions' uncommitted tracked work; the branch then continues the loop instead of stopping and still reports `Abort complete` with exit 0.
 **Context:** Confirmed live in giwt source: `loop-lore/node_modules/giwt/src/commands/abort.ts` and `giwt/src/commands/abort.ts` are byte-identical (`diff` reports no difference). Compounding defect: `refs/stash` is repo-global, not per-worktree, so a conflict in one worktree's dev checkout can discard tracked edits belonging to any other session sharing that repo.

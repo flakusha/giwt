@@ -6,6 +6,7 @@
 **Status:** Done
 **Priority:** medium
 **Effort:** small
+**Epic:** epic-backup-annex-and-api.md
 **Tags:** pijul, passthrough
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 

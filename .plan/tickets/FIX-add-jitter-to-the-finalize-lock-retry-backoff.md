@@ -6,7 +6,9 @@
 **Status:** Done (shipped: full jitter via lockRetryDelayMs, ceiling unchanged at 50 × ≤20ms)
 **Priority:** high
 **Effort:** Small
+**Epic:** epic-finalize-worktree-lifecycle.md
 **Tags:** finalize, locking, concurrency
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

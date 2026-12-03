@@ -6,8 +6,9 @@
 **Status:** Done
 **Priority:** Medium
 **Effort:** Medium
+**Epic:** epic-git-rerouting-safety.md
 **Tags:** feat, jj
-**Related:** FEAT-feat-vcs-backend-seam-and-backend-setting.md
+**Related:** FEAT-vcs-backend-seam-and-backend-setting.md
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
@@ -40,3 +41,5 @@ Implement the `jj` backend behind the landed VCS seam (`src/vcs/{types,registry,
 Config loading is git-bound, so jj support is colocated-only; the backing git store stays the substrate for git-issue, audit and hot backups. jj 0.46 argv facts (bookmarks, `@-`, `trunk()`, no `head` template) constrain the backend; no git fallback is permitted.
 
 **Not in this ticket:** residual workspace rename/pinning/signing identity, jj-aware history detectors, installer/churn docs (filed separately); remotes, tags, non-colocated repos.
+
+git issue: 62e0fef

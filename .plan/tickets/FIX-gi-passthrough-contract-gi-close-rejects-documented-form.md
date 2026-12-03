@@ -6,6 +6,8 @@
 **Status:** Done
 **Priority:** low
 **Effort:** Small
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
+**Epic:** epic-document-tooling.md
 
 **Summary:**
 

@@ -6,7 +6,9 @@
 **Status:** Done
 **Priority:** low
 **Effort:** Small
+**Epic:** epic-git-rerouting-safety.md
 **Tags:** policy, config
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 

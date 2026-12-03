@@ -10,7 +10,9 @@
 **Status:** Done (shipped: isAncestorOf guard; contained target short-circuits without spawning rebase)
 **Priority:** high
 **Effort:** Small
+**Epic:** epic-plan-tooling.md
 **Tags:** git, worktree
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Context:**
 

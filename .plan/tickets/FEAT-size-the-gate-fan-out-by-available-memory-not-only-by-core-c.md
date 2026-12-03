@@ -6,7 +6,9 @@
 **Status:** Done (doctor pool: effectiveJobs clamp, DOCTOR_PER_WORKER_MEM_MB 1024 MB/worker, [doctor] memory_budget_mb override, sizing in report.jobs; finalize: cross-instance check-fanout slots in src/utils/check-slots.ts, 4096 MB/tree, contention warns never refuses)
 **Priority:** Medium
 **Effort:** Medium
+**Epic:** epic-output-tooling.md
 **Tags:** lifecycle, memory, concurrency
+**Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**
 
