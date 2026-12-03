@@ -126,10 +126,15 @@ describe("squash co-author aggregation", () => {
       git(root, "add", "g.txt");
       git(root, "commit", "-q", "-m", "feat: more\n\nCo-Authored-By: Jane Doe <jane@example.com>");
 
-      const authors = collectCoAuthors(root, "main..feature", []);
+      const authors = collectCoAuthors({ repoRoot: root, range: "main..feature", allowed: [] });
       expect(authors).toEqual(["Co-Authored-By: Jane Doe <jane@example.com>"]);
 
-      const msg = squashMessageWithCoAuthors(root, "chore: Feature", "main..feature", []);
+      const msg = squashMessageWithCoAuthors({
+        repoRoot: root,
+        subject: "chore: Feature",
+        range: "main..feature",
+        allowed: [],
+      });
       expect(msg).toBe("chore: Feature\n\nCo-Authored-By: Jane Doe <jane@example.com>");
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -143,9 +148,14 @@ describe("squash co-author aggregation", () => {
       writeFileSync(join(root, "p.txt"), "p\n");
       git(root, "add", "p.txt");
       git(root, "commit", "-q", "-m", "feat: plain");
-      expect(squashMessageWithCoAuthors(root, "chore: Plain", "main..plain", [])).toBe(
-        "chore: Plain",
-      );
+      expect(
+        squashMessageWithCoAuthors({
+          repoRoot: root,
+          subject: "chore: Plain",
+          range: "main..plain",
+          allowed: [],
+        }),
+      ).toBe("chore: Plain");
     } finally {
       rmSync(root, { recursive: true, force: true });
     }

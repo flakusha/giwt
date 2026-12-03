@@ -29,12 +29,12 @@ export function squashInStaging(
   // conventional subject gains their deduplicated Co-Authored-By trailers
   // (LLM-vendor ones dropped by the shared policy).
   const baseMsg = branchToSquashMessage(branch);
-  const msg = squashMessageWithCoAuthors(
-    config.repoRoot,
-    baseMsg,
-    `${targetBranch}..${branch}`,
-    loadAllowedTrailers(config.repoRoot),
-  );
+  const msg = squashMessageWithCoAuthors({
+    repoRoot: config.repoRoot,
+    subject: baseMsg,
+    range: `${targetBranch}..${branch}`,
+    allowed: loadAllowedTrailers(config.repoRoot),
+  });
   log("info", `Step 5b: Squash merging into ${targetBranch} (staging)...`);
   checkoutTargetInStaging(stagingDir, targetBranch);
   const flags = gpgMergeFlags(config);

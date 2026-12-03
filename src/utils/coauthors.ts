@@ -103,11 +103,17 @@ export function filterCoAuthorTrailers(
  * `range` (e.g. `target..branch`), LLM-vendor ones removed so real
  * co-authors survive a squash.
  */
-export function collectCoAuthors(
-  repoRoot: string,
-  range: string,
-  allowed: readonly string[],
-): string[] {
+export interface CollectCoAuthorsOptions {
+  repoRoot: string;
+  range: string;
+  allowed: readonly string[];
+}
+
+export function collectCoAuthors({
+  repoRoot,
+  range,
+  allowed,
+}: CollectCoAuthorsOptions): string[] {
   const raw = gitSyncQuiet(
     repoRoot,
     "log",
@@ -128,13 +134,20 @@ export function collectCoAuthors(
  * Build a squash message: the conventional subject plus every real
  * co-author trailer found on the squashed commits.
  */
-export function squashMessageWithCoAuthors(
-  repoRoot: string,
-  subject: string,
-  range: string,
-  allowed: readonly string[],
-): string {
-  const coAuthors = collectCoAuthors(repoRoot, range, allowed);
+export interface SquashMessageWithCoAuthorsOptions {
+  repoRoot: string;
+  subject: string;
+  range: string;
+  allowed: readonly string[];
+}
+
+export function squashMessageWithCoAuthors({
+  repoRoot,
+  subject,
+  range,
+  allowed,
+}: SquashMessageWithCoAuthorsOptions): string {
+  const coAuthors = collectCoAuthors({ repoRoot, range, allowed });
   if (coAuthors.length === 0) return subject;
   return `${subject}\n\n${coAuthors.join("\n")}`;
 }
