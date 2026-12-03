@@ -15,8 +15,13 @@
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated
+
+## Verification Notes (2026-12-03)
+
+- `src/commands/deps.ts:25-50` parses bun table output into `{name,current,wanted,latest,severity}`; `:74-86` builds PM commands; `:88-144` dispatches and renders records. Help text: `src/cli-usage.ts:35-37`.
+- Verification: `bun run src/cli.ts deps outdated --pm bun --json` returned normalized JSON rows. Known limit: `--pm auto` resolves to bun unconditionally (`:104`); no dedicated `deps*.test.ts` file exists.
 
 git issue: beab9e6

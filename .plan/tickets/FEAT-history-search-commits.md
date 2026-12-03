@@ -3,7 +3,7 @@
 
 # FEAT: history search commits
 
-**Status:** Done
+**Status:** In Progress
 **Priority:** medium
 **Effort:** Medium
 **Tags:** history, search, audit
@@ -15,8 +15,14 @@
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
+- [ ] Implementation complete — subject substring only; patch-id and fingerprint matching not wired
+- [ ] Tests assert the patch-id/fingerprint paths
 - [ ] Documentation updated
+
+## Verification Notes (2026-12-03)
+
+- Status changed Done → In Progress with evidence: `src/commands/history-search.ts:11-18` lowercases `git log --all --pretty=%H%x09%s` and filters subjects by substring. `commitFingerprint`/`findAppliedDuplicates` (`src/audit/fingerprint.ts:47-142`) are not called and there is no patch-id match.
+- `bun test src/commands/history.test.ts` passed 46/46, but `src/commands/history.test.ts:1077-1085` only checks the command does not throw, so the ticket's acceptance is not met.
+- `giwt sync --fix --import --diff-base master` rewrote Status Done and appended a registry-driven Resolved marker (index is authoritative for done-ness); both were reverted here. Git issue state was not changed.
 
 git issue: 246d8ec

@@ -15,8 +15,13 @@
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated
+
+## Verification Notes (2026-12-03)
+
+- `src/commands/document.ts:146-171` converts corpus files via `canonical` (`:56-66` in `src/commands/document-helpers.ts`) and ranks by token hit count; help text: `src/cli-usage.ts:38-45`.
+- Verification: `bun run src/cli.ts document search fingerprint .plan/tickets` returned ranked `score<TAB>file` rows. Known debt: `:173-252` repeats the same search block four times; no dedicated CLI test file exists.
 
 git issue: 55e171d

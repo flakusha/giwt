@@ -3,7 +3,7 @@
 
 # FEAT: history compare branches
 
-**Status:** Done
+**Status:** In Progress
 **Priority:** medium
 **Effort:** Medium
 **Tags:** history, compare
@@ -15,8 +15,14 @@
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
+- [ ] Implementation complete — plain ref log; no patch-id commit-set dedup
+- [ ] Tests assert patch-id-based added/removed sets
 - [ ] Documentation updated
+
+## Verification Notes (2026-12-03)
+
+- Status changed Done → In Progress with evidence: `src/commands/history-compare.ts:12-19` prints `git log b..a` and `a..b` verbatim, without the patch-id comparison promised in the Summary.
+- `bun test src/commands/history.test.ts` passed 46/46, but `src/commands/history.test.ts:1087-1094` only checks the command does not throw.
+- `giwt sync --fix --import --diff-base master` rewrote Status Done and appended a registry-driven Resolved marker (index is authoritative for done-ness); both were reverted here. Git issue state was not changed.
 
 git issue: 4f0e428

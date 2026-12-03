@@ -3,7 +3,7 @@
 
 # EPIC: history search (semantic commit search, cross-branch compare)
 
-**Status:** Not Started
+**Status:** In Progress
 **Priority:** medium
 **Effort:** Medium
 **Type:** epic
@@ -24,3 +24,8 @@ them to interactive search and adds cross-branch comparison.
 git issue: (to be filed)
 
 git issue: f581220
+
+## Verification Notes (2026-12-03)
+
+- Children are only partially shipped: `src/commands/history-search.ts:11-18` matches subjects by substring only (no patch-id/fingerprint) and `src/commands/history-compare.ts:12-19` is plain `git log a..b`/`b..a` with no patch-id dedup. Both tickets keep unchecked acceptance boxes.
+- `bun test src/commands/history.test.ts` passed 46/46; `src/commands/history.test.ts:1077-1094` only asserts the two subcommands do not throw.

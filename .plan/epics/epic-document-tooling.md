@@ -3,7 +3,7 @@
 
 # EPIC: document tooling (diff, batch conversion, search)
 
-**Status:** Not Started
+**Status:** In Progress
 **Priority:** medium
 **Effort:** Medium
 **Type:** epic
@@ -18,10 +18,15 @@ across formats, batch conversion, and search over converted content.
 
 ## Linked Tasks
 
-- [ ] FEAT-document-diff-across-formats.md — medium: normalize both inputs to a canonical form, then diff
-- [ ] FEAT-document-batch-conversion.md — low: `--glob`/dir mode for `giwt document convert`
-- [ ] FEAT-document-semantic-search.md — medium: search over converted markdown content
+- [x] FEAT-document-diff-across-formats.md — medium: normalize both inputs to a canonical form, then diff
+- [x] FEAT-document-batch-conversion.md — low: `--glob`/dir mode for `giwt document convert`
+- [x] FEAT-document-semantic-search.md — medium: search over converted markdown content
 
 git issue: (to be filed)
 
 git issue: 41d21fe
+
+## Verification Notes (2026-12-03)
+
+- All three children ship in `src/commands/document.ts:90-273`, `src/commands/document-helpers.ts:56-92`, `src/document/index.ts`, with help text in `src/cli-usage.ts:38-45`; `bun test src/document/document.test.ts` passed 14/14 and CLI smoke covered diff/search.
+- `src/commands/document.ts:146-252` carries four identical search blocks (dead code); `TASK-docs-agents-help-generation.md` still tracks broader docs/help follow-up.
