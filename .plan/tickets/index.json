@@ -268,7 +268,7 @@
     "git_issue": "5b6c4d7"
   },
   "BUG-FINALIZE-CHECK-FAILURE-REPORT-NEVER-NAMES-FAILED-GATES-CHECK": {
-    "hash": "pending",
+    "hash": "3022ea0",
     "extid": "BUG-FINALIZE-CHECK-FAILURE-REPORT-NEVER-NAMES-FAILED-GATES-CHECK",
     "type": "BUG",
     "title": "finalize check-failure report never names failed gates (checks[].command schema ignored)",
@@ -3144,7 +3144,7 @@
     "status": "done"
   },
   "FIX-ERRORS-TEST-TS-LEAKS-PROCESS-ENV-REPO-ROOT-INTO-LATER-TEST-F": {
-    "hash": "pending",
+    "hash": "d37af3e",
     "extid": "FIX-ERRORS-TEST-TS-LEAKS-PROCESS-ENV-REPO-ROOT-INTO-LATER-TEST-F",
     "type": "FIX",
     "title": "errors.test.ts leaks process.env.REPO_ROOT into later test files, breaking loadConfig tests",
@@ -3159,7 +3159,7 @@
     "git_issue": "d37af3e"
   },
   "FIX-FINALIZE-CANNOT-NAME-THE-FAILED-GATE-REPORT-SCHEMA-DROPS-THE": {
-    "hash": "pending",
+    "hash": "0b773e3",
     "extid": "FIX-FINALIZE-CANNOT-NAME-THE-FAILED-GATE-REPORT-SCHEMA-DROPS-THE",
     "type": "FIX",
     "title": "finalize cannot name the failed gate: report schema drops the name field",
@@ -3544,7 +3544,7 @@
     "status": "done"
   },
   "TASK-GIWT-CLEAN-AGE-SIZE-CAPPED-TMP-PRUNING": {
-    "hash": "pending",
+    "hash": "b432ffb",
     "extid": "TASK-GIWT-CLEAN-AGE-SIZE-CAPPED-TMP-PRUNING",
     "type": "TASK",
     "title": "giwt clean age size capped tmp pruning",
@@ -3560,7 +3560,7 @@
     "git_issue": "b432ffb"
   },
   "TASK-GIWT-DOCTOR-SCRATCHPAD-CHECK": {
-    "hash": "pending",
+    "hash": "3974a83",
     "extid": "TASK-GIWT-DOCTOR-SCRATCHPAD-CHECK",
     "type": "TASK",
     "title": "giwt doctor scratchpad check",
@@ -3576,7 +3576,7 @@
     "git_issue": "3974a83"
   },
   "TASK-GIWT-PLAN-VALIDATE-STATUS-VOCAB-GATE": {
-    "hash": "pending",
+    "hash": "0265374",
     "extid": "TASK-GIWT-PLAN-VALIDATE-STATUS-VOCAB-GATE",
     "type": "TASK",
     "title": "giwt plan validate status vocab gate",
