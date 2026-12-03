@@ -154,7 +154,7 @@ export function checkTitleDrift(
     if (!f.endsWith(".md")) continue;
     if (include && !include(f)) continue;
     const raw = readFileSync(join(ticketsDir, f), "utf8");
-    const parsed = parseTicketText(raw, join(ticketsDir, f));
+    const parsed = parseTicketText({ ticketText: raw, filePath: join(ticketsDir, f) });
     if (!parsed) continue;
     const fileSlug = f
       .replace(/\.md$/, "")

@@ -91,8 +91,13 @@ function initRepoWithWorktrees(dir: string, count: number): { main: string; wts:
   return { main, wts };
 }
 
+interface WriteTicketOpts {
+  root: string;
+  filename: string;
+  title: string;
+}
 /** Minimal ticket .md shaped the way parseTicketFile expects. */
-function writeTicket(root: string, filename: string, title: string): void {
+function writeTicket({ root, filename, title }: WriteTicketOpts): void {
   const dir = join(root, ".plan/tickets");
   mkdirSync(dir, { recursive: true });
   writeFileSync(
@@ -158,12 +163,12 @@ describe("runSync worktree isolation", () => {
 
       // Main-only state, written AFTER the worktree was created so the
       // worktree checkout never contains it.
-      writeTicket(main, "TASK-main-only-ticket.md", "main only ticket");
+      writeTicket({ root: main, filename: "TASK-main-only-ticket.md", title: "main only ticket" });
       writeFileSync(join(main, ".plan/tickets", "index.json"), "{}\n");
       const mainIndexBefore = readIndexBytes(main);
 
       // Worktree-only orphan ticket; no index there yet.
-      writeTicket(wt, "TASK-wt-only-ticket.md", "wt only ticket");
+      writeTicket({ root: wt, filename: "TASK-wt-only-ticket.md", title: "wt only ticket" });
 
       const exit = runSync(wt, { fix: true, ticketsPath: ".plan/tickets" });
 
@@ -197,12 +202,12 @@ describe("runSync worktree isolation", () => {
       const { main, wts } = initRepoWithWorktrees(dir, 1);
       const wt = wts[0]!;
 
-      writeTicket(main, "TASK-main-only-ticket.md", "main only ticket");
+      writeTicket({ root: main, filename: "TASK-main-only-ticket.md", title: "main only ticket" });
       writeFileSync(join(main, ".plan/tickets", "index.json"), "{}\n");
       const mainIndexBefore = readIndexBytes(main);
 
       // A worktree-only orphan that a wrong-root run would have picked up.
-      writeTicket(wt, "TASK-wt-only-ticket.md", "wt only ticket");
+      writeTicket({ root: wt, filename: "TASK-wt-only-ticket.md", title: "wt only ticket" });
 
       const exit = runSync(main, { fix: false, ticketsPath: ".plan/tickets" });
 
@@ -229,8 +234,8 @@ describe("runSync worktree isolation", () => {
     try {
       const { main, wts } = initRepoWithWorktrees(dir, 2);
       const [wt1, wt2] = wts as [string, string];
-      writeTicket(wt1, "TASK-wt1-only-ticket.md", "wt1 only ticket");
-      writeTicket(wt2, "TASK-wt2-only-ticket.md", "wt2 only ticket");
+      writeTicket({ root: wt1, filename: "TASK-wt1-only-ticket.md", title: "wt1 only ticket" });
+      writeTicket({ root: wt2, filename: "TASK-wt2-only-ticket.md", title: "wt2 only ticket" });
 
       const exit = runSync(wt2, { fix: true, ticketsPath: ".plan/tickets" });
 
@@ -264,7 +269,11 @@ describe("runSync linked-worktree deferred index classes", () => {
 
       // Worktree-only ticket (BUG-linked-worktree-sync-defers-…): the
       // canonical index write is deferred, so the orphan must never gate.
-      writeTicket(wt, "TASK-wt-deferred-ticket.md", "wt deferred ticket");
+      writeTicket({
+        root: wt,
+        filename: "TASK-wt-deferred-ticket.md",
+        title: "wt deferred ticket",
+      });
       // The harness-wide global gitignore (`.*/`) hides .plan/ from fixture
       // adds — neutralize it for the staging call.
       git(wt, "-c", "core.excludesFile=", "add", "-A");
@@ -326,7 +335,7 @@ describe("runSync linked-worktree deferred index classes", () => {
     try {
       const { wts } = initRepoWithWorktrees(dir, 1);
       const wt = wts[0]!;
-      writeTicket(wt, "TASK-wt-check-deferred.md", "wt check deferred");
+      writeTicket({ root: wt, filename: "TASK-wt-check-deferred.md", title: "wt check deferred" });
 
       const summaries: SyncSummary[] = [];
       const exit = runSync(wt, {

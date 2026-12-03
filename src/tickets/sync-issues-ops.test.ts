@@ -130,7 +130,19 @@ interface TicketSpec {
   ticketsPath?: string;
 }
 
-function writeTicket(root: string, filename: string, title: string, spec: TicketSpec = {}): void {
+interface WriteTicketOpts {
+  root: string;
+  filename: string;
+  title: string;
+  spec?: TicketSpec;
+}
+
+interface WriteIndexOpts {
+  root: string;
+  entries: Record<string, IndexEntry>;
+  ticketsPath?: string;
+}
+function writeTicket({ root, filename, title, spec = {} }: WriteTicketOpts): void {
   const dir = join(root, spec.ticketsPath ?? ".plan/tickets");
   mkdirSync(dir, { recursive: true });
   const lines = [
@@ -145,11 +157,7 @@ function writeTicket(root: string, filename: string, title: string, spec: Ticket
   writeFileSync(join(dir, filename), `${lines.join("\n")}\n`);
 }
 
-function writeIndex(
-  root: string,
-  entries: Record<string, IndexEntry>,
-  ticketsPath = ".plan/tickets",
-): void {
+function writeIndex({ root, entries, ticketsPath = ".plan/tickets" }: WriteIndexOpts): void {
   const dir = join(root, ticketsPath);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "index.json"), `${JSON.stringify(entries, null, 2)}\n`);
@@ -202,8 +210,8 @@ function listedRows(text: string, prefix: string): string[] {
 describe("issue lifecycle drift classification (no registry)", () => {
   test("no registry issues → every .md is importable, exit gates on it", () => {
     const root = makeRepo();
-    writeTicket(root, "TASK-imp.md", "Do the thing");
-    writeIndex(root, {});
+    writeTicket({ root: root, filename: "TASK-imp.md", title: "Do the thing" });
+    writeIndex({ root: root, entries: {} });
 
     const { exit, out } = runCaptured(() => runSync(root, {}));
 
@@ -215,11 +223,16 @@ describe("issue lifecycle drift classification (no registry)", () => {
 
   test("epic .md in .plan/epics is scanned and classified, not invisible", () => {
     const root = makeRepo();
-    writeTicket(root, "EPIC-alpha.md", "Alpha epic", {
-      kind: "EPIC",
-      ticketsPath: ".plan/epics",
+    writeTicket({
+      root: root,
+      filename: "EPIC-alpha.md",
+      title: "Alpha epic",
+      spec: {
+        kind: "EPIC",
+        ticketsPath: ".plan/epics",
+      },
     });
-    writeIndex(root, {});
+    writeIndex({ root: root, entries: {} });
 
     const { exit, out } = runCaptured(() => runSync(root, {}));
 
@@ -233,8 +246,8 @@ describe("issue lifecycle drift classification (no registry)", () => {
 describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry", () => {
   test("--fix --import creates a ticket issue: links .md + index, idempotent", () => {
     const root = makeRepo();
-    writeTicket(root, "TASK-imp.md", "Do the thing");
-    writeIndex(root, {});
+    writeTicket({ root: root, filename: "TASK-imp.md", title: "Do the thing" });
+    writeIndex({ root: root, entries: {} });
 
     const first = runCaptured(() => runSync(root, { fix: true, import: true }));
 
@@ -261,8 +274,8 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
     // Regression pin for BUG-plan-sync-fix-creates-orphan-git-issues: import
     // is opt-in, so a repo of plan-only .md files stays registry-untouched.
     const root = makeRepo();
-    writeTicket(root, "TASK-imp.md", "Do the thing");
-    writeIndex(root, {});
+    writeTicket({ root: root, filename: "TASK-imp.md", title: "Do the thing" });
+    writeIndex({ root: root, entries: {} });
 
     const { exit, out } = runCaptured(() => runSync(root, { fix: true }));
 
@@ -274,11 +287,16 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
 
   test("--fix imports an epic .md with EPIC type and epic-dir source", () => {
     const root = makeRepo();
-    writeTicket(root, "EPIC-alpha.md", "Alpha epic", {
-      kind: "EPIC",
-      ticketsPath: ".plan/epics",
+    writeTicket({
+      root: root,
+      filename: "EPIC-alpha.md",
+      title: "Alpha epic",
+      spec: {
+        kind: "EPIC",
+        ticketsPath: ".plan/epics",
+      },
     });
-    writeIndex(root, {});
+    writeIndex({ root: root, entries: {} });
 
     const { exit, out } = runCaptured(() => runSync(root, { fix: true, import: true }));
 
@@ -294,7 +312,7 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
   test("foreign issue: report-only by default, imported back with --import-back", () => {
     const root = makeRepo();
     const hash = createIssue(root, "TASK-foreign: registry-only work");
-    writeIndex(root, {});
+    writeIndex({ root: root, entries: {} });
 
     const plain = runCaptured(() => runSync(root, { fix: true }));
     expect(plain.out).toContain("Foreign issues (open in registry, no .plan/ reflection): 1");
@@ -323,7 +341,7 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
   test("import-back .md passes the markdownlint gate unchanged", async () => {
     const root = makeRepo();
     createIssue(root, "TASK-lint-back: registry only work");
-    writeIndex(root, {});
+    writeIndex({ root: root, entries: {} });
 
     const { exit } = runCaptured(() => runSync(root, { fix: true, importBack: true }));
     expect(exit).toBe(0);
@@ -341,7 +359,7 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
   test("unparsed foreign issue is report-only even with --import-back", () => {
     const root = makeRepo();
     createIssue(root, "random conversation note without extid");
-    writeIndex(root, {});
+    writeIndex({ root: root, entries: {} });
 
     const { out } = runCaptured(() => runSync(root, { fix: true, importBack: true }));
 
@@ -354,8 +372,8 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
     // Registry holds the ticket under its old TASK prefix; the plan file was
     // moved/reclassified to BUG with the same slug.
     const hash = createIssue(root, "TASK-old-slug: stale classification");
-    writeTicket(root, "BUG-old-slug.md", "stale classification");
-    writeIndex(root, {});
+    writeTicket({ root: root, filename: "BUG-old-slug.md", title: "stale classification" });
+    writeIndex({ root: root, entries: {} });
 
     const { exit, out } = runCaptured(() => runSync(root, { fix: true }));
 
@@ -374,15 +392,18 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
     const root = makeRepo();
     const h1 = createIssue(root, "TASK-dup: first copy");
     const h2 = createIssue(root, "TASK-dup: second copy");
-    writeTicket(root, "TASK-dup.md", "dup work", { issue: h1 });
-    writeIndex(root, {
-      "TASK-DUP": indexEntry({
-        extid: "TASK-DUP",
-        hash: h1,
-        git_issue: h1,
-        title: "dup work",
-        source: ".plan/tickets/TASK-dup.md",
-      }),
+    writeTicket({ root: root, filename: "TASK-dup.md", title: "dup work", spec: { issue: h1 } });
+    writeIndex({
+      root: root,
+      entries: {
+        "TASK-DUP": indexEntry({
+          extid: "TASK-DUP",
+          hash: h1,
+          git_issue: h1,
+          title: "dup work",
+          source: ".plan/tickets/TASK-dup.md",
+        }),
+      },
     });
 
     const { out } = runCaptured(() => runSync(root, { fix: true }));
@@ -397,8 +418,13 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
 
   test("dangling .md issue ref is reported and blocks import", () => {
     const root = makeRepo();
-    writeTicket(root, "TASK-dangle.md", "dangling ref", { issue: "dead123" });
-    writeIndex(root, {});
+    writeTicket({
+      root: root,
+      filename: "TASK-dangle.md",
+      title: "dangling ref",
+      spec: { issue: "dead123" },
+    });
+    writeIndex({ root: root, entries: {} });
 
     const { out } = runCaptured(() => runSync(root, { fix: true }));
 
@@ -411,12 +437,12 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
   test("import-back skips when the target .md already exists", () => {
     const root = makeRepo();
     createIssue(root, "TASK-foreign: registry-only work");
-    writeTicket(root, "TASK-FOREIGN.md", "human wrote this first");
-    writeIndex(root, {});
+    writeTicket({ root: root, filename: "TASK-FOREIGN.md", title: "human wrote this first" });
+    writeIndex({ root: root, entries: {} });
 
     // The plan file exists but is NOT in the index yet, so the issue still
     // classifies as foreign until adoption; import-back must not clobber it.
-    writeIndex(root, {});
+    writeIndex({ root: root, entries: {} });
     const { out } = runCaptured(() => runSync(root, { fix: true, importBack: true }));
 
     // Adoption (orphanFiles fix) claims the file first, so the issue is no
@@ -433,30 +459,38 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
     const driftHash = createIssue(root, "TASK-old-drift: moved work");
     const staleHash = createIssue(root, "TASK-frozen-status: closed work");
     gitOut(root, "issue", "state", staleHash, "--close", "-m", "done");
-    writeTicket(root, "TASK-new.md", "brand new");
-    writeTicket(root, "BUG-old-drift.md", "moved work");
+    writeTicket({ root: root, filename: "TASK-new.md", title: "brand new" });
+    writeTicket({ root: root, filename: "BUG-old-drift.md", title: "moved work" });
     const frozenMd = join(root, ".plan/tickets/TASK-frozen-status.md");
-    writeTicket(root, "TASK-frozen-status.md", "closed work", {
-      status: "open",
-      issue: staleHash,
+    writeTicket({
+      root: root,
+      filename: "TASK-frozen-status.md",
+      title: "closed work",
+      spec: {
+        status: "open",
+        issue: staleHash,
+      },
     });
-    writeIndex(root, {
-      "TASK-GONE": indexEntry({
-        extid: "TASK-GONE",
-        hash: doneHash,
-        git_issue: doneHash,
-        status: "done",
-        title: "finished work",
-        source: ".plan/tickets/TASK-gone.md",
-      }),
-      "TASK-FROZEN-STATUS": indexEntry({
-        extid: "TASK-FROZEN-STATUS",
-        hash: staleHash,
-        git_issue: staleHash,
-        status: "done",
-        title: "closed work",
-        source: ".plan/tickets/TASK-frozen-status.md",
-      }),
+    writeIndex({
+      root: root,
+      entries: {
+        "TASK-GONE": indexEntry({
+          extid: "TASK-GONE",
+          hash: doneHash,
+          git_issue: doneHash,
+          status: "done",
+          title: "finished work",
+          source: ".plan/tickets/TASK-gone.md",
+        }),
+        "TASK-FROZEN-STATUS": indexEntry({
+          extid: "TASK-FROZEN-STATUS",
+          hash: staleHash,
+          git_issue: staleHash,
+          status: "done",
+          title: "closed work",
+          source: ".plan/tickets/TASK-frozen-status.md",
+        }),
+      },
     });
 
     // The .md is readable (scanned fine) but read-only, so the post-mismatch
@@ -501,7 +535,7 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
       createIssue(root, `just a note ${n} without extid`);
     }
     mkdirSync(join(root, ".plan/tix"), { recursive: true });
-    writeIndex(root, {}, ".plan/tix");
+    writeIndex({ root: root, entries: {}, ticketsPath: ".plan/tix" });
 
     const { out } = runCaptured(() =>
       runSync(root, { fix: true, importBack: true, ticketsPath: ".plan/tix" })
@@ -516,10 +550,10 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
   test("importable and foreign lists truncate to 10 rows non-verbose", () => {
     const root = makeRepo();
     for (let n = 1; n <= 12; n++) {
-      writeTicket(root, `TASK-imp-${n}.md`, `plan only ${n}`);
+      writeTicket({ root: root, filename: `TASK-imp-${n}.md`, title: `plan only ${n}` });
       createIssue(root, `TASK-frn-${n}: registry only ${n}`);
     }
-    writeIndex(root, {});
+    writeIndex({ root: root, entries: {} });
 
     const terse = runCaptured(() => runSync(root, { fix: true }));
     expect(terse.out).toContain("Importable tickets (.md, no git issue): 12");
@@ -546,19 +580,27 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
     const root = makeRepo();
     const hash = createIssue(root, "TASK-stale-status: done work");
     gitOut(root, "issue", "state", hash, "--close", "-m", "done");
-    writeTicket(root, "TASK-stale-status.md", "done work", {
-      status: "open",
-      issue: hash,
+    writeTicket({
+      root: root,
+      filename: "TASK-stale-status.md",
+      title: "done work",
+      spec: {
+        status: "open",
+        issue: hash,
+      },
     });
-    writeIndex(root, {
-      "TASK-STALE-STATUS": indexEntry({
-        extid: "TASK-STALE-STATUS",
-        hash,
-        git_issue: hash,
-        status: "done",
-        title: "done work",
-        source: ".plan/tickets/TASK-stale-status.md",
-      }),
+    writeIndex({
+      root: root,
+      entries: {
+        "TASK-STALE-STATUS": indexEntry({
+          extid: "TASK-STALE-STATUS",
+          hash,
+          git_issue: hash,
+          status: "done",
+          title: "done work",
+          source: ".plan/tickets/TASK-stale-status.md",
+        }),
+      },
     });
 
     const { exit, out } = runCaptured(() => runSync(root, { fix: true }));
@@ -574,19 +616,27 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
     const root = makeRepo();
     const hash = createIssue(root, "TASK-prov: provenance work");
     gitOut(root, "issue", "state", hash, "--close", "-m", "done");
-    writeTicket(root, "TASK-prov.md", "provenance work", {
-      status: "open",
-      issue: hash,
+    writeTicket({
+      root: root,
+      filename: "TASK-prov.md",
+      title: "provenance work",
+      spec: {
+        status: "open",
+        issue: hash,
+      },
     });
-    writeIndex(root, {
-      "TASK-PROV": indexEntry({
-        extid: "TASK-PROV",
-        hash,
-        git_issue: hash,
-        status: "done",
-        title: "provenance work",
-        source: ".plan/tickets/TASK-prov.md",
-      }),
+    writeIndex({
+      root: root,
+      entries: {
+        "TASK-PROV": indexEntry({
+          extid: "TASK-PROV",
+          hash,
+          git_issue: hash,
+          status: "done",
+          title: "provenance work",
+          source: ".plan/tickets/TASK-prov.md",
+        }),
+      },
     });
 
     const { exit } = runCaptured(() => runSync(root, { fix: true }));
@@ -609,19 +659,27 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
   test("non-done status rewrites carry no Resolved stamp", () => {
     const root = makeRepo();
     const hash = createIssue(root, "TASK-nodone: still open");
-    writeTicket(root, "TASK-nodone.md", "still open", {
-      status: "Blocked",
-      issue: hash,
+    writeTicket({
+      root: root,
+      filename: "TASK-nodone.md",
+      title: "still open",
+      spec: {
+        status: "Blocked",
+        issue: hash,
+      },
     });
-    writeIndex(root, {
-      "TASK-NODONE": indexEntry({
-        extid: "TASK-NODONE",
-        hash,
-        git_issue: hash,
-        status: "open",
-        title: "still open",
-        source: ".plan/tickets/TASK-nodone.md",
-      }),
+    writeIndex({
+      root: root,
+      entries: {
+        "TASK-NODONE": indexEntry({
+          extid: "TASK-NODONE",
+          hash,
+          git_issue: hash,
+          status: "open",
+          title: "still open",
+          source: ".plan/tickets/TASK-nodone.md",
+        }),
+      },
     });
 
     const { exit } = runCaptured(() => runSync(root, { fix: true }));
@@ -641,13 +699,16 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
       "# TASK: dual status\n\n**Status:** Not Started\n**Status**: duplicate-of-epic-x\n\ngit issue: "
         + hash + "\n",
     );
-    writeIndex(root, {
-      "TASK-DUAL": indexEntry({
-        extid: "TASK-DUAL",
-        hash,
-        git_issue: hash,
-        source: ".plan/tickets/TASK-dual.md",
-      }),
+    writeIndex({
+      root: root,
+      entries: {
+        "TASK-DUAL": indexEntry({
+          extid: "TASK-DUAL",
+          hash,
+          git_issue: hash,
+          source: ".plan/tickets/TASK-dual.md",
+        }),
+      },
     });
 
     // First fix: the any-done-line parse backfills `done` into the index
@@ -670,15 +731,18 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
       join(dir, "TASK-lag.md"),
       "# TASK: lagging index\n\n**Status:** open\n**Status**: done\n\ngit issue: " + hash + "\n",
     );
-    writeIndex(root, {
-      "TASK-LAG": indexEntry({
-        extid: "TASK-LAG",
-        hash,
-        git_issue: hash,
-        status: "open",
-        title: "lagging index",
-        source: ".plan/tickets/TASK-lag.md",
-      }),
+    writeIndex({
+      root: root,
+      entries: {
+        "TASK-LAG": indexEntry({
+          extid: "TASK-LAG",
+          hash,
+          git_issue: hash,
+          status: "open",
+          title: "lagging index",
+          source: ".plan/tickets/TASK-lag.md",
+        }),
+      },
     });
 
     // First fix converges in ONE pass: index flips to done and the linked
@@ -698,19 +762,27 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
   test("rewritten done .md + lagging index + open issue flips and closes in one pass", () => {
     const root = makeRepo();
     const hash = createIssue(root, "TASK-rewrite: rewritten status");
-    writeTicket(root, "TASK-rewrite.md", "rewritten status", {
-      status: "done",
-      issue: hash,
+    writeTicket({
+      root: root,
+      filename: "TASK-rewrite.md",
+      title: "rewritten status",
+      spec: {
+        status: "done",
+        issue: hash,
+      },
     });
-    writeIndex(root, {
-      "TASK-REWRITE": indexEntry({
-        extid: "TASK-REWRITE",
-        hash,
-        git_issue: hash,
-        status: "Not Started",
-        title: "rewritten status",
-        source: ".plan/tickets/TASK-rewrite.md",
-      }),
+    writeIndex({
+      root: root,
+      entries: {
+        "TASK-REWRITE": indexEntry({
+          extid: "TASK-REWRITE",
+          hash,
+          git_issue: hash,
+          status: "Not Started",
+          title: "rewritten status",
+          source: ".plan/tickets/TASK-rewrite.md",
+        }),
+      },
     });
 
     // The .md Status was edited to done after the index recorded Not
@@ -739,13 +811,16 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
       join(dir, "TASK-multi.md"),
       "# TASK: multi status\n\n**Status:** In Progress\n**Status**: blocked\n",
     );
-    writeIndex(root, {
-      "TASK-MULTI": indexEntry({
-        extid: "TASK-MULTI",
-        status: "open",
-        title: "multi status",
-        source: ".plan/tickets/TASK-multi.md",
-      }),
+    writeIndex({
+      root: root,
+      entries: {
+        "TASK-MULTI": indexEntry({
+          extid: "TASK-MULTI",
+          status: "open",
+          title: "multi status",
+          source: ".plan/tickets/TASK-multi.md",
+        }),
+      },
     });
 
     const first = runCaptured(() => runSync(root, { fix: true }));
@@ -769,13 +844,16 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
       join(dir, "TASK-multi.md"),
       "# TASK: multi status\n\n**Status:** In Progress\n**Status**: blocked\n",
     );
-    writeIndex(root, {
-      "TASK-MULTI": indexEntry({
-        extid: "TASK-MULTI",
-        status: "done",
-        title: "multi status",
-        source: ".plan/tickets/TASK-multi.md",
-      }),
+    writeIndex({
+      root: root,
+      entries: {
+        "TASK-MULTI": indexEntry({
+          extid: "TASK-MULTI",
+          status: "done",
+          title: "multi status",
+          source: ".plan/tickets/TASK-multi.md",
+        }),
+      },
     });
 
     const first = runCaptured(() => runSync(root, { fix: true }));
@@ -795,19 +873,27 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
     // status is a valid non-done plan-vocabulary term.
     const root = makeRepo();
     const hash = createIssue(root, "TASK-vocab: in flight");
-    writeTicket(root, "TASK-vocab.md", "in flight", {
-      status: "In Progress",
-      issue: hash,
+    writeTicket({
+      root: root,
+      filename: "TASK-vocab.md",
+      title: "in flight",
+      spec: {
+        status: "In Progress",
+        issue: hash,
+      },
     });
-    writeIndex(root, {
-      "TASK-VOCAB": indexEntry({
-        extid: "TASK-VOCAB",
-        hash,
-        git_issue: hash,
-        status: "open",
-        title: "in flight",
-        source: ".plan/tickets/TASK-vocab.md",
-      }),
+    writeIndex({
+      root: root,
+      entries: {
+        "TASK-VOCAB": indexEntry({
+          extid: "TASK-VOCAB",
+          hash,
+          git_issue: hash,
+          status: "open",
+          title: "in flight",
+          source: ".plan/tickets/TASK-vocab.md",
+        }),
+      },
     });
 
     const fixed = runCaptured(() => runSync(root, { fix: true }));
@@ -825,12 +911,15 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
 
   test("phantom with a distinct non-plan source is left for manual handling", () => {
     const root = makeRepo();
-    writeIndex(root, {
-      "TASK-EXT": indexEntry({
-        extid: "TASK-EXT",
-        source: "tree/feat/TASK-EXT.md",
-        status: "done",
-      }),
+    writeIndex({
+      root: root,
+      entries: {
+        "TASK-EXT": indexEntry({
+          extid: "TASK-EXT",
+          source: "tree/feat/TASK-EXT.md",
+          status: "done",
+        }),
+      },
     });
 
     const { out } = runCaptured(() => runSync(root, { fix: true }));
@@ -844,8 +933,13 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
 
   test("custom ticketsPath: adoption records the custom source; report agrees afterwards", () => {
     const root = makeRepo();
-    writeTicket(root, "TASK-CUSTOM.md", "Custom dir work", { ticketsPath: ".plan/custom" });
-    writeIndex(root, {}, ".plan/custom");
+    writeTicket({
+      root: root,
+      filename: "TASK-CUSTOM.md",
+      title: "Custom dir work",
+      spec: { ticketsPath: ".plan/custom" },
+    });
+    writeIndex({ root: root, entries: {}, ticketsPath: ".plan/custom" });
 
     runCaptured(() => runSync(root, { fix: true, ticketsPath: ".plan/custom" }));
 
@@ -867,19 +961,27 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
     const root = makeRepo();
     const hash = createIssue(root, "TASK-MISMATCH: closed behind the .md's back");
     gitOut(root, "issue", "state", hash, "--close", "-m", "fixture close");
-    writeTicket(root, "TASK-mismatch.md", "closed behind the .md's back", {
-      status: "In Progress",
-      issue: hash,
-    });
-    writeIndex(root, {
-      "TASK-MISMATCH": indexEntry({
-        extid: "TASK-MISMATCH",
-        hash,
-        git_issue: hash,
+    writeTicket({
+      root: root,
+      filename: "TASK-mismatch.md",
+      title: "closed behind the .md's back",
+      spec: {
         status: "In Progress",
-        title: "closed behind the .md's back",
-        source: ".plan/tickets/TASK-mismatch.md",
-      }),
+        issue: hash,
+      },
+    });
+    writeIndex({
+      root: root,
+      entries: {
+        "TASK-MISMATCH": indexEntry({
+          extid: "TASK-MISMATCH",
+          hash,
+          git_issue: hash,
+          status: "In Progress",
+          title: "closed behind the .md's back",
+          source: ".plan/tickets/TASK-mismatch.md",
+        }),
+      },
     });
 
     const fixed = runCaptured(() => runSync(root, { fix: true }));
@@ -900,19 +1002,27 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("issue lifecycle drift with real registry"
     const root = makeRepo();
     const hash = createIssue(root, "TASK-ROUNDTRIP: closed out from under");
     gitOut(root, "issue", "state", hash, "--close", "-m", "fixture close");
-    writeTicket(root, "TASK-roundtrip.md", "closed out from under", {
-      status: "In Progress",
-      issue: hash,
-    });
-    writeIndex(root, {
-      "TASK-ROUNDTRIP": indexEntry({
-        extid: "TASK-ROUNDTRIP",
-        hash,
-        git_issue: hash,
+    writeTicket({
+      root: root,
+      filename: "TASK-roundtrip.md",
+      title: "closed out from under",
+      spec: {
         status: "In Progress",
-        title: "closed out from under",
-        source: ".plan/tickets/TASK-roundtrip.md",
-      }),
+        issue: hash,
+      },
+    });
+    writeIndex({
+      root: root,
+      entries: {
+        "TASK-ROUNDTRIP": indexEntry({
+          extid: "TASK-ROUNDTRIP",
+          hash,
+          git_issue: hash,
+          status: "In Progress",
+          title: "closed out from under",
+          source: ".plan/tickets/TASK-roundtrip.md",
+        }),
+      },
     });
 
     const fixed = runCaptured(() => runSync(root, { fix: true }));

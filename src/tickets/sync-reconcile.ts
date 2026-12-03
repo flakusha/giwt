@@ -82,6 +82,7 @@ export function batchCommitObjectExists(
 
 // ── Reconcile ──────────────────────────────────────────────────
 
+// oxlint-disable-next-line giwt-style/options-object-params -- AGENTS.md grandfathered positional API
 export function reconcile(
   ticketFiles: TicketFile[],
   gitIssues: Map<string, GitIssue>,
@@ -286,11 +287,11 @@ export function reconcile(
     }
   }
 
-  checkMissingGitIssueLinks(report, index, gitIssues);
-  checkStaleOpenGitIssues(report, index, gitIssues);
-  checkOrphanGitIssues(report, index, gitIssues);
-  checkIssueLifecycleDrift(report, ticketFiles, gitIssues, index);
-  checkMdStatusDrift(report, index, gitIssues, fileByExtid);
+  checkMissingGitIssueLinks({ report, index, gitIssues });
+  checkStaleOpenGitIssues({ report, index, gitIssues });
+  checkOrphanGitIssues({ report, index, gitIssues });
+  checkIssueLifecycleDrift({ report, ticketFiles, gitIssues, index });
+  checkMdStatusDrift({ report, index, gitIssues, fileByExtid });
   checkUnboundEpics(report, index);
 
   if (scope) applyReportScope(report, scope);

@@ -84,12 +84,12 @@ test("md-status fixer rewrites list-decorated Status lines, preserving the prefi
     indexStatus: "done",
     source: path,
   });
-  fixMdStatusStale(
-    { "TASK-DECORATED": entry() },
-    report,
-    new Map([["TASK-DECORATED", ticketFile(path, "Not Started")]]),
-    dir,
-  );
+  fixMdStatusStale({
+    fixed: { "TASK-DECORATED": entry() },
+    report: report,
+    fileByExtid: new Map([["TASK-DECORATED", ticketFile(path, "Not Started")]]),
+    repoRoot: dir,
+  });
   expect(readFileSync(path, "utf8")).toContain("- **Status:** Done");
 });
 
@@ -104,12 +104,12 @@ test("git-status fixer rewrites quote-decorated Status lines, preserving the pre
     indexStatus: "open",
     gitStatus: "done",
   });
-  fixStatusMismatches(
-    { "TASK-DECORATED": entry() },
-    report,
-    new Map([["TASK-DECORATED", ticketFile(path, "In Progress")]]),
-    dir,
-  );
+  fixStatusMismatches({
+    fixed: { "TASK-DECORATED": entry() },
+    report: report,
+    fileByExtid: new Map([["TASK-DECORATED", ticketFile(path, "In Progress")]]),
+    repoRoot: dir,
+  });
   expect(readFileSync(path, "utf8")).toContain("> **Status**: Done");
 });
 
@@ -177,12 +177,12 @@ test("md-status fixer rewrites only parsed header Status lines", () => {
     indexStatus: "done",
     source: path,
   });
-  fixMdStatusStale(
-    { "TASK-DECORATED": entry() },
-    report,
-    new Map([["TASK-DECORATED", ticketFile(path, "Not Started")]]),
-    dir,
-  );
+  fixMdStatusStale({
+    fixed: { "TASK-DECORATED": entry() },
+    report: report,
+    fileByExtid: new Map([["TASK-DECORATED", ticketFile(path, "Not Started")]]),
+    repoRoot: dir,
+  });
   const out = readFileSync(path, "utf8");
   expect(out).toContain("**Status:** Done\n");
   // a duplicate-class Status line is a done marker — never clobbered to Done
@@ -216,12 +216,12 @@ test("duplicate-class Status lines survive the rewrite in every decoration", () 
     indexStatus: "done",
     source: path,
   });
-  fixMdStatusStale(
-    { "TASK-DECORATED": entry() },
-    report,
-    new Map([["TASK-DECORATED", ticketFile(path, "Not Started")]]),
-    dir,
-  );
+  fixMdStatusStale({
+    fixed: { "TASK-DECORATED": entry() },
+    report: report,
+    fileByExtid: new Map([["TASK-DECORATED", ticketFile(path, "Not Started")]]),
+    repoRoot: dir,
+  });
   const out = readFileSync(path, "utf8");
   expect(out).toContain("**Status:** Done\n");
   expect(out).toContain("> **Status**: duplicate-of-OLD\n");
@@ -242,12 +242,12 @@ test("a non-duplicate value containing the word is still rewritten", () => {
     indexStatus: "done",
     source: path,
   });
-  fixMdStatusStale(
-    { "TASK-DECORATED": entry() },
-    report,
-    new Map([["TASK-DECORATED", ticketFile(path, "Not Started")]]),
-    dir,
-  );
+  fixMdStatusStale({
+    fixed: { "TASK-DECORATED": entry() },
+    report: report,
+    fileByExtid: new Map([["TASK-DECORATED", ticketFile(path, "Not Started")]]),
+    repoRoot: dir,
+  });
   expect(readFileSync(path, "utf8")).toContain("**Status:** Done\n");
 });
 
@@ -262,12 +262,12 @@ test("git-status fixer rewrites only parsed header Status lines", () => {
     indexStatus: "open",
     gitStatus: "done",
   });
-  fixStatusMismatches(
-    { "TASK-DECORATED": entry() },
-    report,
-    new Map([["TASK-DECORATED", ticketFile(path, "Not Started")]]),
-    dir,
-  );
+  fixStatusMismatches({
+    fixed: { "TASK-DECORATED": entry() },
+    report: report,
+    fileByExtid: new Map([["TASK-DECORATED", ticketFile(path, "Not Started")]]),
+    repoRoot: dir,
+  });
   const out = readFileSync(path, "utf8");
   expect(out).toContain("**Status:** Done\n");
   // a duplicate-class Status line is a done marker — never clobbered to Done

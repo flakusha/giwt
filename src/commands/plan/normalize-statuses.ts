@@ -133,7 +133,7 @@ function normalizeIndex(
   if (dirty && !check) {
     const sorted = Object.fromEntries(Object.entries(index).sort(([a], [b]) => a.localeCompare(b)));
     // Canonical writer: atomic bytes + fresh fingerprint stamp.
-    persistIndexCanonical(repoRoot, indexPath, sorted);
+    persistIndexCanonical({ repoRoot, indexPath, sorted });
   }
 
   return {

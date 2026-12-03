@@ -19,17 +19,23 @@ import { CAVEATS_CHECKLIST, CAVEATS_REQUIRED_TYPES, vocabStatusTarget } from "./
 import type { IndexEntry, SyncReport, TicketFile } from "./sync-ticket-types";
 import { sanitizeTicketBody } from "./ticket-md";
 
+interface ImportTicketsOpts {
+  fixed: Record<string, IndexEntry>;
+  report: SyncReport;
+  fileByExtid: Map<string, TicketFile>;
+  ctx: FixContext;
+}
 /** Import: create registry issues for plan files that have none. Unlike
  * the placeholder fix (which deliberately never mass-creates for
  * unprovenanced index entries), an existing .md file IS provenance —
  * one bounded create per file, idempotent by extid. Opt-in (`--import`):
  * plain --fix only reports importable tickets, never mass-creates. */
-export function importTickets(
-  fixed: Record<string, IndexEntry>,
-  report: SyncReport,
-  fileByExtid: Map<string, TicketFile>,
-  ctx: FixContext,
-): void {
+export function importTickets({
+  fixed,
+  report,
+  fileByExtid,
+  ctx,
+}: ImportTicketsOpts): void {
   for (const it of report.importableTickets) {
     const tf = fileByExtid.get(it.extid);
     if (!tf) continue;
@@ -74,14 +80,20 @@ export function importTickets(
   }
 }
 
+interface FixTitleDriftsOpts {
+  fixed: Record<string, IndexEntry>;
+  report: SyncReport;
+  fileByExtid: Map<string, TicketFile>;
+  ctx: FixContext;
+}
 /** Title drift: the ticket was reclassified/moved (TASK-x → BUG-x); rename
  * the registry issue to match and relink file + index to it. */
-export function fixTitleDrifts(
-  fixed: Record<string, IndexEntry>,
-  report: SyncReport,
-  fileByExtid: Map<string, TicketFile>,
-  ctx: FixContext,
-): void {
+export function fixTitleDrifts({
+  fixed,
+  report,
+  fileByExtid,
+  ctx,
+}: FixTitleDriftsOpts): void {
   for (const td of report.titleDrifts) {
     try {
       const strippedTitle = td.issueTitle.replace(/^\S+[:-]?\s*/, "");
@@ -109,14 +121,15 @@ export function fixTitleDrifts(
   }
 }
 
+interface ImportBackIssuesOpts {
+  fixed: Record<string, IndexEntry>;
+  report: SyncReport;
+  ctx: FixContext;
+}
 /** Import-back: generate .md + index entry for foreign registry issues.
  * Explicit opt-in (`--import-back`) — this can resurrect deliberately
  * deleted tickets, so it never runs as part of plain --fix. */
-export function importBackIssues(
-  fixed: Record<string, IndexEntry>,
-  report: SyncReport,
-  ctx: FixContext,
-): void {
+export function importBackIssues({ fixed, report, ctx }: ImportBackIssuesOpts): void {
   for (const fi of report.foreignIssues) {
     try {
       const type = /^([A-Z]+)-/.exec(fi.extid)?.[1] ?? "TASK";

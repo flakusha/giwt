@@ -278,17 +278,17 @@ describe("renderTicketFile — Upstream header line", () => {
       flags: { ...flags, epic: "e" },
       body: "body",
     });
-    const tf = parseTicketText(content, "BUG-t.md");
+    const tf = parseTicketText({ ticketText: content, filePath: "BUG-t.md" });
     expect(tf?.upstream).toBe("owner/repo#123");
-    const absent = parseTicketText(
-      renderTicketFile({
+    const absent = parseTicketText({
+      ticketText: renderTicketFile({
         type: "BUG",
         title: "t",
         flags: { ...flags, epic: "e", upstream: "" },
         body: "body",
       }),
-      "BUG-t.md",
-    );
+      filePath: "BUG-t.md",
+    });
     expect(absent?.upstream).toBe("");
   });
 });

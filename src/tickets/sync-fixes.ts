@@ -48,13 +48,21 @@ export interface FixContext {
   opts: SyncOptions;
 }
 
-export function applyFixes(
-  ctx: FixContext,
-  index: Record<string, IndexEntry>,
-  report: SyncReport,
-  ticketFiles: TicketFile[],
-  gitIssues: Map<string, GitIssue>,
-): Record<string, IndexEntry> {
+export interface ApplyFixesOpts {
+  ctx: FixContext;
+  index: Record<string, IndexEntry>;
+  report: SyncReport;
+  ticketFiles: TicketFile[];
+  gitIssues: Map<string, GitIssue>;
+}
+
+export function applyFixes({
+  ctx,
+  index,
+  report,
+  ticketFiles,
+  gitIssues,
+}: ApplyFixesOpts): Record<string, IndexEntry> {
   const fixed = { ...index };
   const fileByExtid = new Map<string, TicketFile>();
   for (const tf of ticketFiles) {
@@ -63,24 +71,29 @@ export function applyFixes(
   }
 
   backfillStatuses(fixed, report, ticketFiles, ctx.scope);
-  fixStatusMismatches(fixed, report, fileByExtid, ctx.repoRoot);
-  fixIndexStatusStale(fixed, report, gitIssues, ctx.repoRoot);
+  fixStatusMismatches({ fixed, report, fileByExtid, repoRoot: ctx.repoRoot });
+  fixIndexStatusStale({ fixed, report, gitIssues, repoRoot: ctx.repoRoot });
   fixMissingHashes(fixed, report);
-  fixPlaceholderHashes(fixed, report, fileByExtid, gitIssues);
-  fixPhantomSources(fixed, report, ctx);
-  addOrphanFiles(fixed, report, fileByExtid, gitIssues, ctx.ticketsPrefix);
-  refreshFrontmatterFields(fixed, report, fileByExtid, ctx.scope);
+  fixPlaceholderHashes({ fixed, report, fileByExtid, gitIssues });
+  fixPhantomSources({ fixed, report, ctx });
+  addOrphanFiles({ fixed, report, fileByExtid, gitIssues, ticketsPrefix: ctx.ticketsPrefix });
+  refreshFrontmatterFields({
+    fixed,
+    report,
+    fileByExtid,
+    ...(ctx.scope !== undefined ? { scope: ctx.scope } : {}),
+  });
   fixMissingGitIssueLinks(fixed, report);
-  relinkClosedDuplicates(fixed, report, gitIssues);
+  relinkClosedDuplicates({ fixed, report, gitIssues });
 
   if (ctx.opts.import) {
-    importTickets(fixed, report, fileByExtid, ctx);
+    importTickets({ fixed, report, fileByExtid, ctx });
   }
-  fixTitleDrifts(fixed, report, fileByExtid, ctx);
-  fixMdStatusStale(fixed, report, fileByExtid, ctx.repoRoot);
+  fixTitleDrifts({ fixed, report, fileByExtid, ctx });
+  fixMdStatusStale({ fixed, report, fileByExtid, repoRoot: ctx.repoRoot });
 
   if (ctx.opts.importBack) {
-    importBackIssues(fixed, report, ctx);
+    importBackIssues({ fixed, report, ctx });
   }
 
   closeStaleOpenIssues(report, ctx.repoRoot);

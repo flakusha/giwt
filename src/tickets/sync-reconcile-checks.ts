@@ -12,14 +12,19 @@
 import { normalizeStatus } from "./sync-normalize";
 import type { GitIssue, IndexEntry, SyncReport, TicketFile } from "./sync-ticket-types";
 
+interface CheckMissingGitIssueLinksOpts {
+  report: SyncReport;
+  index: Record<string, IndexEntry>;
+  gitIssues: Map<string, GitIssue>;
+}
 // 6. Find missing git_issue links: index entries that have hash (commit) but
 //    no git_issue field, where a matching open git issue exists by extid.
 //    Build extid→issue lookup from git issues.
-export function checkMissingGitIssueLinks(
-  report: SyncReport,
-  index: Record<string, IndexEntry>,
-  gitIssues: Map<string, GitIssue>,
-): void {
+export function checkMissingGitIssueLinks({
+  report,
+  index,
+  gitIssues,
+}: CheckMissingGitIssueLinksOpts): void {
   const issueByExtid = new Map<string, GitIssue>();
   for (const [, issue] of gitIssues) {
     if (issue.extid && !issueByExtid.has(issue.extid)) {
@@ -40,13 +45,18 @@ export function checkMissingGitIssueLinks(
   }
 }
 
+interface CheckStaleOpenGitIssuesOpts {
+  report: SyncReport;
+  index: Record<string, IndexEntry>;
+  gitIssues: Map<string, GitIssue>;
+}
 // 7. Stale open git issues: index entry is done/closed but linked git_issue
 //    is still open.
-export function checkStaleOpenGitIssues(
-  report: SyncReport,
-  index: Record<string, IndexEntry>,
-  gitIssues: Map<string, GitIssue>,
-): void {
+export function checkStaleOpenGitIssues({
+  report,
+  index,
+  gitIssues,
+}: CheckStaleOpenGitIssuesOpts): void {
   for (const [extid, entry] of Object.entries(index)) {
     if (!entry.git_issue) continue;
     const indexStatus = normalizeStatus(entry.status ?? "");
@@ -63,12 +73,17 @@ export function checkStaleOpenGitIssues(
   }
 }
 
+interface CheckOrphanGitIssuesOpts {
+  report: SyncReport;
+  index: Record<string, IndexEntry>;
+  gitIssues: Map<string, GitIssue>;
+}
 // 8. Orphan git issues: open git issues with no matching index entry by extid.
-export function checkOrphanGitIssues(
-  report: SyncReport,
-  index: Record<string, IndexEntry>,
-  gitIssues: Map<string, GitIssue>,
-): void {
+export function checkOrphanGitIssues({
+  report,
+  index,
+  gitIssues,
+}: CheckOrphanGitIssuesOpts): void {
   const indexExtids = new Set(Object.keys(index).map((k) => k.toUpperCase()));
 
   for (const [, issue] of gitIssues) {
@@ -84,15 +99,21 @@ export function checkOrphanGitIssues(
   }
 }
 
+interface CheckIssueLifecycleDriftOpts {
+  report: SyncReport;
+  ticketFiles: TicketFile[];
+  gitIssues: Map<string, GitIssue>;
+  index: Record<string, IndexEntry>;
+}
 // 10. Issue-lifecycle drift (import / foreign / duplicate / move):
 //     keyed per extid across ALL issues (the lookups above stop at the
 //     first match, which hides duplicates and reclassified tickets).
-export function checkIssueLifecycleDrift(
-  report: SyncReport,
-  ticketFiles: TicketFile[],
-  gitIssues: Map<string, GitIssue>,
-  index: Record<string, IndexEntry>,
-): void {
+export function checkIssueLifecycleDrift({
+  report,
+  ticketFiles,
+  gitIssues,
+  index,
+}: CheckIssueLifecycleDriftOpts): void {
   const issuesByExtid = new Map<string, GitIssue[]>();
   for (const [, issue] of gitIssues) {
     if (!issue.extid) continue;
@@ -194,6 +215,12 @@ export function checkIssueLifecycleDrift(
   }
 }
 
+interface CheckMdStatusDriftOpts {
+  report: SyncReport;
+  index: Record<string, IndexEntry>;
+  gitIssues: Map<string, GitIssue>;
+  fileByExtid: Map<string, TicketFile>;
+}
 // 11. .md Status drift: the index is authoritative for DONE-NESS only.
 //     Git issues are binary (open/closed) while .md files carry the plan
 //     vocabulary (6 terms), so a value difference between two non-done
@@ -202,12 +229,12 @@ export function checkIssueLifecycleDrift(
 //     the two fixers would oscillate. Flag only when the done
 //     classification disagrees while the linked issue agrees with the
 //     index (or there is no linked issue).
-export function checkMdStatusDrift(
-  report: SyncReport,
-  index: Record<string, IndexEntry>,
-  gitIssues: Map<string, GitIssue>,
-  fileByExtid: Map<string, TicketFile>,
-): void {
+export function checkMdStatusDrift({
+  report,
+  index,
+  gitIssues,
+  fileByExtid,
+}: CheckMdStatusDriftOpts): void {
   for (const [extid, entry] of Object.entries(index)) {
     if (!entry.status) continue; // nothing authoritative recorded yet
     const indexStatus = normalizeStatus(entry.status);

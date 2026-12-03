@@ -85,6 +85,7 @@ function rewriteHeaderStatusLines(tfPath: string, target: string): void {
  * statusMismatches pass once the index has a normalized status to
  * compare against. Scoped runs (diffBase) skip out-of-scope entries
  * entirely — a fix pass never exceeds its report's scope. */
+// oxlint-disable-next-line giwt-style/options-object-params -- AGENTS.md grandfathered positional API
 export function backfillStatuses(
   fixed: Record<string, IndexEntry>,
   report: SyncReport,
@@ -104,16 +105,22 @@ export function backfillStatuses(
   }
 }
 
+interface FixStatusMismatchesOpts {
+  fixed: Record<string, IndexEntry>;
+  report: SyncReport;
+  fileByExtid: Map<string, TicketFile>;
+  repoRoot: string;
+}
 /** Converge index status with the git-issue state in one pass: rewrite the
  * .md Status line too, so the post-fix re-scan does not re-surface it as a
  * new .md-status fix. Route the raw git state through the shared vocabulary
  * mapping — the .md carries plan-vocab terms, the index keeps the raw value. */
-export function fixStatusMismatches(
-  fixed: Record<string, IndexEntry>,
-  report: SyncReport,
-  fileByExtid: Map<string, TicketFile>,
-  repoRoot: string,
-): void {
+export function fixStatusMismatches({
+  fixed,
+  report,
+  fileByExtid,
+  repoRoot,
+}: FixStatusMismatchesOpts): void {
   for (const mismatch of report.statusMismatches) {
     const cur = fixed[mismatch.extid];
     if (cur) {
@@ -132,7 +139,7 @@ export function fixStatusMismatches(
           // a .md flipped to Done from registry state carries the close
           // evidence, never a bare Done.
           if (normalizeStatus(mismatch.gitStatus) === "done") {
-            appendRegistryDoneProvenance(tf.path, repoRoot, cur.hash);
+            appendRegistryDoneProvenance({ tfPath: tf.path, repoRoot, hash: cur.hash });
           }
         } catch {
           // non-fatal: index entry already corrected; .md fixed next run
@@ -142,17 +149,23 @@ export function fixStatusMismatches(
   }
 }
 
+interface FixIndexStatusStaleOpts {
+  fixed: Record<string, IndexEntry>;
+  report: SyncReport;
+  gitIssues: Map<string, GitIssue>;
+  repoRoot: string;
+}
 /** Fix lagging index entries outranked by an appended .md done-marker
  * (reconciler convention: a later Status line is the newer state).
  * Flip the index to done and close the linked open issue in the same
  * pass — reconcile ran before the flip, so deferring to the
  * staleOpenGitIssues pass would burn an extra run. */
-export function fixIndexStatusStale(
-  fixed: Record<string, IndexEntry>,
-  report: SyncReport,
-  gitIssues: Map<string, GitIssue>,
-  repoRoot: string,
-): void {
+export function fixIndexStatusStale({
+  fixed,
+  report,
+  gitIssues,
+  repoRoot,
+}: FixIndexStatusStaleOpts): void {
   for (const m of report.indexStatusStale) {
     const cur = fixed[m.extid];
     if (!cur) continue;
@@ -182,6 +195,12 @@ export function fixIndexStatusStale(
   }
 }
 
+interface FixMdStatusStaleOpts {
+  fixed: Record<string, IndexEntry>;
+  report: SyncReport;
+  fileByExtid: Map<string, TicketFile>;
+  repoRoot: string;
+}
 /** .md Status drift: rewrite EVERY header Status line to the
  * authoritative index done-state in plan-vocabulary canonical form
  * ("Done"). The index mirrors binary git-issue state (open/done); the
@@ -192,12 +211,12 @@ export function fixIndexStatusStale(
  * line from re-diverging the any-done aggregate on the next scan.
  * Duplicate-class lines are the one exception — they are done markers,
  * not statuses, and rewriting them destroys the duplicate pointer. */
-export function fixMdStatusStale(
-  fixed: Record<string, IndexEntry>,
-  report: SyncReport,
-  fileByExtid: Map<string, TicketFile>,
-  repoRoot: string,
-): void {
+export function fixMdStatusStale({
+  fixed,
+  report,
+  fileByExtid,
+  repoRoot,
+}: FixMdStatusStaleOpts): void {
   for (const ms of report.mdStatusStale) {
     const tf = fileByExtid.get(ms.extid);
     if (!tf) continue;
@@ -213,7 +232,7 @@ export function fixMdStatusStale(
       // evidence in the .md — never a bare Done.
       if (normalizeStatus(target) === "done") {
         try {
-          appendRegistryDoneProvenance(tf.path, repoRoot, fixed[ms.extid]?.hash);
+          appendRegistryDoneProvenance({ tfPath: tf.path, repoRoot, hash: fixed[ms.extid]?.hash });
         } catch {
           // non-fatal: the status stamp itself already landed
         }

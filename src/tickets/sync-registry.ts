@@ -150,17 +150,22 @@ export function readGitIssues(issuesRoot: string, issueLsTimeoutMs?: number): Gi
   return { issues, available: true };
 }
 
+interface LogFixRefusalOpts {
+  reason: GitIssueRead["reason"];
+  failDetail: string | undefined;
+  issueLsTimeoutMs: number;
+}
 /**
  * Log the --fix refusal for an unreadable issue registry (all three failure
  * classes refuse: with the registry unknown, every non-commit hash looks
  * like a placeholder and --fix would mass-create issues). Always refuses —
  * the caller returns 1 after calling this.
  */
-export function logFixRefusal(
-  reason: GitIssueRead["reason"],
-  failDetail: string | undefined,
-  issueLsTimeoutMs: number,
-): void {
+export function logFixRefusal({
+  reason,
+  failDetail,
+  issueLsTimeoutMs,
+}: LogFixRefusalOpts): void {
   if (reason === "timeout") {
     log(
       "error",

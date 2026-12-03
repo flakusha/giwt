@@ -11,11 +11,20 @@
 
 import { writeIndexStore } from "./index-store";
 
+/** Options for {@link persistIndexCanonical}. */
+export interface PersistIndexCanonicalOpts {
+  repoRoot: string;
+  indexPath: string;
+  sorted: unknown;
+}
+
 /**
  * Write the sorted index atomically at the main checkout, or skip with an
  * info log inside a linked worktree.
  */
-export function persistIndexCanonical(repoRoot: string, indexPath: string, sorted: unknown): void {
+export function persistIndexCanonical(
+  { repoRoot, indexPath, sorted }: PersistIndexCanonicalOpts,
+): void {
   // The seam owns atomic bytes, layout preservation, integrity metadata,
   // and the linked-worktree deferral.
   writeIndexStore({

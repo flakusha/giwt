@@ -37,8 +37,8 @@ export function mergeTicketHeader(
   theirsText: string,
   path: string,
 ): string | null {
-  const ours = parseTicketText(oursText, path);
-  const theirs = parseTicketText(theirsText, path);
+  const ours = parseTicketText({ ticketText: oursText, filePath: path });
+  const theirs = parseTicketText({ ticketText: theirsText, filePath: path });
   if (ours === null || theirs === null) return null;
 
   // Done-wins: a done-class Status on either side closes the ticket.

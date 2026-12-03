@@ -167,7 +167,11 @@ export async function runEpicOwnerPick(args: string[], config: WorktreeConfig): 
 
   if (apply) {
     // Canonical writer: atomic bytes + fresh fingerprint stamp.
-    persistIndexCanonical(config.repoRoot, indexPath, canonicalIndexOrder(next));
+    persistIndexCanonical({
+      repoRoot: config.repoRoot,
+      indexPath,
+      sorted: canonicalIndexOrder(next),
+    });
   }
 
   raw(`dry-run: ${dryRun}`);

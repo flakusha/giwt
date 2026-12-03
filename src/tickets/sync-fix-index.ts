@@ -32,17 +32,23 @@ export function fixMissingHashes(
   }
 }
 
+interface FixPlaceholderHashesOpts {
+  fixed: Record<string, IndexEntry>;
+  report: SyncReport;
+  fileByExtid: Map<string, TicketFile>;
+  gitIssues: Map<string, GitIssue>;
+}
 /** Fix placeholder hashes: index hash points to no git issue and is not a
  * real commit (no provenance at all). Resolve by linking to a matching git
  * issue (by extid). If no matching issue exists, the placeholder is left
  * in place — mass-creating git issues for unprovenanced entries produced
  * orphan floods (see BUG-plan-sync-fix-creates-orphan-git-issues). */
-export function fixPlaceholderHashes(
-  fixed: Record<string, IndexEntry>,
-  report: SyncReport,
-  fileByExtid: Map<string, TicketFile>,
-  gitIssues: Map<string, GitIssue>,
-): void {
+export function fixPlaceholderHashes({
+  fixed,
+  report,
+  fileByExtid,
+  gitIssues,
+}: FixPlaceholderHashesOpts): void {
   for (const ph of report.placeholderHashes) {
     const entry = fixed[ph.extid];
     if (!entry) continue;
@@ -56,10 +62,8 @@ export function fixPlaceholderHashes(
       }
     }
 
-    // 2. Otherwise leave the placeholder as-is. Mass-creating git issues
-    //    for unprovenanced index entries produced a flood of orphan issues
-    //    (see BUG-plan-sync-fix-creates-orphan-git-issues); let the user
-    //    open the issue explicitly when they're ready.
+    // 2. Otherwise leave the placeholder: mass-creating issues for
+    //    unprovenanced entries floods orphans (BUG-plan-sync-fix-creates-orphan-git-issues).
     if (!target) {
       report.fixesApplied.push(
         `${ph.extid}: SKIPPED placeholder fix — no matching git issue (orphan left in place)`,
@@ -89,6 +93,11 @@ export function fixPlaceholderHashes(
     }
   }
 }
+interface FixPhantomSourcesOpts {
+  fixed: Record<string, IndexEntry>;
+  report: SyncReport;
+  ctx: FixContext;
+}
 
 /** Fix phantom entries by trying to find matching files with different names.
  * Search both `ticketsDir` (default `.plan/tickets/`, overridable via
@@ -100,11 +109,7 @@ export function fixPlaceholderHashes(
  * TASK-plan-index-orphan-phantom-cleanup for the 297-phantom debt.
  * ticketsPrefix/epicsPrefix/epicsDir live in runSync scope — shared with
  * the reconcile call so report-only and fix modes see the same dirs. */
-export function fixPhantomSources(
-  fixed: Record<string, IndexEntry>,
-  report: SyncReport,
-  ctx: FixContext,
-): void {
+export function fixPhantomSources({ fixed, report, ctx }: FixPhantomSourcesOpts): void {
   for (const extid of report.phantomEntries) {
     const entry = fixed[extid];
     if (!entry) continue;
@@ -159,14 +164,21 @@ export function fixPhantomSources(
   }
 }
 
+interface AddOrphanFilesOpts {
+  fixed: Record<string, IndexEntry>;
+  report: SyncReport;
+  fileByExtid: Map<string, TicketFile>;
+  gitIssues: Map<string, GitIssue>;
+  ticketsPrefix: string;
+}
 /** Add orphan files to index (skip if source path already exists in any entry). */
-export function addOrphanFiles(
-  fixed: Record<string, IndexEntry>,
-  report: SyncReport,
-  fileByExtid: Map<string, TicketFile>,
-  gitIssues: Map<string, GitIssue>,
-  ticketsPrefix: string,
-): void {
+export function addOrphanFiles({
+  fixed,
+  report,
+  fileByExtid,
+  gitIssues,
+  ticketsPrefix,
+}: AddOrphanFilesOpts): void {
   const existingSources = new Set(
     Object.values(fixed).map((e) => e.source?.toLowerCase()),
   );
@@ -218,6 +230,12 @@ export function addOrphanFiles(
   }
 }
 
+interface RefreshFrontmatterFieldsOpts {
+  fixed: Record<string, IndexEntry>;
+  report: SyncReport;
+  fileByExtid: Map<string, TicketFile>;
+  scope?: Set<string> | undefined;
+}
 /**
  * Frontmatter is the source of truth: every sync re-reads Epic and Tags
  * from each ticket .md and updates the existing index entry (FEAT-sync-
@@ -226,12 +244,12 @@ export function addOrphanFiles(
  * forever. `Related` is not a giwt field (no IndexEntry/TicketFile member),
  * so Tags + Epic + Project are the reconcileable set.
  */
-export function refreshFrontmatterFields(
-  fixed: Record<string, IndexEntry>,
-  report: SyncReport,
-  fileByExtid: Map<string, TicketFile>,
-  scope?: Set<string>,
-): void {
+export function refreshFrontmatterFields({
+  fixed,
+  report,
+  fileByExtid,
+  scope,
+}: RefreshFrontmatterFieldsOpts): void {
   for (const [extid, entry] of Object.entries(fixed)) {
     if (scope && !scope.has(extid)) continue;
     const tf = fileByExtid.get(extid);
@@ -273,14 +291,18 @@ export function fixMissingGitIssueLinks(
   }
 }
 
-/** Relink entries whose hash points to a CLOSED issue when an OPEN
- * duplicate sharing the same extid exists (ticket was re-created; the old
- * issue was closed). Keeps index bound to the live issue. */
-export function relinkClosedDuplicates(
-  fixed: Record<string, IndexEntry>,
-  report: SyncReport,
-  gitIssues: Map<string, GitIssue>,
-): void {
+interface RelinkClosedDuplicatesOpts {
+  fixed: Record<string, IndexEntry>;
+  report: SyncReport;
+  gitIssues: Map<string, GitIssue>;
+}
+/** Relink entries whose hash points to a CLOSED issue when an OPEN duplicate
+ * sharing the extid exists (ticket re-created). Keeps index on the live issue. */
+export function relinkClosedDuplicates({
+  fixed,
+  report,
+  gitIssues,
+}: RelinkClosedDuplicatesOpts): void {
   for (const [extid, entry] of Object.entries(fixed)) {
     const cur = entry.hash ? gitIssues.get(entry.hash) : undefined;
     if (!cur || cur.status !== "closed") continue;

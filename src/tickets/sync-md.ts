@@ -40,13 +40,18 @@ export function registryDoneProvenance(repoRoot: string, hash: string | undefine
   }
 }
 
+/** Options for {@link appendRegistryDoneProvenance}. */
+export interface AppendRegistryDoneProvenanceOpts {
+  tfPath: string;
+  repoRoot: string;
+  hash: string | undefined;
+}
+
 /** Append the provenance line to a .md sync just stamped Done, unless the
  * file already carries a `**Resolved:**` line (`giwt ticket close` output
  * and prior runs are preserved — idempotent re-runs never double-stamp). */
 export function appendRegistryDoneProvenance(
-  tfPath: string,
-  repoRoot: string,
-  hash: string | undefined,
+  { tfPath, repoRoot, hash }: AppendRegistryDoneProvenanceOpts,
 ): void {
   const text = readFileSync(tfPath, "utf8");
   if (/\*\*Resolved:\*\*/.test(text)) return;

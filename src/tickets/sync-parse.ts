@@ -32,10 +32,21 @@ export const STATUS_LINE_RE =
  */
 export function parseTicketFile(filePath: string, source?: string): TicketFile | null {
   try {
-    return parseTicketText(readFileSync(filePath, "utf8"), filePath, source);
+    return parseTicketText({
+      ticketText: readFileSync(filePath, "utf8"),
+      filePath,
+      ...(source !== undefined ? { source } : {}),
+    });
   } catch {
     return null;
   }
+}
+
+/** Options for {@link parseTicketText}. */
+export interface ParseTicketTextOpts {
+  ticketText: string;
+  filePath: string;
+  source?: string;
 }
 
 /**
@@ -44,9 +55,7 @@ export function parseTicketFile(filePath: string, source?: string): TicketFile |
  * stages without materializing temp files.
  */
 export function parseTicketText(
-  ticketText: string,
-  filePath: string,
-  source?: string,
+  { ticketText, filePath, source }: ParseTicketTextOpts,
 ): TicketFile | null {
   try {
     const lines = ticketText.split("\n").slice(0, 30); // header region only

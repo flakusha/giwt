@@ -68,9 +68,13 @@ describe("verifyIndexStamp verdicts", () => {
     const dir = tempDir();
     try {
       const indexPath = join(dir, "index.json");
-      persistIndexCanonical(dir, indexPath, { A: { extid: "A" } });
+      persistIndexCanonical({ repoRoot: dir, indexPath, sorted: { A: { extid: "A" } } });
       expect(verifyIndexStamp(indexPath)).toBe("ok");
-      persistIndexCanonical(dir, indexPath, { A: { extid: "A" }, B: { extid: "B" } });
+      persistIndexCanonical({
+        repoRoot: dir,
+        indexPath,
+        sorted: { A: { extid: "A" }, B: { extid: "B" } },
+      });
       expect(verifyIndexStamp(indexPath)).toBe("ok");
       expect(existsSync(indexPath + STAMP_SUFFIX)).toBe(true);
     } finally {
@@ -105,8 +109,10 @@ describe("readTicketIndex rejection path", () => {
       const ticketsDir = join(dir, ".plan", "tickets");
       mkdirSync(ticketsDir, { recursive: true });
       const indexPath = join(ticketsDir, "index.json");
-      persistIndexCanonical(dir, indexPath, {
-        "TASK-OK": { extid: "TASK-OK", tags: ["t"] },
+      persistIndexCanonical({
+        repoRoot: dir,
+        indexPath,
+        sorted: { "TASK-OK": { extid: "TASK-OK", tags: ["t"] } },
       });
       expect(readTicketIndex(dir, ".plan/tickets")["TASK-OK"]?.extid).toBe("TASK-OK");
 

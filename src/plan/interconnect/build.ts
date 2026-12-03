@@ -87,7 +87,7 @@ export function buildInterconnect(
   const parsedByNode = new Map<string, TicketFile | null>();
   const planNodes: InterconnectNode[] = snapshot.map((f): InterconnectNode => {
     const id = basename(f.rel).replace(/\.md$/, "");
-    const tf = parseTicketText(f.text, f.abs, f.rel);
+    const tf = parseTicketText({ ticketText: f.text, filePath: f.abs, source: f.rel });
     parsedByNode.set(id, tf);
     const header = f.text.split("\n").slice(0, 30).join("\n");
     const related: string[] = [];

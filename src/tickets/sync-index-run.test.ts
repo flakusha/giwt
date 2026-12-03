@@ -138,14 +138,21 @@ interface TicketSpec {
   issue?: string;
   body?: string;
 }
+interface WriteTicketOpts {
+  root: string;
+  filename: string;
+  title: string;
+  spec?: TicketSpec;
+  ticketsPath?: string;
+}
 
-function writeTicket(
-  root: string,
-  filename: string,
-  title: string,
-  spec: TicketSpec = {},
+function writeTicket({
+  root,
+  filename,
+  title,
+  spec = {},
   ticketsPath = ".plan/tickets",
-): void {
+}: WriteTicketOpts): void {
   const dir = join(root, ticketsPath);
   mkdirSync(dir, { recursive: true });
   const lines = [
@@ -178,11 +185,12 @@ function indexEntry(overrides: Partial<IndexEntry>): IndexEntry {
   };
 }
 
-function writeIndex(
-  root: string,
-  entries: Record<string, IndexEntry>,
-  ticketsPath = ".plan/tickets",
-): void {
+interface WriteIndexOpts {
+  root: string;
+  entries: Record<string, IndexEntry>;
+  ticketsPath?: string;
+}
+function writeIndex({ root, entries, ticketsPath = ".plan/tickets" }: WriteIndexOpts): void {
   const dir = join(root, ticketsPath);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, "index.json"), `${JSON.stringify(entries, null, 2)}\n`);
@@ -250,13 +258,21 @@ describe("runSync report and refusal paths", () => {
     const dir = tempDir();
     try {
       const root = join(dir, "root");
-      writeTicket(root, "TASK-ORPHAN-ONE.md", "orphan one", { epic: "EPIC-1" });
-      writeIndex(root, {
-        "TASK-PHANTOM-ONE": indexEntry({
-          extid: "TASK-PHANTOM-ONE",
-          title: "phantom one",
-          source: ".plan/tickets/missing.md",
-        }),
+      writeTicket({
+        root: root,
+        filename: "TASK-ORPHAN-ONE.md",
+        title: "orphan one",
+        spec: { epic: "EPIC-1" },
+      });
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-PHANTOM-ONE": indexEntry({
+            extid: "TASK-PHANTOM-ONE",
+            title: "phantom one",
+            source: ".plan/tickets/missing.md",
+          }),
+        },
       });
       const before = indexBytes(root);
 
@@ -293,13 +309,18 @@ describe("runSync report and refusal paths", () => {
       const entries: Record<string, IndexEntry> = {};
       for (let i = 1; i <= 12; i++) {
         const n = String(i).padStart(2, "0");
-        writeTicket(root, `TASK-ORPHAN-${n}.md`, `orphan ${n}`, { epic: "EPIC-1" });
+        writeTicket({
+          root: root,
+          filename: `TASK-ORPHAN-${n}.md`,
+          title: `orphan ${n}`,
+          spec: { epic: "EPIC-1" },
+        });
         entries[`TASK-PHANTOM-${n}`] = indexEntry({
           extid: `TASK-PHANTOM-${n}`,
           title: `phantom ${n}`,
           source: `.plan/tickets/gone-${n}.md`,
         });
-        writeTicket(root, `TASK-BOUND-${n}.md`, `bound ${n}`);
+        writeTicket({ root: root, filename: `TASK-BOUND-${n}.md`, title: `bound ${n}` });
         entries[`TASK-BOUND-${n}`] = indexEntry({
           extid: `TASK-BOUND-${n}`,
           title: `bound ${n}`,
@@ -307,7 +328,7 @@ describe("runSync report and refusal paths", () => {
           source: `.plan/tickets/TASK-BOUND-${n}.md`,
         });
       }
-      writeIndex(root, entries);
+      writeIndex({ root: root, entries: entries });
 
       const terse = runCaptured(() => runSync(root, {}));
       expect(terse.exit).toBe(1);
@@ -335,7 +356,12 @@ describe("runSync report and refusal paths", () => {
     const dir = tempDir();
     try {
       const root = join(dir, "root");
-      writeTicket(root, "TASK-CORRUPT.md", "corrupt index", { epic: "EPIC-1" });
+      writeTicket({
+        root: root,
+        filename: "TASK-CORRUPT.md",
+        title: "corrupt index",
+        spec: { epic: "EPIC-1" },
+      });
       mkdirSync(join(root, ".plan/tickets"), { recursive: true });
       writeFileSync(join(root, ".plan/tickets/index.json"), "not json{{");
 
@@ -351,7 +377,12 @@ describe("runSync report and refusal paths", () => {
     try {
       // Plain directory: `git issue ls` cannot run here at all.
       const root = join(dir, "root");
-      writeTicket(root, "TASK-NO-REGISTRY.md", "no registry", { epic: "EPIC-1" });
+      writeTicket({
+        root: root,
+        filename: "TASK-NO-REGISTRY.md",
+        title: "no registry",
+        spec: { epic: "EPIC-1" },
+      });
 
       const summaries: SyncSummary[] = [];
       const { exit, out } = runCaptured(() =>
@@ -391,7 +422,12 @@ describe("runSync report and refusal paths", () => {
     process.env.PATH = `${shimDir}:${prevPath}`;
     try {
       const root = join(dir, "root");
-      writeTicket(root, "TASK-SLOW-REGISTRY.md", "slow registry", { epic: "EPIC-1" });
+      writeTicket({
+        root: root,
+        filename: "TASK-SLOW-REGISTRY.md",
+        title: "slow registry",
+        spec: { epic: "EPIC-1" },
+      });
 
       const { exit, out } = runCaptured(() => runSync(root, { fix: true, issueLsTimeoutMs: 100 }));
 
@@ -416,7 +452,12 @@ describe("runSync report and refusal paths", () => {
     process.env.PATH = emptyBin;
     try {
       const root = join(dir, "root");
-      writeTicket(root, "TASK-NO-GIT.md", "no git", { epic: "EPIC-1" });
+      writeTicket({
+        root: root,
+        filename: "TASK-NO-GIT.md",
+        title: "no git",
+        spec: { epic: "EPIC-1" },
+      });
 
       const { exit, out } = runCaptured(() => runSync(root, { fix: true }));
 
@@ -450,7 +491,12 @@ describe("runSync report and refusal paths", () => {
     process.env.PATH = `${shimDir}:${prevPath}`;
     try {
       const root = join(dir, "root");
-      writeTicket(root, "TASK-NO-ISSUE-CLI.md", "no issue cli", { epic: "EPIC-1" });
+      writeTicket({
+        root: root,
+        filename: "TASK-NO-ISSUE-CLI.md",
+        title: "no issue cli",
+        spec: { epic: "EPIC-1" },
+      });
 
       const { exit, out } = runCaptured(() => runSync(root, { fix: true }));
 
@@ -484,7 +530,12 @@ describe("runSync report and refusal paths", () => {
     process.env.PATH = `${shimDir}:${prevPath}`;
     try {
       const root = join(dir, "root");
-      writeTicket(root, "TASK-BROKEN-STORE.md", "broken store", { epic: "EPIC-1" });
+      writeTicket({
+        root: root,
+        filename: "TASK-BROKEN-STORE.md",
+        title: "broken store",
+        spec: { epic: "EPIC-1" },
+      });
 
       const { exit, out } = runCaptured(() => runSync(root, { fix: true }));
 
@@ -506,14 +557,22 @@ describe("runSync report and refusal paths", () => {
     const dir = tempDir();
     try {
       const root = join(dir, "root");
-      writeTicket(root, "TASK-OK.md", "ok ticket", { epic: "EPIC-1" });
-      writeIndex(root, {
-        "TASK-OK": indexEntry({
-          extid: "TASK-OK",
-          title: "ok ticket",
-          status: "open", // defined → no backfill pending → genuinely in sync
-          source: ".plan/tickets/TASK-OK.md",
-        }),
+      writeTicket({
+        root: root,
+        filename: "TASK-OK.md",
+        title: "ok ticket",
+        spec: { epic: "EPIC-1" },
+      });
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-OK": indexEntry({
+            extid: "TASK-OK",
+            title: "ok ticket",
+            status: "open", // defined → no backfill pending → genuinely in sync
+            source: ".plan/tickets/TASK-OK.md",
+          }),
+        },
       });
       const before = indexBytes(root);
 
@@ -525,14 +584,17 @@ describe("runSync report and refusal paths", () => {
       expect(residue(root)).toEqual([]);
 
       // One placeholder hash is advisory-only: still exit 0, but reported.
-      writeIndex(root, {
-        "TASK-OK": indexEntry({
-          extid: "TASK-OK",
-          title: "ok ticket",
-          status: "open",
-          hash: "zzzzzzz",
-          source: ".plan/tickets/TASK-OK.md",
-        }),
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-OK": indexEntry({
+            extid: "TASK-OK",
+            title: "ok ticket",
+            status: "open",
+            hash: "zzzzzzz",
+            source: ".plan/tickets/TASK-OK.md",
+          }),
+        },
       });
       const advisory = runCaptured(() => runSync(root, {}));
       expect(advisory.exit).toBe(0);
@@ -584,53 +646,81 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
       const iStale = createIssue(root, "TASK-STALE: stale open issue");
       const iFloating = createIssue(root, "TASK-FLOATING-ISSUE: no index entry");
 
-      writeTicket(root, "TASK-MISMATCH.md", "quarterly purple", { epic: "EPIC-1" });
-      writeTicket(root, "TASK-PLACEHOLDER.md", "placeholder ticket", { epic: "EPIC-1" });
-      writeTicket(root, "TASK-STATUS.md", "status thing", { epic: "EPIC-1" });
-      writeTicket(root, "TASK-NOHASH.md", "needs hash", { epic: "EPIC-1" });
-      writeTicket(root, "TASK-STALE.md", "stale open issue", { status: "done", epic: "EPIC-1" });
-      writeTicket(root, "TASK-UNBOUND.md", "unbound ticket");
+      writeTicket({
+        root: root,
+        filename: "TASK-MISMATCH.md",
+        title: "quarterly purple",
+        spec: { epic: "EPIC-1" },
+      });
+      writeTicket({
+        root: root,
+        filename: "TASK-PLACEHOLDER.md",
+        title: "placeholder ticket",
+        spec: { epic: "EPIC-1" },
+      });
+      writeTicket({
+        root: root,
+        filename: "TASK-STATUS.md",
+        title: "status thing",
+        spec: { epic: "EPIC-1" },
+      });
+      writeTicket({
+        root: root,
+        filename: "TASK-NOHASH.md",
+        title: "needs hash",
+        spec: { epic: "EPIC-1" },
+      });
+      writeTicket({
+        root: root,
+        filename: "TASK-STALE.md",
+        title: "stale open issue",
+        spec: { status: "done", epic: "EPIC-1" },
+      });
+      writeTicket({ root: root, filename: "TASK-UNBOUND.md", title: "unbound ticket" });
 
-      writeIndex(root, {
-        "TASK-MISMATCH": indexEntry({
-          extid: "TASK-MISMATCH",
-          title: "quarterly purple",
-          hash: iMismatch,
-          source: ".plan/tickets/TASK-MISMATCH.md",
-        }),
-        "TASK-PLACEHOLDER": indexEntry({
-          extid: "TASK-PLACEHOLDER",
-          title: "placeholder ticket",
-          hash: "zzzzzzz",
-          source: ".plan/tickets/TASK-PLACEHOLDER.md",
-        }),
-        "TASK-STATUS": indexEntry({
-          extid: "TASK-STATUS",
-          title: "status thing",
-          hash: iStatus,
-          status: "open",
-          source: ".plan/tickets/TASK-STATUS.md",
-        }),
-        "TASK-NOHASH": indexEntry({
-          extid: "TASK-NOHASH",
-          title: "needs hash",
-          hash: "pending",
-          source: ".plan/tickets/TASK-NOHASH.md",
-        }),
-        "TASK-STALE": indexEntry({
-          extid: "TASK-STALE",
-          title: "stale open issue",
-          hash: iStale,
-          git_issue: iStale,
-          status: "done",
-          source: ".plan/tickets/TASK-STALE.md",
-        }),
-        "TASK-UNBOUND": indexEntry({
-          extid: "TASK-UNBOUND",
-          title: "unbound ticket",
-          epic: "",
-          source: ".plan/tickets/TASK-UNBOUND.md",
-        }),
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-MISMATCH": indexEntry({
+            extid: "TASK-MISMATCH",
+            title: "quarterly purple",
+            hash: iMismatch,
+            source: ".plan/tickets/TASK-MISMATCH.md",
+          }),
+          "TASK-PLACEHOLDER": indexEntry({
+            extid: "TASK-PLACEHOLDER",
+            title: "placeholder ticket",
+            hash: "zzzzzzz",
+            source: ".plan/tickets/TASK-PLACEHOLDER.md",
+          }),
+          "TASK-STATUS": indexEntry({
+            extid: "TASK-STATUS",
+            title: "status thing",
+            hash: iStatus,
+            status: "open",
+            source: ".plan/tickets/TASK-STATUS.md",
+          }),
+          "TASK-NOHASH": indexEntry({
+            extid: "TASK-NOHASH",
+            title: "needs hash",
+            hash: "pending",
+            source: ".plan/tickets/TASK-NOHASH.md",
+          }),
+          "TASK-STALE": indexEntry({
+            extid: "TASK-STALE",
+            title: "stale open issue",
+            hash: iStale,
+            git_issue: iStale,
+            status: "done",
+            source: ".plan/tickets/TASK-STALE.md",
+          }),
+          "TASK-UNBOUND": indexEntry({
+            extid: "TASK-UNBOUND",
+            title: "unbound ticket",
+            epic: "",
+            source: ".plan/tickets/TASK-UNBOUND.md",
+          }),
+        },
       });
 
       const terse = runCaptured(() => runSync(root, {}));
@@ -676,7 +766,12 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
         const n = String(i).padStart(2, "0");
         const title = `TASK-MH-${n}: missing hash ${n}`;
         const hash = createIssue(root, title);
-        writeTicket(root, `TASK-MH-${n}.md`, `missing hash ${n}`, { epic: "EPIC-1" });
+        writeTicket({
+          root: root,
+          filename: `TASK-MH-${n}.md`,
+          title: `missing hash ${n}`,
+          spec: { epic: "EPIC-1" },
+        });
         entries[`TASK-MH-${n}`] = indexEntry({
           extid: `TASK-MH-${n}`,
           title: `missing hash ${n}`,
@@ -685,7 +780,7 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
         });
         expect(hash).toMatch(/^[0-9a-f]{7}$/);
       }
-      writeIndex(root, entries);
+      writeIndex({ root: root, entries: entries });
 
       const terse = runCaptured(() => runSync(root, {}));
       expect(terse.exit).toBe(0);
@@ -716,47 +811,90 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
       const iClosedRef = createIssue(root, "FIX-closedref: closed reference");
       closeIssue(root, iClosedRef);
 
-      writeTicket(root, "TASK-FIXHASH.md", "fix hash", { epic: "EPIC-1" });
-      writeTicket(root, "TASK-FIXSTATUS.md", "fix status", { epic: "EPIC-1" });
-      writeTicket(root, "TASK-FIXLINK.md", "fix link", { epic: "EPIC-1", issue: "abc1234" });
-      writeTicket(root, "TASK-NOSTATUS.md", "no status", { status: "done", epic: "EPIC-1" });
-      writeTicket(root, "TASK-FIXORPHAN.md", "adopt me", { epic: "EPIC-1" });
-      writeTicket(root, "TASK-FIXORPHAN-PENDING.md", "pending orphan", { epic: "EPIC-1" });
-      writeTicket(root, "TASK-FIXORPHAN-FALLBACK.md", "fallback ticket", {
-        epic: "EPIC-1",
-        issue: iFallback,
+      writeTicket({
+        root: root,
+        filename: "TASK-FIXHASH.md",
+        title: "fix hash",
+        spec: { epic: "EPIC-1" },
       });
-      writeTicket(root, "TASK-FIXORPHAN-CLOSEDREF.md", "closed ref", {
-        epic: "EPIC-1",
-        issue: iClosedRef,
+      writeTicket({
+        root: root,
+        filename: "TASK-FIXSTATUS.md",
+        title: "fix status",
+        spec: { epic: "EPIC-1" },
+      });
+      writeTicket({
+        root: root,
+        filename: "TASK-FIXLINK.md",
+        title: "fix link",
+        spec: { epic: "EPIC-1", issue: "abc1234" },
+      });
+      writeTicket({
+        root: root,
+        filename: "TASK-NOSTATUS.md",
+        title: "no status",
+        spec: { status: "done", epic: "EPIC-1" },
+      });
+      writeTicket({
+        root: root,
+        filename: "TASK-FIXORPHAN.md",
+        title: "adopt me",
+        spec: { epic: "EPIC-1" },
+      });
+      writeTicket({
+        root: root,
+        filename: "TASK-FIXORPHAN-PENDING.md",
+        title: "pending orphan",
+        spec: { epic: "EPIC-1" },
+      });
+      writeTicket({
+        root: root,
+        filename: "TASK-FIXORPHAN-FALLBACK.md",
+        title: "fallback ticket",
+        spec: {
+          epic: "EPIC-1",
+          issue: iFallback,
+        },
+      });
+      writeTicket({
+        root: root,
+        filename: "TASK-FIXORPHAN-CLOSEDREF.md",
+        title: "closed ref",
+        spec: {
+          epic: "EPIC-1",
+          issue: iClosedRef,
+        },
       });
 
-      writeIndex(root, {
-        "TASK-FIXHASH": indexEntry({
-          extid: "TASK-FIXHASH",
-          title: "fix hash",
-          hash: "pending",
-          source: ".plan/tickets/TASK-FIXHASH.md",
-        }),
-        "TASK-FIXSTATUS": indexEntry({
-          extid: "TASK-FIXSTATUS",
-          title: "fix status",
-          hash: iStatus,
-          status: "open",
-          source: ".plan/tickets/TASK-FIXSTATUS.md",
-        }),
-        "TASK-FIXLINK": indexEntry({
-          extid: "TASK-FIXLINK",
-          title: "fix link",
-          hash: "pending",
-          source: ".plan/tickets/TASK-FIXLINK.md",
-        }),
-        "TASK-NOSTATUS": indexEntry({
-          extid: "TASK-NOSTATUS",
-          title: "no status",
-          hash: "pending",
-          source: ".plan/tickets/TASK-NOSTATUS.md",
-        }),
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-FIXHASH": indexEntry({
+            extid: "TASK-FIXHASH",
+            title: "fix hash",
+            hash: "pending",
+            source: ".plan/tickets/TASK-FIXHASH.md",
+          }),
+          "TASK-FIXSTATUS": indexEntry({
+            extid: "TASK-FIXSTATUS",
+            title: "fix status",
+            hash: iStatus,
+            status: "open",
+            source: ".plan/tickets/TASK-FIXSTATUS.md",
+          }),
+          "TASK-FIXLINK": indexEntry({
+            extid: "TASK-FIXLINK",
+            title: "fix link",
+            hash: "pending",
+            source: ".plan/tickets/TASK-FIXLINK.md",
+          }),
+          "TASK-NOSTATUS": indexEntry({
+            extid: "TASK-NOSTATUS",
+            title: "no status",
+            hash: "pending",
+            source: ".plan/tickets/TASK-NOSTATUS.md",
+          }),
+        },
       });
 
       const summaries: SyncSummary[] = [];
@@ -814,16 +952,24 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
     try {
       const root = makeRepo(dir);
       const iClose = createIssue(root, "TASK-FIXCLOSE: fix close");
-      writeTicket(root, "TASK-FIXCLOSE.md", "fix close", { status: "done", epic: "EPIC-1" });
-      writeIndex(root, {
-        "TASK-FIXCLOSE": indexEntry({
-          extid: "TASK-FIXCLOSE",
-          title: "fix close",
-          hash: iClose,
-          git_issue: iClose,
-          status: "done",
-          source: ".plan/tickets/TASK-FIXCLOSE.md",
-        }),
+      writeTicket({
+        root: root,
+        filename: "TASK-FIXCLOSE.md",
+        title: "fix close",
+        spec: { status: "done", epic: "EPIC-1" },
+      });
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-FIXCLOSE": indexEntry({
+            extid: "TASK-FIXCLOSE",
+            title: "fix close",
+            hash: iClose,
+            git_issue: iClose,
+            status: "done",
+            source: ".plan/tickets/TASK-FIXCLOSE.md",
+          }),
+        },
       });
 
       const { exit, out } = runCaptured(() => runSync(root, { fix: true }));
@@ -852,16 +998,24 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
       closeIssue(root, iOld);
       const iNew = createIssue(root, "TASK-RELINK: relink me again");
 
-      writeTicket(root, "TASK-RELINK.md", "relink me", { status: "done", epic: "EPIC-1" });
-      writeIndex(root, {
-        "TASK-RELINK": indexEntry({
-          extid: "TASK-RELINK",
-          title: "relink me",
-          hash: iOld,
-          git_issue: iNew,
-          status: "done",
-          source: ".plan/tickets/TASK-RELINK.md",
-        }),
+      writeTicket({
+        root: root,
+        filename: "TASK-RELINK.md",
+        title: "relink me",
+        spec: { status: "done", epic: "EPIC-1" },
+      });
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-RELINK": indexEntry({
+            extid: "TASK-RELINK",
+            title: "relink me",
+            hash: iOld,
+            git_issue: iNew,
+            status: "done",
+            source: ".plan/tickets/TASK-RELINK.md",
+          }),
+        },
       });
 
       const { exit, out } = runCaptured(() => runSync(root, { fix: true }));
@@ -888,32 +1042,50 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
       const p1 = createIssue(root, "TASK-PH1: placeholder one");
       const p2 = createIssue(root, "TASK-PH2: placeholder two");
 
-      writeTicket(root, "TASK-PH1.md", "placeholder one", { epic: "EPIC-1" });
-      writeTicket(root, "TASK-PH2.md", "placeholder two", {
-        epic: "EPIC-1",
-        issue: "abc1234",
+      writeTicket({
+        root: root,
+        filename: "TASK-PH1.md",
+        title: "placeholder one",
+        spec: { epic: "EPIC-1" },
       });
-      writeTicket(root, "TASK-PH3.md", "placeholder three", { epic: "EPIC-1" });
+      writeTicket({
+        root: root,
+        filename: "TASK-PH2.md",
+        title: "placeholder two",
+        spec: {
+          epic: "EPIC-1",
+          issue: "abc1234",
+        },
+      });
+      writeTicket({
+        root: root,
+        filename: "TASK-PH3.md",
+        title: "placeholder three",
+        spec: { epic: "EPIC-1" },
+      });
 
-      writeIndex(root, {
-        "TASK-PH1": indexEntry({
-          extid: "TASK-PH1",
-          title: "placeholder one",
-          hash: "zzzzzzz",
-          source: ".plan/tickets/TASK-PH1.md",
-        }),
-        "TASK-PH2": indexEntry({
-          extid: "TASK-PH2",
-          title: "placeholder two",
-          hash: "qqqqqqq",
-          source: ".plan/tickets/TASK-PH2.md",
-        }),
-        "TASK-PH3": indexEntry({
-          extid: "TASK-PH3",
-          title: "placeholder three",
-          hash: "wwwwwww",
-          source: ".plan/tickets/TASK-PH3.md",
-        }),
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-PH1": indexEntry({
+            extid: "TASK-PH1",
+            title: "placeholder one",
+            hash: "zzzzzzz",
+            source: ".plan/tickets/TASK-PH1.md",
+          }),
+          "TASK-PH2": indexEntry({
+            extid: "TASK-PH2",
+            title: "placeholder two",
+            hash: "qqqqqqq",
+            source: ".plan/tickets/TASK-PH2.md",
+          }),
+          "TASK-PH3": indexEntry({
+            extid: "TASK-PH3",
+            title: "placeholder three",
+            hash: "wwwwwww",
+            source: ".plan/tickets/TASK-PH3.md",
+          }),
+        },
       });
 
       const { exit, out } = runCaptured(() => runSync(root, { fix: true }));
@@ -947,12 +1119,24 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
     const dir = tempDir();
     try {
       const root = makeRepo(dir);
-      writeTicket(root, "TASK-GHOST1.md", "ghost one", { epic: "EPIC-1" }, ".plan/tix");
+      writeTicket({
+        root: root,
+        filename: "TASK-GHOST1.md",
+        title: "ghost one",
+        spec: { epic: "EPIC-1" },
+        ticketsPath: ".plan/tix",
+      });
       // Second phantom resolves only at the lowercase-name pattern.
-      writeTicket(root, "task-ghost2.md", "ghost two", { epic: "EPIC-1" }, ".plan/tix");
-      writeIndex(
-        root,
-        {
+      writeTicket({
+        root: root,
+        filename: "task-ghost2.md",
+        title: "ghost two",
+        spec: { epic: "EPIC-1" },
+        ticketsPath: ".plan/tix",
+      });
+      writeIndex({
+        root: root,
+        entries: {
           "TASK-GHOST1": indexEntry({
             extid: "TASK-GHOST1",
             title: "ghost one",
@@ -964,8 +1148,8 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
             source: ".plan/tickets/old-place-2.md",
           }),
         },
-        ".plan/tix",
-      );
+        ticketsPath: ".plan/tix",
+      });
 
       const { exit, out } = runCaptured(() =>
         runSync(root, { fix: true, ticketsPath: ".plan/tix" })
@@ -1002,9 +1186,9 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
         join(outside, "TASK-OUT.md"),
         "# TASK-OUT: outside\n\n**Status:** open\n**Epic:** EPIC-1\n",
       );
-      writeIndex(
-        root,
-        {
+      writeIndex({
+        root: root,
+        entries: {
           "TASK-OUT": indexEntry({
             extid: "TASK-OUT",
             title: "outside",
@@ -1012,8 +1196,8 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
             source: "", // managed (empty) but the dir escapes the repo
           }),
         },
-        "../outside-tickets",
-      );
+        ticketsPath: "../outside-tickets",
+      });
 
       const { exit } = runCaptured(() =>
         runSync(root, { fix: true, ticketsPath: "../outside-tickets" })
@@ -1034,7 +1218,12 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
     const dir = tempDir();
     try {
       const root = makeRepo(dir);
-      writeTicket(root, "TASK-LOCKED.md", "locked orphan", { epic: "EPIC-1" });
+      writeTicket({
+        root: root,
+        filename: "TASK-LOCKED.md",
+        title: "locked orphan",
+        spec: { epic: "EPIC-1" },
+      });
       const lock = join(root, ".plan/tickets/.index-sync.lock");
       mkdirSync(lock, { recursive: true });
       writeFileSync(join(lock, "owner.pid"), `${process.pid}\n`);
@@ -1058,7 +1247,12 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
     const dir = tempDir();
     try {
       const root = makeRepo(dir);
-      writeTicket(root, "TASK-STALE-LOCK.md", "stale lock orphan", { epic: "EPIC-1" });
+      writeTicket({
+        root: root,
+        filename: "TASK-STALE-LOCK.md",
+        title: "stale lock orphan",
+        spec: { epic: "EPIC-1" },
+      });
       const lock = join(root, ".plan/tickets/.index-sync.lock");
       mkdirSync(lock, { recursive: true });
       writeFileSync(join(lock, "owner.pid"), "not-a-pid\n");
@@ -1081,7 +1275,12 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
     const dir = tempDir();
     try {
       const root = makeRepo(dir);
-      writeTicket(root, "TASK-EMPTY-LOCK.md", "empty lock orphan", { epic: "EPIC-1" });
+      writeTicket({
+        root: root,
+        filename: "TASK-EMPTY-LOCK.md",
+        title: "empty lock orphan",
+        spec: { epic: "EPIC-1" },
+      });
       const lock = join(root, ".plan/tickets/.index-sync.lock");
       mkdirSync(lock, { recursive: true });
 
@@ -1107,7 +1306,12 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
     const dir = tempDir();
     try {
       const root = makeRepo(dir);
-      writeTicket(root, "TASK-DEAD-LOCK.md", "dead lock orphan", { epic: "EPIC-1" });
+      writeTicket({
+        root: root,
+        filename: "TASK-DEAD-LOCK.md",
+        title: "dead lock orphan",
+        spec: { epic: "EPIC-1" },
+      });
       const lock = join(root, ".plan/tickets/.index-sync.lock");
       mkdirSync(lock, { recursive: true });
       // pid_max + 1 can never be a live process.
@@ -1137,15 +1341,23 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
       // Out-of-scope drift: ticket committed at base, registry issue closed
       // afterwards (repo-global state), index still says In Progress.
       const iGhost = createIssue(root, "TASK-GHOST: ghost drift");
-      writeTicket(root, "TASK-GHOST.md", "ghost drift", { epic: "EPIC-1" });
-      writeIndex(root, {
-        "TASK-GHOST": indexEntry({
-          extid: "TASK-GHOST",
-          title: "ghost drift",
-          hash: iGhost,
-          status: "In Progress",
-          source: ".plan/tickets/TASK-GHOST.md",
-        }),
+      writeTicket({
+        root: root,
+        filename: "TASK-GHOST.md",
+        title: "ghost drift",
+        spec: { epic: "EPIC-1" },
+      });
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-GHOST": indexEntry({
+            extid: "TASK-GHOST",
+            title: "ghost drift",
+            hash: iGhost,
+            status: "In Progress",
+            source: ".plan/tickets/TASK-GHOST.md",
+          }),
+        },
       });
       // -f: ambient user gitignore (e.g. `.*/`) must not hide .plan/ fixtures.
       gitOut(root, "add", "-f", "-A");
@@ -1155,22 +1367,30 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
       // In-scope ticket added after base: registry issue still open, index
       // In Progress → no mismatch, so the scoped run is fully green.
       const iFresh = createIssue(root, "TASK-FRESH: fresh ticket");
-      writeTicket(root, "TASK-FRESH.md", "fresh ticket", { epic: "EPIC-1" });
-      writeIndex(root, {
-        "TASK-GHOST": indexEntry({
-          extid: "TASK-GHOST",
-          title: "ghost drift",
-          hash: iGhost,
-          status: "In Progress",
-          source: ".plan/tickets/TASK-GHOST.md",
-        }),
-        "TASK-FRESH": indexEntry({
-          extid: "TASK-FRESH",
-          title: "fresh ticket",
-          hash: iFresh,
-          status: "In Progress",
-          source: ".plan/tickets/TASK-FRESH.md",
-        }),
+      writeTicket({
+        root: root,
+        filename: "TASK-FRESH.md",
+        title: "fresh ticket",
+        spec: { epic: "EPIC-1" },
+      });
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-GHOST": indexEntry({
+            extid: "TASK-GHOST",
+            title: "ghost drift",
+            hash: iGhost,
+            status: "In Progress",
+            source: ".plan/tickets/TASK-GHOST.md",
+          }),
+          "TASK-FRESH": indexEntry({
+            extid: "TASK-FRESH",
+            title: "fresh ticket",
+            hash: iFresh,
+            status: "In Progress",
+            source: ".plan/tickets/TASK-FRESH.md",
+          }),
+        },
       });
       gitOut(root, "add", "-f", "-A");
       gitOut(root, "commit", "-q", "-m", "fresh ticket");
@@ -1217,14 +1437,22 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
       // Out-of-scope: committed at base; its index status is undefined so an
       // unscoped --fix would backfill it — it must stay untouched scoped.
       const iGhost = createIssue(root, "TASK-GHOST: ghost backfill");
-      writeTicket(root, "TASK-GHOST.md", "ghost backfill", { epic: "EPIC-1" });
-      writeIndex(root, {
-        "TASK-GHOST": indexEntry({
-          extid: "TASK-GHOST",
-          title: "ghost backfill",
-          hash: iGhost,
-          source: ".plan/tickets/TASK-GHOST.md",
-        }),
+      writeTicket({
+        root: root,
+        filename: "TASK-GHOST.md",
+        title: "ghost backfill",
+        spec: { epic: "EPIC-1" },
+      });
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-GHOST": indexEntry({
+            extid: "TASK-GHOST",
+            title: "ghost backfill",
+            hash: iGhost,
+            source: ".plan/tickets/TASK-GHOST.md",
+          }),
+        },
       });
       // -f: ambient user gitignore (e.g. `.*/`) must not hide .plan/ fixtures.
       gitOut(root, "add", "-f", "-A");
@@ -1233,20 +1461,28 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
 
       // In-scope: added after base, index status also undefined.
       const iFresh = createIssue(root, "TASK-FRESH: fresh backfill");
-      writeTicket(root, "TASK-FRESH.md", "fresh backfill", { epic: "EPIC-1" });
-      writeIndex(root, {
-        "TASK-GHOST": indexEntry({
-          extid: "TASK-GHOST",
-          title: "ghost backfill",
-          hash: iGhost,
-          source: ".plan/tickets/TASK-GHOST.md",
-        }),
-        "TASK-FRESH": indexEntry({
-          extid: "TASK-FRESH",
-          title: "fresh backfill",
-          hash: iFresh,
-          source: ".plan/tickets/TASK-FRESH.md",
-        }),
+      writeTicket({
+        root: root,
+        filename: "TASK-FRESH.md",
+        title: "fresh backfill",
+        spec: { epic: "EPIC-1" },
+      });
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-GHOST": indexEntry({
+            extid: "TASK-GHOST",
+            title: "ghost backfill",
+            hash: iGhost,
+            source: ".plan/tickets/TASK-GHOST.md",
+          }),
+          "TASK-FRESH": indexEntry({
+            extid: "TASK-FRESH",
+            title: "fresh backfill",
+            hash: iFresh,
+            source: ".plan/tickets/TASK-FRESH.md",
+          }),
+        },
       });
       gitOut(root, "add", "-f", "-A");
       gitOut(root, "commit", "-q", "-m", "fresh ticket");
@@ -1275,29 +1511,42 @@ describe("runSync re-reads frontmatter for existing index entries", () => {
     try {
       const root = makeRepo(dir);
       const iA = createIssue(root, "TASK-FMEDIT: frontmatter drift");
-      writeTicket(root, "TASK-FMEDIT.md", "frontmatter drift", {
-        epic: "EPIC-BEFORE",
-        tags: "before-tag",
-        issue: iA,
-      });
-      writeIndex(root, {
-        "TASK-FMEDIT": indexEntry({
-          extid: "TASK-FMEDIT",
-          title: "frontmatter drift",
-          hash: iA,
+      writeTicket({
+        root: root,
+        filename: "TASK-FMEDIT.md",
+        title: "frontmatter drift",
+        spec: {
           epic: "EPIC-BEFORE",
-          tags: ["before-tag"],
-          source: ".plan/tickets/TASK-FMEDIT.md",
-        }),
+          tags: "before-tag",
+          issue: iA,
+        },
+      });
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-FMEDIT": indexEntry({
+            extid: "TASK-FMEDIT",
+            title: "frontmatter drift",
+            hash: iA,
+            epic: "EPIC-BEFORE",
+            tags: ["before-tag"],
+            source: ".plan/tickets/TASK-FMEDIT.md",
+          }),
+        },
       });
       expect(readIndex(root)["TASK-FMEDIT"]?.epic).toBe("EPIC-BEFORE");
       expect(readIndex(root)["TASK-FMEDIT"]?.tags).toEqual(["before-tag"]);
 
       // Edit the frontmatter of the ALREADY-INDEXED ticket.
-      writeTicket(root, "TASK-FMEDIT.md", "frontmatter drift", {
-        epic: "EPIC-AFTER",
-        tags: "after-tag-a, after-tag-b",
-        issue: iA,
+      writeTicket({
+        root: root,
+        filename: "TASK-FMEDIT.md",
+        title: "frontmatter drift",
+        spec: {
+          epic: "EPIC-AFTER",
+          tags: "after-tag-a, after-tag-b",
+          issue: iA,
+        },
       });
 
       const run = runCaptured(() => runSync(root, { fix: true }));
@@ -1320,23 +1569,36 @@ describe("runSync re-reads frontmatter for existing index entries", () => {
     try {
       const root = makeRepo(dir);
       const iA = createIssue(root, "TASK-PROJEDIT: project drift");
-      writeTicket(root, "TASK-PROJEDIT.md", "project drift", {
-        project: "before-project",
-        issue: iA,
-      });
-      writeIndex(root, {
-        "TASK-PROJEDIT": indexEntry({
-          extid: "TASK-PROJEDIT",
-          title: "project drift",
-          hash: iA,
+      writeTicket({
+        root: root,
+        filename: "TASK-PROJEDIT.md",
+        title: "project drift",
+        spec: {
           project: "before-project",
-          source: ".plan/tickets/TASK-PROJEDIT.md",
-        }),
+          issue: iA,
+        },
+      });
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-PROJEDIT": indexEntry({
+            extid: "TASK-PROJEDIT",
+            title: "project drift",
+            hash: iA,
+            project: "before-project",
+            source: ".plan/tickets/TASK-PROJEDIT.md",
+          }),
+        },
       });
       // Edit the Project line of the ALREADY-INDEXED ticket.
-      writeTicket(root, "TASK-PROJEDIT.md", "project drift", {
-        project: "after-project",
-        issue: iA,
+      writeTicket({
+        root: root,
+        filename: "TASK-PROJEDIT.md",
+        title: "project drift",
+        spec: {
+          project: "after-project",
+          issue: iA,
+        },
       });
       const run = runCaptured(() => runSync(root, { fix: true }));
       expect(run.exit).toBe(0);
@@ -1355,18 +1617,26 @@ describe("runSync re-reads frontmatter for existing index entries", () => {
     try {
       const root = makeRepo(dir);
       const iA = createIssue(root, "TASK-PROJBACK: project backfill");
-      writeTicket(root, "TASK-PROJBACK.md", "project backfill", {
-        project: "loop-lore",
-        issue: iA,
+      writeTicket({
+        root: root,
+        filename: "TASK-PROJBACK.md",
+        title: "project backfill",
+        spec: {
+          project: "loop-lore",
+          issue: iA,
+        },
       });
       // Old-shape entry: written before `project` existed — no project key.
-      writeIndex(root, {
-        "TASK-PROJBACK": indexEntry({
-          extid: "TASK-PROJBACK",
-          title: "project backfill",
-          hash: iA,
-          source: ".plan/tickets/TASK-PROJBACK.md",
-        }),
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-PROJBACK": indexEntry({
+            extid: "TASK-PROJBACK",
+            title: "project backfill",
+            hash: iA,
+            source: ".plan/tickets/TASK-PROJBACK.md",
+          }),
+        },
       });
       const run = runCaptured(() => runSync(root, { fix: true }));
       expect(run.exit).toBe(0);
@@ -1381,15 +1651,23 @@ describe("runSync re-reads frontmatter for existing index entries", () => {
     const dir = tempDir();
     try {
       const root = makeRepo(dir);
-      writeTicket(root, "TASK-DRIFTONLY.md", "drift only", { tags: "solo" });
-      writeIndex(root, {
-        "TASK-DRIFTONLY": indexEntry({
-          extid: "TASK-DRIFTONLY",
-          title: "drift only",
-          epic: "",
-          tags: [],
-          source: ".plan/tickets/TASK-DRIFTONLY.md",
-        }),
+      writeTicket({
+        root: root,
+        filename: "TASK-DRIFTONLY.md",
+        title: "drift only",
+        spec: { tags: "solo" },
+      });
+      writeIndex({
+        root: root,
+        entries: {
+          "TASK-DRIFTONLY": indexEntry({
+            extid: "TASK-DRIFTONLY",
+            title: "drift only",
+            epic: "",
+            tags: [],
+            source: ".plan/tickets/TASK-DRIFTONLY.md",
+          }),
+        },
       });
       const run = runCaptured(() => runSync(root, { fix: true }));
       expect(run.exit).toBe(0);
@@ -1408,15 +1686,23 @@ describe("runSync re-reads frontmatter for existing index entries", () => {
       const wt = join(dir, "wt");
       // Written AFTER `worktree add`, untracked: a committed index.json would
       // be checked out into the worktree (target branch stays canonical).
-      writeTicket(wt, "TASK-WTDRIFT.md", "worktree drift", { tags: "wt-after" });
-      writeIndex(wt, {
-        "TASK-WTDRIFT": indexEntry({
-          extid: "TASK-WTDRIFT",
-          title: "worktree drift",
-          epic: "",
-          tags: [],
-          source: ".plan/tickets/TASK-WTDRIFT.md",
-        }),
+      writeTicket({
+        root: wt,
+        filename: "TASK-WTDRIFT.md",
+        title: "worktree drift",
+        spec: { tags: "wt-after" },
+      });
+      writeIndex({
+        root: wt,
+        entries: {
+          "TASK-WTDRIFT": indexEntry({
+            extid: "TASK-WTDRIFT",
+            title: "worktree drift",
+            epic: "",
+            tags: [],
+            source: ".plan/tickets/TASK-WTDRIFT.md",
+          }),
+        },
       });
       const preBytes = indexBytes(wt);
 

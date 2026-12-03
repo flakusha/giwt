@@ -48,7 +48,7 @@ describe("field anchoring — body prose re-spelling", () => {
       "",
       "git issue: abc1234",
     ].join("\n");
-    const tf = parseTicketText(md, "TASK-PROSE.md");
+    const tf = parseTicketText({ ticketText: md, filePath: "TASK-PROSE.md" });
     expect(tf).not.toBeNull();
     expect(tf!.tags).toEqual(["alpha", "beta"]);
     expect(tf!.epic).toBe("EPIC-REAL");
@@ -64,7 +64,7 @@ describe("field anchoring — body prose re-spelling", () => {
       "",
       "Back in the day we wrote **Epic:** EPIC-STALE inline inside sentences.",
     ].join("\n");
-    expect(parseTicketText(md, "x.md")!.epic).toBe("EPIC-TRUE");
+    expect(parseTicketText({ ticketText: md, filePath: "x.md" })!.epic).toBe("EPIC-TRUE");
   });
 
   test("a metadata block sitting late in the header region still parses", () => {
@@ -76,7 +76,7 @@ describe("field anchoring — body prose re-spelling", () => {
       "**Epic:** EPIC-LATE",
       "**Tags:** late-tag",
     );
-    const tf = parseTicketText(lines.join("\n"), "TASK-LATE.md");
+    const tf = parseTicketText({ ticketText: lines.join("\n"), filePath: "TASK-LATE.md" });
     expect(tf).not.toBeNull();
     expect(tf!.priority).toBe("low");
     expect(tf!.epic).toBe("EPIC-LATE");
@@ -87,7 +87,7 @@ describe("field anchoring — body prose re-spelling", () => {
     const lines = ["# TASK-FAR: Far prose", "", "**Status:** open", "**Priority:** high"];
     while (lines.length < 35) lines.push("filler prose line");
     lines.push("**Epic:** EPIC-BEYOND", "**Tags:** beyond-tag");
-    const tf = parseTicketText(lines.join("\n"), "TASK-FAR.md");
+    const tf = parseTicketText({ ticketText: lines.join("\n"), filePath: "TASK-FAR.md" });
     expect(tf!.epic).toBe("");
     expect(tf!.tags).toEqual([]);
     expect(tf!.priority).toBe("high");
@@ -106,7 +106,7 @@ describe("field anchoring — body prose re-spelling", () => {
       "**Epic:** EPIC-SECOND",
       "**Tags:** second",
     ].join("\n");
-    const tf = parseTicketText(md, "TASK-DUP.md");
+    const tf = parseTicketText({ ticketText: md, filePath: "TASK-DUP.md" });
     expect(tf!.priority).toBe("high");
     expect(tf!.epic).toBe("EPIC-FIRST");
     expect(tf!.tags).toEqual(["first"]);
@@ -115,20 +115,26 @@ describe("field anchoring — body prose re-spelling", () => {
 
 describe("field anchoring — negative space", () => {
   test("no Tags line at all yields an empty tag list and defaults", () => {
-    const tf = parseTicketText("# TASK-NOTAGS: No tags\n\n**Status:** open\n", "x.md");
+    const tf = parseTicketText({
+      ticketText: "# TASK-NOTAGS: No tags\n\n**Status:** open\n",
+      filePath: "x.md",
+    });
     expect(tf!.tags).toEqual([]);
     expect(tf!.epic).toBe("");
     expect(tf!.priority).toBe("medium");
   });
 
   test("an empty Tags value yields an empty tag list, not ['']", () => {
-    const tf = parseTicketText("# TASK-EMPTYTAGS: Empty\n\n**Tags:**\n", "x.md");
+    const tf = parseTicketText({
+      ticketText: "# TASK-EMPTYTAGS: Empty\n\n**Tags:**\n",
+      filePath: "x.md",
+    });
     expect(tf!.tags).toEqual([]);
   });
 
   test("list/quote-prefixed field lines still parse (STATUS_LINE_RE parity)", () => {
     const md = "# TASK-LIST: List prefix\n\n- **Epic:** EPIC-LISTED\n> **Tags:** quoted\n";
-    expect(parseTicketText(md, "x.md")!.epic).toBe("EPIC-LISTED");
+    expect(parseTicketText({ ticketText: md, filePath: "x.md" })!.epic).toBe("EPIC-LISTED");
     expect(parseTagsField(md)).toEqual(["quoted"]);
   });
 });
@@ -145,14 +151,14 @@ describe("Status parsing — fenced code blocks", () => {
       "**Status:** In Progress",
       "**Priority:** high",
     ].join("\n");
-    const tf = parseTicketText(md, "TASK-FENCE.md");
+    const tf = parseTicketText({ ticketText: md, filePath: "TASK-FENCE.md" });
     expect(tf!.status).toBe("in_progress");
     expect(tf!.statusValues).toEqual(["In Progress"]);
   });
 
   test("a Status only inside a fence leaves the ticket undefined", () => {
     const md = ["# TASK-ONLYFENCE: x", "", "~~~md", "**Status:** Done", "~~~"].join("\n");
-    const tf = parseTicketText(md, "TASK-ONLYFENCE.md");
+    const tf = parseTicketText({ ticketText: md, filePath: "TASK-ONLYFENCE.md" });
     expect(tf!.status).toBe("undefined");
     expect(tf!.statusValues).toEqual([]);
   });
@@ -262,7 +268,10 @@ describe("Project field parsing", () => {
 
   test("absent Project parses to the same empty default as Epic", () => {
     expect(parseProjectField("**Status:** Done\n**Tags:** a\n")).toBe("");
-    const tf = parseTicketText("# TASK-NOPROJ: x\n\n**Status:** open\n", "TASK-NOPROJ.md");
+    const tf = parseTicketText({
+      ticketText: "# TASK-NOPROJ: x\n\n**Status:** open\n",
+      filePath: "TASK-NOPROJ.md",
+    });
     expect(tf!.project).toBe("");
     expect(tf!.epic).toBe("");
   });
@@ -277,7 +286,7 @@ describe("Project field parsing", () => {
     ];
     while (lines.length < 40) lines.push("filler line so the prose lands past line 30");
     lines.push("Project: prose-project-not-a-header");
-    const tf = parseTicketText(lines.join("\n"), "TASK-DEEPPROJ.md");
+    const tf = parseTicketText({ ticketText: lines.join("\n"), filePath: "TASK-DEEPPROJ.md" });
     expect(tf!.project).toBe("real-project");
   });
 

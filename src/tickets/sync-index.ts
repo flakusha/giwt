@@ -147,8 +147,8 @@ export function runSync(repoRoot: string, opts: SyncOptions = {}): number {
   const {
     issues: gitIssues,
     available: gitIssuesAvailable,
-    reason: gitIssueFailReason,
-    detail: gitIssueFailDetail,
+    reason,
+    detail: failDetail,
   } = readGitIssues(repoRoot, issueLsTimeoutMs);
   const index = readIndex(INDEX_PATH);
 
@@ -158,11 +158,11 @@ export function runSync(repoRoot: string, opts: SyncOptions = {}): number {
     `   Git issues:        ${gitIssues.size}${
       gitIssuesAvailable
         ? ""
-        : gitIssueFailReason === "timeout"
+        : reason === "timeout"
         ? ` (git issue ls timed out after ${issueLsTimeoutMs / 1000}s)`
-        : gitIssueFailReason === "missing"
+        : reason === "missing"
         ? " (git executable not found)"
-        : ` (git issue ls failed${gitIssueFailDetail ? ` — ${gitIssueFailDetail}` : ""})`
+        : ` (git issue ls failed${failDetail ? ` — ${failDetail}` : ""})`
     }`,
   );
   raw(`   Index entries:     ${Object.keys(index).length}`);
@@ -225,10 +225,9 @@ export function runSync(repoRoot: string, opts: SyncOptions = {}): number {
       || JSON.stringify(entry.tags) !== JSON.stringify(tf.tags);
   });
   if (fixMode && (totalIssues > 0 || advisoryCount > 0 || backfillPending || frontmatterDrift)) {
-    // With the issue registry unreadable, every non-commit hash looks like a
-    // placeholder — --fix would mass-create issues. Refuse instead.
+    // Unreadable registry: every non-commit hash looks like a placeholder — refuse --fix.
     if (!gitIssuesAvailable) {
-      logFixRefusal(gitIssueFailReason, gitIssueFailDetail, issueLsTimeoutMs);
+      logFixRefusal({ reason, failDetail, issueLsTimeoutMs });
       return 1;
     }
 
@@ -238,13 +237,14 @@ export function runSync(repoRoot: string, opts: SyncOptions = {}): number {
     let fixedIndex: Record<string, IndexEntry>;
     try {
       raw(`\n🔧 Applying fixes...`);
-      fixedIndex = applyFixes(
-        { repoRoot, ticketsPrefix, epicsPrefix, epicsDir, ticketsDir: TICKETS_DIR, scope, opts },
+      const ticketsDir = TICKETS_DIR;
+      fixedIndex = applyFixes({
+        ctx: { repoRoot, ticketsPrefix, epicsPrefix, epicsDir, ticketsDir, scope, opts },
         index,
         report,
         ticketFiles,
         gitIssues,
-      );
+      });
 
       // Sort by extid
       const sorted = Object.fromEntries(
@@ -254,7 +254,7 @@ export function runSync(repoRoot: string, opts: SyncOptions = {}): number {
       // Per-branch index commits are stopped: the target branch stays
       // canonical and index.json is regenerated there post-merge. In a
       // linked worktree the write is skipped — see sync-index-write.ts.
-      persistIndexCanonical(repoRoot, INDEX_PATH, sorted);
+      persistIndexCanonical({ repoRoot, indexPath: INDEX_PATH, sorted });
     } finally {
       // Never leak the lock on a failed fix run.
       releaseFixLock(LOCK_PATH);
