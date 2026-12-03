@@ -1915,7 +1915,7 @@
     "title": "feat intercom durable coordination store",
     "label": "feat",
     "priority": "Medium",
-    "epic": "",
+    "epic": "epic-intercom-next.md",
     "project": "",
     "tags": [
       "feat",
@@ -1933,7 +1933,7 @@
     "title": "feat jj (Jujutsu) VCS support",
     "label": "feat",
     "priority": "Medium",
-    "epic": "",
+    "epic": "epic-git-rerouting-safety.md",
     "project": "",
     "tags": [
       "feat",
@@ -1950,7 +1950,7 @@
     "title": "feat pijul VCS support",
     "label": "feat",
     "priority": "Medium",
-    "epic": "",
+    "epic": "epic-git-rerouting-safety.md",
     "project": "",
     "tags": [
       "feat",
@@ -1966,7 +1966,7 @@
     "title": "feat vcs backend seam and backend setting",
     "label": "feat",
     "priority": "Medium",
-    "epic": "",
+    "epic": "epic-git-rerouting-safety.md",
     "project": "",
     "tags": [
       "feat",
