@@ -40,16 +40,16 @@ describe("drainAppendedEvents", () => {
     writeFileSync(path, line("claim", "A") + line("done", "B"));
     const state = fresh();
     const seen: string[] = [];
-    drainAppendedEvents(path, state, (event) => seen.push(event.lane));
-    drainAppendedEvents(path, state, (event) => seen.push(event.lane));
+    drainAppendedEvents({ path: path, state: state, onEvent: (event) => seen.push(event.lane) });
+    drainAppendedEvents({ path: path, state: state, onEvent: (event) => seen.push(event.lane) });
     expect(seen).toEqual(["A", "B"]);
 
     const full = line("done", "C");
     appendFileSync(path, full.slice(0, 20));
-    drainAppendedEvents(path, state, (event) => seen.push(event.lane));
+    drainAppendedEvents({ path: path, state: state, onEvent: (event) => seen.push(event.lane) });
     expect(seen).toEqual(["A", "B"]);
     appendFileSync(path, full.slice(20));
-    drainAppendedEvents(path, state, (event) => seen.push(event.lane));
+    drainAppendedEvents({ path: path, state: state, onEvent: (event) => seen.push(event.lane) });
     expect(seen).toEqual(["A", "B", "C"]);
   });
 
@@ -58,10 +58,10 @@ describe("drainAppendedEvents", () => {
     writeFileSync(path, `garbage\n${line("note", "N")}${line("done", "D")}`);
     const state = fresh();
     const seen: string[] = [];
-    drainAppendedEvents(path, state, (event) => seen.push(event.lane));
+    drainAppendedEvents({ path: path, state: state, onEvent: (event) => seen.push(event.lane) });
     expect(seen).toEqual(["N", "D"]);
     writeFileSync(path, line("claim", "Z"));
-    drainAppendedEvents(path, state, (event) => seen.push(event.lane));
+    drainAppendedEvents({ path: path, state: state, onEvent: (event) => seen.push(event.lane) });
     expect(seen).toEqual(["N", "D", "Z"]);
   });
 
@@ -70,8 +70,12 @@ describe("drainAppendedEvents", () => {
     writeFileSync(path, line("claim", "A"));
     chmodSync(path, 0);
     try {
-      drainAppendedEvents(path, fresh(), () => {
-        throw new Error("no events expected");
+      drainAppendedEvents({
+        path: path,
+        state: fresh(),
+        onEvent: () => {
+          throw new Error("no events expected");
+        },
       });
     } finally {
       chmodSync(path, 0o600);
@@ -154,8 +158,12 @@ describe("streamStoreEvents", () => {
     const path = join(dir, "events.jsonl");
     writeFileSync(path, "");
     expect(() =>
-      drainAppendedEvents(join(dir, "missing.jsonl"), fresh(), () => {
-        throw new Error("no events expected");
+      drainAppendedEvents({
+        path: join(dir, "missing.jsonl"),
+        state: fresh(),
+        onEvent: () => {
+          throw new Error("no events expected");
+        },
       })
     ).not.toThrow();
     const chunks: string[] = [];

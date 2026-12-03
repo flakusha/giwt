@@ -37,7 +37,12 @@ describe("checkLaneName", () => {
 
 describe("claimLane", () => {
   it("creates the claim file with owner/scope/date header", () => {
-    const path = claimLane(storeDir, "lane-a", "agent-1", "prep work");
+    const path = claimLane({
+      storeDir: storeDir,
+      lane: "lane-a",
+      owner: "agent-1",
+      scope: "prep work",
+    });
     expect(existsSync(path)).toBe(true);
     expect(hasClaim(storeDir, "lane-a")).toBe(true);
     const body = readFileSync(path, "utf8");
@@ -48,22 +53,29 @@ describe("claimLane", () => {
   });
 
   it("fails the double claim loudly, naming the existing owner", () => {
-    claimLane(storeDir, "lane-a", "agent-1");
-    expect(() => claimLane(storeDir, "lane-a", "agent-2")).toThrow(/already claimed .* by agent-1/);
+    claimLane({ storeDir: storeDir, lane: "lane-a", owner: "agent-1" });
+    expect(() => claimLane({ storeDir: storeDir, lane: "lane-a", owner: "agent-2" })).toThrow(
+      /already claimed .* by agent-1/,
+    );
   });
 
   it("scope header is omitted when no scope given", () => {
-    const path = claimLane(storeDir, "lane-b", "agent-1");
+    const path = claimLane({ storeDir: storeDir, lane: "lane-b", owner: "agent-1" });
     expect(readFileSync(path, "utf8")).not.toContain("scope=");
   });
 });
 
 describe("writeFixed", () => {
   it("creates the completion stub and refuses a second one", () => {
-    const path = writeFixed(storeDir, "lane-a", { owner: "agent-1", note: "landed" });
+    const path = writeFixed({
+      storeDir: storeDir,
+      lane: "lane-a",
+      owner: "agent-1",
+      note: "landed",
+    });
     expect(hasFixed(storeDir, "lane-a")).toBe(true);
     expect(readFileSync(path, "utf8")).toContain("# FIXED: lane-a");
-    expect(() => writeFixed(storeDir, "lane-a", { owner: "agent-2" })).toThrow(
+    expect(() => writeFixed({ storeDir: storeDir, lane: "lane-a", owner: "agent-2" })).toThrow(
       /already has a completion report/,
     );
   });
@@ -73,14 +85,16 @@ describe("writeFixed", () => {
     tempRoots.push(detail);
     const detailPath = join(detail, "report.md");
     writeFileSync(detailPath, "commit abc, gates green");
-    const path = writeFixed(storeDir, "lane-c", { owner: "a", detailPath });
+    const path = writeFixed({ storeDir: storeDir, lane: "lane-c", owner: "a", detailPath });
     const body = readFileSync(path, "utf8");
     expect(body).toContain("## Detail");
     expect(body).toContain("commit abc, gates green");
   });
 
   it("rejects an unreadable detail file without writing the stub", () => {
-    expect(() => writeFixed(storeDir, "lane-d", { owner: "a", detailPath: "/no/such/file" }))
+    expect(() =>
+      writeFixed({ storeDir: storeDir, lane: "lane-d", owner: "a", detailPath: "/no/such/file" })
+    )
       .toThrow(
         /unreadable detail file/,
       );

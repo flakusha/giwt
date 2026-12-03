@@ -38,7 +38,13 @@ function git(root: string, args: string[]): string {
   return result.stdout.toString();
 }
 
-function commit(root: string, path: string, message: string): void {
+interface CommitOptions {
+  root: string;
+  path: string;
+  message: string;
+}
+
+function commit({ root, path, message }: CommitOptions): void {
   writeFileSync(join(root, path), `${message}\n`);
   git(root, ["add", path]);
   git(root, ["commit", "-qm", message]);
@@ -51,7 +57,7 @@ function makeRepo(): { root: string; config: WorktreeConfig; } {
   git(root, ["config", "user.email", "giwt-test@localhost"]);
   git(root, ["config", "user.name", "giwt test"]);
   git(root, ["config", "commit.gpgsign", "false"]);
-  commit(root, "base.txt", "base");
+  commit({ root: root, path: "base.txt", message: "base" });
   const config: WorktreeConfig = {
     repoRoot: root,
     worktreeRoot: root,
@@ -86,13 +92,13 @@ describe("diffSkips classification", () => {
     git(root, ["branch", "target"]);
     // Target carries the twin of one feature commit.
     git(root, ["checkout", "-q", "target"]);
-    commit(root, "dup.txt", "shared change");
+    commit({ root: root, path: "dup.txt", message: "shared change" });
     git(root, ["checkout", "-qb", "feature", "main"]);
-    commit(root, "fresh.txt", "fresh work");
+    commit({ root: root, path: "fresh.txt", message: "fresh work" });
     writeFileSync(join(root, "dup.txt"), "shared change\n");
     git(root, ["add", "dup.txt"]);
     git(root, ["commit", "-qm", "shared change again"]);
-    commit(root, "mystery.txt", "mystery drop");
+    commit({ root: root, path: "mystery.txt", message: "mystery drop" });
     git(root, ["checkout", "-q", "main"]);
 
     const pre = walkRange({ root, range: "target..feature", noMerges: true });
@@ -167,7 +173,7 @@ describe("verifySkips comparison mode", () => {
     const { root } = makeRepo();
     git(root, ["branch", "target"]);
     git(root, ["checkout", "-q", "target"]);
-    commit(root, "shared.txt", "shared change");
+    commit({ root: root, path: "shared.txt", message: "shared change" });
     const twin = git(root, ["rev-parse", "target"]).trim();
     git(root, ["checkout", "-q", "main"]);
     // A feature commit with the identical patch.
@@ -228,7 +234,7 @@ describe("verifySkips comparison mode", () => {
   test("an empty-classified skip whose object is NOT empty is flagged", () => {
     const { root } = makeRepo();
     git(root, ["checkout", "-qb", "feature", "main"]);
-    commit(root, "feature.txt", "real work");
+    commit({ root: root, path: "feature.txt", message: "real work" });
     const sha = git(root, ["rev-list", "-n", "1", "HEAD"]).trim();
     git(root, ["checkout", "-q", "main"]);
 

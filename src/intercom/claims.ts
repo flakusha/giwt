@@ -46,7 +46,14 @@ export function hasFixed(storeDir: string, lane: string): boolean {
  * path; throws when the lane is already claimed (EEXIST) — the loud
  * double-claim failure the scratch era never had.
  */
-export function claimLane(storeDir: string, lane: string, owner: string, scope?: string): string {
+export interface ClaimLaneOptions {
+  storeDir: string;
+  lane: string;
+  owner: string;
+  scope?: string;
+}
+
+export function claimLane({ storeDir, lane, owner, scope }: ClaimLaneOptions): string {
   const path = join(storeDir, `${LANE_PREFIX}${lane}.md`);
   const body = [
     `# LANE: ${lane}`,
@@ -94,28 +101,38 @@ function claimOwner(claimPath: string): string | null {
  * the evidence survives the detail file's scratch dir). Throws when the
  * lane was already completed.
  */
-export function writeFixed(
-  storeDir: string,
-  lane: string,
-  opts: { owner: string; note?: string; detailPath?: string; },
-): string {
+export interface WriteFixedOptions {
+  storeDir: string;
+  lane: string;
+  owner: string;
+  note?: string;
+  detailPath?: string;
+}
+
+export function writeFixed({
+  storeDir,
+  lane,
+  owner,
+  note,
+  detailPath,
+}: WriteFixedOptions): string {
   const path = join(storeDir, `${FIXED_PREFIX}${lane}.md`);
   let detail = "";
-  if (opts.detailPath !== undefined) {
+  if (detailPath !== undefined) {
     try {
-      detail = readFileSync(opts.detailPath, "utf8");
+      detail = readFileSync(detailPath, "utf8");
     } catch (error) {
       throw new Error(
-        `${opts.detailPath}: unreadable detail file (${(error as Error).message})`,
+        `${detailPath}: unreadable detail file (${(error as Error).message})`,
         { cause: error },
       );
     }
   }
   const body = [
     `# FIXED: ${lane}`,
-    `owner=${opts.owner}`,
+    `owner=${owner}`,
     `date=${new Date().toISOString().replace(/\.\d+Z$/, "Z")}`,
-    ...(opts.note !== undefined && opts.note.length > 0 ? [``, opts.note] : []),
+    ...(note !== undefined && note.length > 0 ? [``, note] : []),
     ...(detail.length > 0 ? [``, `## Detail`, ``, detail] : []),
     "",
   ].join("\n");

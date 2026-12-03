@@ -50,7 +50,13 @@ afterEach(() => {
   for (const root of tempRoots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-function writeStoreFile(name: string, ageDays: number, body = "x"): void {
+interface WriteStoreFileOptions {
+  name: string;
+  ageDays: number;
+  body?: string;
+}
+
+function writeStoreFile({ name, ageDays, body = "x" }: WriteStoreFileOptions): void {
   const path = join(storeDir, name);
   writeFileSync(path, body);
   const past = new Date(NOW - ageDays * DAY);
@@ -63,13 +69,22 @@ function writeEvent(body: string): void {
 
 describe("planGc", () => {
   it("plans archive moves, stale stamps, and event compaction", () => {
-    writeStoreFile("FIXED-old.md", 20);
-    writeStoreFile("FIXED-new.md", 2);
-    writeStoreFile("LANE-closed-old.md", 40, "# LANE\nowner=a\ndate=old\n");
-    writeStoreFile("FIXED-closed-old.md", 3); // closes the lane (recent FIXED)
-    writeStoreFile("LANE-open-old.md", 40); // no FIXED: open lane is never stamped
+    writeStoreFile({ name: "FIXED-old.md", ageDays: 20 });
+    writeStoreFile({ name: "FIXED-new.md", ageDays: 2 });
+    writeStoreFile({
+      name: "LANE-closed-old.md",
+      ageDays: 40,
+      body: "# LANE\nowner=a\ndate=old\n",
+    });
+    writeStoreFile({ name: "FIXED-closed-old.md", ageDays: 3 }); // closes the lane (recent FIXED)
+    writeStoreFile({ name: "LANE-open-old.md", ageDays: 40 }); // no FIXED: open lane is never stamped
     for (let i = 0; i < 5; i++) writeEvent(`e${i}`);
-    const plan = planGc(storeDir, intercomStateRoot(), DEFAULT_RETENTION, NOW);
+    const plan = planGc({
+      storeDir: storeDir,
+      stateRoot: intercomStateRoot(),
+      retention: DEFAULT_RETENTION,
+      nowMs: NOW,
+    });
     expect(plan.archived.map((a) => a.name)).toEqual(["FIXED-old.md"]);
     expect(plan.stamped.map((s) => s.name)).toEqual(["LANE-closed-old.md"]);
     expect(plan.eventsBefore).toBe(5);
@@ -79,7 +94,12 @@ describe("planGc", () => {
 
   it("plans event compaction to the keep budget", () => {
     for (let i = 0; i < 5; i++) writeEvent(`e${i}`);
-    const plan = planGc(storeDir, intercomStateRoot(), { ...DEFAULT_RETENTION, eventKeep: 2 }, NOW);
+    const plan = planGc({
+      storeDir: storeDir,
+      stateRoot: intercomStateRoot(),
+      retention: { ...DEFAULT_RETENTION, eventKeep: 2 },
+      nowMs: NOW,
+    });
     expect(plan.eventsBefore).toBe(5);
     expect(plan.eventsAfter).toBe(2);
   });
@@ -91,22 +111,32 @@ describe("planGc", () => {
     const identity = projectIdentity(ghost);
     const ghostStore = ensureStore(identity, "jsonl").storeDir;
     rmSync(ghost, { recursive: true, force: true });
-    const plan = planGc(storeDir, intercomStateRoot(), DEFAULT_RETENTION, NOW);
+    const plan = planGc({
+      storeDir: storeDir,
+      stateRoot: intercomStateRoot(),
+      retention: DEFAULT_RETENTION,
+      nowMs: NOW,
+    });
     expect(plan.orphans).toHaveLength(1);
     expect(plan.orphans[0]?.name).toBe(identity.dirName);
     expect(ghostStore).toContain(identity.dirName);
   });
 
   it("does not re-plan files already archived or stamped", () => {
-    writeStoreFile("FIXED-old.md", 20);
+    writeStoreFile({ name: "FIXED-old.md", ageDays: 20 });
     writeFileSync(join(storeDir, "archive", "FIXED-old.md"), "already archived");
-    writeStoreFile("LANE-closed.md", 40);
-    writeStoreFile("FIXED-closed.md", 3); // young FIXED closes the lane
+    writeStoreFile({ name: "LANE-closed.md", ageDays: 40 });
+    writeStoreFile({ name: "FIXED-closed.md", ageDays: 3 }); // young FIXED closes the lane
     writeFileSync(
       join(storeDir, "LANE-closed.md"),
       `${readFileSync(join(storeDir, "LANE-closed.md"), "utf8")}<!-- intercom: stale -->\n`,
     );
-    const plan = planGc(storeDir, intercomStateRoot(), DEFAULT_RETENTION, NOW);
+    const plan = planGc({
+      storeDir: storeDir,
+      stateRoot: intercomStateRoot(),
+      retention: DEFAULT_RETENTION,
+      nowMs: NOW,
+    });
     expect(plan.archived).toEqual([]);
     expect(plan.stamped).toEqual([]);
   });
@@ -114,12 +144,23 @@ describe("planGc", () => {
 
 describe("applyGc", () => {
   it("moves FIXED files, stamps lanes, compacts events, appends a gc event", () => {
-    writeStoreFile("FIXED-old.md", 20);
-    writeStoreFile("LANE-closed.md", 40);
-    writeStoreFile("FIXED-closed.md", 3); // young report closes the aged lane
+    writeStoreFile({ name: "FIXED-old.md", ageDays: 20 });
+    writeStoreFile({ name: "LANE-closed.md", ageDays: 40 });
+    writeStoreFile({ name: "FIXED-closed.md", ageDays: 3 }); // young report closes the aged lane
     for (let i = 0; i < 5; i++) writeEvent(`e${i}`);
-    const plan = planGc(storeDir, intercomStateRoot(), { ...DEFAULT_RETENTION, eventKeep: 2 }, NOW);
-    applyGc(storeDir, intercomStateRoot(), "jsonl", { ...DEFAULT_RETENTION, eventKeep: 2 }, plan);
+    const plan = planGc({
+      storeDir: storeDir,
+      stateRoot: intercomStateRoot(),
+      retention: { ...DEFAULT_RETENTION, eventKeep: 2 },
+      nowMs: NOW,
+    });
+    applyGc({
+      storeDir: storeDir,
+      stateRoot: intercomStateRoot(),
+      backendName: "jsonl",
+      retention: { ...DEFAULT_RETENTION, eventKeep: 2 },
+      plan: plan,
+    });
     expect(existsSync(join(storeDir, "archive", "FIXED-old.md"))).toBe(true);
     expect(existsSync(join(storeDir, "FIXED-old.md"))).toBe(false);
     expect(readFileSync(join(storeDir, "LANE-closed.md"), "utf8")).toContain("intercom: stale");
@@ -137,8 +178,19 @@ describe("applyGc", () => {
     const identity = projectIdentity(ghost);
     ensureStore(identity, "jsonl");
     rmSync(ghost, { recursive: true, force: true });
-    const plan = planGc(storeDir, intercomStateRoot(), DEFAULT_RETENTION, NOW);
-    applyGc(storeDir, intercomStateRoot(), "jsonl", DEFAULT_RETENTION, plan);
+    const plan = planGc({
+      storeDir: storeDir,
+      stateRoot: intercomStateRoot(),
+      retention: DEFAULT_RETENTION,
+      nowMs: NOW,
+    });
+    applyGc({
+      storeDir: storeDir,
+      stateRoot: intercomStateRoot(),
+      backendName: "jsonl",
+      retention: DEFAULT_RETENTION,
+      plan: plan,
+    });
     expect(existsSync(join(intercomStateRoot(), "archive", identity.dirName))).toBe(true);
     expect(existsSync(join(intercomStateRoot(), identity.dirName))).toBe(false);
   });

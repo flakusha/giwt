@@ -19,6 +19,8 @@ import { resolveExistingStore } from "./store";
 import type { IntercomEvent } from "./types";
 
 export interface LsOptions {
+  repoRoot: string;
+  staleDays: number;
   staleOnly: boolean;
   format: "human" | "json" | "toml" | "emoji";
 }
@@ -42,13 +44,13 @@ function laneEmoji(record: unknown): string {
 }
 
 /** Print the board; --json/--toml/--emoji swap the payload format. */
-export function runLs(repoRoot: string, staleDays: number, opts: LsOptions): LaneRow[] {
+export function runLs({ repoRoot, staleDays, staleOnly, format }: LsOptions): LaneRow[] {
   const { storeDir } = resolveExistingStore(repoRoot);
-  const rows = projectLanes(storeDir, staleDays).filter((r) =>
-    !opts.staleOnly || r.status === "stale"
+  const rows = projectLanes({ storeDir, staleDays }).filter((r) =>
+    !staleOnly || r.status === "stale"
   );
-  if (opts.format !== "human") {
-    const payload = renderRecords(rows.map(laneRecord), opts.format, { emoji: laneEmoji });
+  if (format !== "human") {
+    const payload = renderRecords(rows.map(laneRecord), format, { emoji: laneEmoji });
     if (payload.length > 0) raw(payload);
     return rows;
   }
@@ -66,6 +68,8 @@ export function runLs(repoRoot: string, staleDays: number, opts: LsOptions): Lan
 }
 
 export interface ReadOptions {
+  repoRoot: string;
+  backendName: "jsonl" | "pijul";
   /** Store-relative file to dump raw (e.g. LANE-x.md, events.jsonl). */
   file?: string;
   /** Event tail length (no file argument). */
@@ -80,19 +84,15 @@ function renderEvent(e: IntercomEvent): string {
 
 /** Dump the event tail (newest last) or one store file. Malformed stream
  *  lines are skipped by the backend; their count is surfaced here. */
-export function runRead(
-  repoRoot: string,
-  backendName: "jsonl" | "pijul",
-  opts: ReadOptions,
-): void {
+export function runRead({ repoRoot, backendName, file, last, json }: ReadOptions): void {
   const { storeDir } = resolveExistingStore(repoRoot);
-  if (opts.file !== undefined) {
-    dumpStoreFile(storeDir, opts.file);
+  if (file !== undefined) {
+    dumpStoreFile(storeDir, file);
     return;
   }
   const { events, malformed } = backendFor(backendName).readEvents(storeDir);
-  const tail = events.slice(-Math.max(1, opts.last));
-  if (opts.json) {
+  const tail = events.slice(-Math.max(1, last));
+  if (json) {
     raw(JSON.stringify({ events: tail, malformed }));
     return;
   }

@@ -31,6 +31,12 @@ export const PIJUL_DIR = "pijul";
 export const EVENTS_MAP = "events-map.json";
 const INTERCOM_MSG = "intercom:";
 
+interface RunOptions {
+  cmd: string[];
+  cwd: string;
+  what: string;
+}
+
 export interface PijulVersion {
   major: number;
   minor: number;
@@ -141,7 +147,7 @@ export function backendPijul(opts: PijulBackendOpts = {}): IntercomBackendImpl {
   const spawn = opts.spawn ?? defaultSpawn;
   const bin = opts.bin ?? "pijul";
 
-  function run(cmd: string[], cwd: string, what: string): string {
+  function run({ cmd, cwd, what }: RunOptions): string {
     const out = spawn([bin, ...cmd], cwd);
     if (out.exitCode !== 0) {
       const detail = (out.stderr || out.stdout).trim().slice(0, 200);
@@ -158,7 +164,7 @@ export function backendPijul(opts: PijulBackendOpts = {}): IntercomBackendImpl {
       checkVersion(spawn, bin);
       if (existsSync(join(pijulDir(storeDir), ".pijul"))) return; // idempotent
       mkdirSync(pijulDir(storeDir), { recursive: true });
-      run(["init"], pijulDir(storeDir), "init");
+      run({ cmd: ["init"], cwd: pijulDir(storeDir), what: "init" });
     },
 
     appendEvent(storeDir: string, draft: IntercomEventDraft): IntercomEvent {
@@ -173,9 +179,13 @@ export function backendPijul(opts: PijulBackendOpts = {}): IntercomBackendImpl {
       mkdirSync(eventsDir(storeDir), { recursive: true });
       const rel = join("events", `${seq}.json`);
       writeFileSync(join(pijulDir(storeDir), rel), `${JSON.stringify(event)}\n`);
-      run(["add", rel], pijulDir(storeDir), "add");
+      run({ cmd: ["add", rel], cwd: pijulDir(storeDir), what: "add" });
       const subject = `${INTERCOM_MSG} ${seq} ${draft.type} ${draft.lane}`;
-      const out = run(["record", "-m", subject], pijulDir(storeDir), "record");
+      const out = run({
+        cmd: ["record", "-m", subject],
+        cwd: pijulDir(storeDir),
+        what: "record",
+      });
       const hash = /Hash:\s*([A-Z0-9]+)/.exec(out)?.[1];
       if (hash === undefined) {
         throw new Error(`[intercom] pijul record printed no Hash line — cannot map event ${seq}`);
@@ -188,7 +198,11 @@ export function backendPijul(opts: PijulBackendOpts = {}): IntercomBackendImpl {
     readEvents(storeDir: string): EventRead {
       // List = pijul log (identity + order); content = the event files.
       if (!existsSync(pijulDir(storeDir))) return { events: [], malformed: 0 };
-      const log = run(["log", "--output-format", "json"], pijulDir(storeDir), "log");
+      const log = run({
+        cmd: ["log", "--output-format", "json"],
+        cwd: pijulDir(storeDir),
+        what: "log",
+      });
       let parsed: Array<{ hash: string; message: string; }>;
       try {
         parsed = JSON.parse(log) as typeof parsed;
@@ -225,23 +239,23 @@ export function backendPijul(opts: PijulBackendOpts = {}): IntercomBackendImpl {
       }));
       // Newest first: unrecording the tip leaves no dependents, so every
       // event change is removed cleanly (no empty placeholder changes).
-      run(
-        ["unrecord", ...seqs.slice().reverse().map((s) => map[String(s)]!)],
-        pijulDir(storeDir),
-        "unrecord",
-      );
+      run({
+        cmd: ["unrecord", ...seqs.slice().reverse().map((s) => map[String(s)]!)],
+        cwd: pijulDir(storeDir),
+        what: "unrecord",
+      });
       const fresh: Record<string, string> = {};
       for (const { seq, rel, body } of survivors) {
         writeFileSync(join(pijulDir(storeDir), rel), body);
-        run(["add", rel], pijulDir(storeDir), "add");
+        run({ cmd: ["add", rel], cwd: pijulDir(storeDir), what: "add" });
         // Record THE FILE, not the channel: without a path argument pijul
         // captures every pending change in one shot, silently swallowing
         // the remaining survivors into the first record.
-        const out = run(
-          ["record", rel, "-m", `${INTERCOM_MSG} ${seq} retained`],
-          pijulDir(storeDir),
-          "record",
-        );
+        const out = run({
+          cmd: ["record", rel, "-m", `${INTERCOM_MSG} ${seq} retained`],
+          cwd: pijulDir(storeDir),
+          what: "record",
+        });
         const hash = /Hash:\s*([A-Z0-9]+)/.exec(out)?.[1];
         if (hash !== undefined) fresh[String(seq)] = hash;
       }

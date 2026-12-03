@@ -53,12 +53,19 @@ function ageDays(path: string, nowMs: number): number {
  * Compute the retention plan for one store (+ sibling stores for orphans).
  * Pure-ish: reads the filesystem, mutates nothing.
  */
-export function planGc(
-  storeDir: string,
-  stateRoot: string,
-  retention: IntercomRetention,
-  nowMs: number = Date.now(),
-): GcPlan {
+interface PlanGcOptions {
+  storeDir: string;
+  stateRoot: string;
+  retention: IntercomRetention;
+  nowMs?: number;
+}
+
+export function planGc({
+  storeDir,
+  stateRoot,
+  retention,
+  nowMs = Date.now(),
+}: PlanGcOptions): GcPlan {
   const archived: GcPlan["archived"] = [];
   const stamped: GcPlan["stamped"] = [];
   let names: string[] = [];
@@ -137,13 +144,21 @@ function planOrphans(stateRoot: string, _nowMs: number): GcPlan["orphans"] {
  * The compaction runs BEFORE the gc event is appended so the summary
  * event itself always survives as the newest line.
  */
-export function applyGc(
-  storeDir: string,
-  stateRoot: string,
-  backendName: "jsonl" | "pijul",
-  retention: IntercomRetention,
-  plan: GcPlan,
-): void {
+interface ApplyGcOptions {
+  storeDir: string;
+  stateRoot: string;
+  backendName: "jsonl" | "pijul";
+  retention: IntercomRetention;
+  plan: GcPlan;
+}
+
+export function applyGc({
+  storeDir,
+  stateRoot,
+  backendName,
+  retention,
+  plan,
+}: ApplyGcOptions): void {
   const archiveDir = join(storeDir, "archive");
   for (const item of plan.archived) {
     renameSync(join(storeDir, item.name), join(archiveDir, item.name));

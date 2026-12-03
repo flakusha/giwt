@@ -25,17 +25,19 @@ export interface TailState {
   pending: Buffer;
 }
 
+export interface DrainEventsOptions {
+  path: string;
+  state: TailState;
+  onEvent: (event: IntercomEvent) => void;
+}
+
 /**
  * Drain every complete line appended since `state.offset`, calling
  * `onEvent` for each parseable envelope. Malformed/torn lines are skipped
  * (the backend reader applies the same policy); an incomplete tail stays
  * in `state.pending` for the next drain.
  */
-export function drainAppendedEvents(
-  path: string,
-  state: TailState,
-  onEvent: (event: IntercomEvent) => void,
-): void {
+export function drainAppendedEvents({ path, state, onEvent }: DrainEventsOptions): void {
   let size: number;
   try {
     size = statSync(path).size;
@@ -110,8 +112,12 @@ export async function runWatch(opts: WatchOptions): Promise<void> {
 
   const { promise, resolve } = Promise.withResolvers<void>();
   const onChange = (): void => {
-    drainAppendedEvents(path, state, (event) => {
-      if (event.type === "claim" || event.type === "done") opts.onEvent(event);
+    drainAppendedEvents({
+      path,
+      state,
+      onEvent: (event) => {
+        if (event.type === "claim" || event.type === "done") opts.onEvent(event);
+      },
     });
   };
   const watcher = opts.watcher !== undefined

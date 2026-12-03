@@ -32,27 +32,10 @@ import { gitSyncQuiet } from "../utils/git";
 import { appendLedger, finishOwnLedger } from "../utils/ledger";
 import { log, outcomeLine, raw } from "../utils/output";
 import { beginRun, type RunRecorder } from "../utils/runlog";
+import { HELP_LINES, usageError } from "./intercom-help";
 
 const SUBCOMMANDS = ["init", "claim", "done", "ls", "read", "watch", "gc"] as const;
 type Subcommand = (typeof SUBCOMMANDS)[number];
-
-const HELP_LINES = [
-  "<init|claim|done|ls|read|watch|gc> [flags]",
-  "  init                 resolve the project store, create it, expose .tmp/intercom (idempotent)",
-  "  claim <lane>         O_EXCL-claim a lane (--owner <id>, --scope <text>); double claim fails",
-  "  done <lane>          record completion (--note <text>, --detail <file> to embed)",
-  "  ls [--stale]         derived WHO-DOES-WHAT board (--json/--toml/--emoji)",
-  "  read [file]          event tail (--last <n>, --json) or raw store file",
-  "  watch               stream new claim/done events (--timeout <ms> to bound; Ctrl-C to stop)",
-  "  gc [--apply]         retention plan: archive old FIXED, stamp closed lanes stale, compact events",
-];
-
-function usageError(message: string): never {
-  log("error", message);
-  raw(`Usage: giwt intercom ${HELP_LINES[0] ?? ""}`);
-  for (const line of HELP_LINES.slice(1)) raw(line);
-  process.exit(1);
-}
 
 interface MutationOpts {
   sub: Subcommand;
@@ -105,14 +88,19 @@ function runInitSub(config: WorktreeConfig, rest: string[]): Promise<void> {
   for (const arg of rest) {
     if (arg !== "--json") usageError(`unknown init flag '${arg}'`);
   }
-  const summary = runInit(config.repoRoot, config.worktreeRoot, config.settings.intercom.backend);
+  const { repoRoot, worktreeRoot, settings } = config;
+  const summary = runInit({ repoRoot, worktreeRoot, backendName: settings.intercom.backend });
   printInitSummary(summary);
   const what = `${summary.created ? "created" : "verified"} ${summary.storeDir}`;
   return mutating(config, { sub: "init", ledger: false }, rest, async () => what);
 }
 
 function runClaimSub(config: WorktreeConfig, rest: string[]): Promise<void> {
-  const { values, position } = parseValueFlags(rest, ["owner", "scope", "wait"], usageError);
+  const { values, position } = parseValueFlags({
+    rest,
+    allow: ["owner", "scope", "wait"],
+    usageError,
+  });
   const lane = position[0];
   if (lane === undefined) usageError("claim: a lane name is required");
   checkLaneName(lane);
@@ -127,7 +115,9 @@ function runClaimSub(config: WorktreeConfig, rest: string[]): Promise<void> {
     waitMs = parsed;
   }
   return mutating(config, { sub: "claim", ledger: true }, rest, async () => {
-    const result = runClaim(config.repoRoot, backend(config), {
+    const result = runClaim({
+      repoRoot: config.repoRoot,
+      backend: backend(config),
       lane,
       ...(values.owner !== undefined ? { owner: values.owner } : {}),
       ...(values.scope !== undefined ? { scope: values.scope } : {}),
@@ -141,12 +131,18 @@ function runClaimSub(config: WorktreeConfig, rest: string[]): Promise<void> {
 }
 
 function runDoneSub(config: WorktreeConfig, rest: string[]): Promise<void> {
-  const { values, position } = parseValueFlags(rest, ["owner", "note", "detail"], usageError);
+  const { values, position } = parseValueFlags({
+    rest,
+    allow: ["owner", "note", "detail"],
+    usageError,
+  });
   const lane = position[0];
   if (lane === undefined) usageError("done: a lane name is required");
   checkLaneName(lane);
   return mutating(config, { sub: "done", ledger: true }, rest, async () => {
-    const result = runDone(config.repoRoot, backend(config), {
+    const result = runDone({
+      repoRoot: config.repoRoot,
+      backend: backend(config),
       lane,
       ...(values.owner !== undefined ? { owner: values.owner } : {}),
       ...(values.note !== undefined ? { note: values.note } : {}),
@@ -162,10 +158,8 @@ function runLsSub(config: WorktreeConfig, rest: string[]): void {
   const staleOnly = args.includes("--stale");
   const flags = args.filter((a) => a !== "--stale");
   for (const arg of flags) usageError(`unknown ls flag '${arg}'`);
-  const rows = runLs(config.repoRoot, config.settings.intercom.laneStaleDays, {
-    staleOnly,
-    format,
-  });
+  const { repoRoot, settings } = config;
+  const rows = runLs({ repoRoot, staleDays: settings.intercom.laneStaleDays, staleOnly, format });
   if (format === "human") {
     const stale = rows.filter((r) => r.status === "stale").length;
     log(
@@ -199,7 +193,9 @@ function runReadSub(config: WorktreeConfig, rest: string[]): void {
   if (file !== undefined && format !== "human") {
     usageError("read: --json/--toml/--emoji apply to the event tail, not file dumps");
   }
-  runRead(config.repoRoot, config.settings.intercom.backend, {
+  runRead({
+    repoRoot: config.repoRoot,
+    backendName: config.settings.intercom.backend,
     ...(file !== undefined ? { file } : {}),
     last,
     json: format === "json",

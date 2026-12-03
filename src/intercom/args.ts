@@ -11,11 +11,17 @@
  * Split `rest` into `--name value` pairs (names from `allow`) and leftover
  * positional args. `--name=value` rides in the same allowlist.
  */
-export function parseValueFlags(
-  rest: string[],
-  allow: readonly string[],
-  usageError: (message: string) => never,
-): { values: Record<string, string>; position: string[]; } {
+interface ParseValueFlagsOptions {
+  rest: string[];
+  allow: readonly string[];
+  usageError: (message: string) => never;
+}
+
+export function parseValueFlags({
+  rest,
+  allow,
+  usageError,
+}: ParseValueFlagsOptions): { values: Record<string, string>; position: string[]; } {
   const values: Record<string, string> = {};
   const position: string[] = [];
   for (let i = 0; i < rest.length; i++) {
@@ -24,7 +30,7 @@ export function parseValueFlags(
     if (name !== null && allow.includes(name)) {
       const value = rest[++i];
       if (value === undefined || value.length === 0) usageError(`--${name} requires a value`);
-      values[name] = value;
+      values[name] = value!;
     } else if (
       name !== null && name.includes("=") && allow.includes(name.slice(0, name.indexOf("=")))
     ) {

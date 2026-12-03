@@ -48,7 +48,13 @@ function commitAll(root: string, message: string): string {
   return git(root, ["rev-parse", "HEAD"]).trim();
 }
 
-function write(root: string, rel: string, text: string): void {
+interface WriteOptions {
+  root: string;
+  rel: string;
+  text: string;
+}
+
+function write({ root, rel, text }: WriteOptions): void {
   writeFileSync(join(root, rel), text);
 }
 
@@ -99,10 +105,10 @@ describe("commitFingerprint", () => {
   it("normalizes a commit to path-free (blob, kind) entries", () => {
     const root = makeRepo();
     try {
-      write(root, "base.txt", "base\n");
+      write({ root: root, rel: "base.txt", text: "base\n" });
       commitAll(root, "base");
       mkdirSync(join(root, "migrations"));
-      write(root, "migrations/040_x.ts", MIGRATION_040);
+      write({ root: root, rel: "migrations/040_x.ts", text: MIGRATION_040 });
       const sha = commitAll(root, "add 040");
       const fp = commitFingerprint({ repoRoot: root, revision: sha });
       expect(fp.sha).toBe(sha);
@@ -120,10 +126,14 @@ describe("commitFingerprint", () => {
     const root = makeRepo();
     try {
       mkdirSync(join(root, "migrations"));
-      write(root, "migrations/040_x.ts", MIGRATION_040);
+      write({ root: root, rel: "migrations/040_x.ts", text: MIGRATION_040 });
       commitAll(root, "add 040");
       git(root, ["mv", "migrations/040_x.ts", "migrations/045_x.ts"]);
-      write(root, "migrations/045_x.ts", "// Migration: 045_x\nCREATE UNIQUE INDEX uq2 ON m(k);\n");
+      write({
+        root: root,
+        rel: "migrations/045_x.ts",
+        text: "// Migration: 045_x\nCREATE UNIQUE INDEX uq2 ON m(k);\n",
+      });
       const sha = commitAll(root, "rename 040->045");
       const entries = commitFingerprint({ repoRoot: root, revision: sha }).entries;
       expect(entries.map((e) => e.kind).sort()).toEqual(["A", "D"]);
@@ -137,13 +147,13 @@ describe("commitFingerprint", () => {
   it("yields an empty fingerprint for merge commits (never matches)", () => {
     const root = makeRepo();
     try {
-      write(root, "base.txt", "base\n");
+      write({ root: root, rel: "base.txt", text: "base\n" });
       commitAll(root, "base");
       git(root, ["checkout", "-qb", "side"]);
-      write(root, "side.txt", "side\n");
+      write({ root: root, rel: "side.txt", text: "side\n" });
       commitAll(root, "side");
       git(root, ["checkout", "-q", "master"]);
-      write(root, "main2.txt", "main2\n");
+      write({ root: root, rel: "main2.txt", text: "main2\n" });
       commitAll(root, "main2");
       git(root, ["merge", "-q", "--no-ff", "side", "-m", "merge"]);
       expect(commitFingerprint({ repoRoot: root, revision: "HEAD" }).entries).toEqual([]);
@@ -157,26 +167,34 @@ describe("findAppliedDuplicates", () => {
   it("detects the replayed twin despite the rename between (loop-lore regression)", async () => {
     const root = makeRepo();
     try {
-      write(root, "base.txt", "base\n");
+      write({ root: root, rel: "base.txt", text: "base\n" });
       const base = commitAll(root, "base");
       mkdirSync(join(root, "migrations"));
-      write(root, "migrations/040_messages_idempotency_unique.ts", MIGRATION_040);
+      write({
+        root: root,
+        rel: "migrations/040_messages_idempotency_unique.ts",
+        text: MIGRATION_040,
+      });
       const a = commitAll(root, "feat(db): unique index enforces message idempotency dedup");
       git(root, [
         "mv",
         "migrations/040_messages_idempotency_unique.ts",
         "migrations/045_messages_idempotency_unique.ts",
       ]);
-      write(
-        root,
-        "migrations/045_messages_idempotency_unique.ts",
-        "// Migration: 045_messages_idempotency_unique\n"
+      write({
+        root: root,
+        rel: "migrations/045_messages_idempotency_unique.ts",
+        text: "// Migration: 045_messages_idempotency_unique\n"
           + "CREATE UNIQUE INDEX uq_messages_idempotency_enforced ON messages(idempotency_key);\n",
-      );
+      });
       commitAll(root, "fix(db): renumber colliding migrations");
       git(root, ["checkout", "-qb", "topic", base]);
       mkdirSync(join(root, "migrations"));
-      write(root, "migrations/040_messages_idempotency_unique.ts", MIGRATION_040);
+      write({
+        root: root,
+        rel: "migrations/040_messages_idempotency_unique.ts",
+        text: MIGRATION_040,
+      });
       const c = commitAll(
         root,
         "feat(db): unique index enforces message idempotency dedup (replayed)",
@@ -219,19 +237,23 @@ describe("findAppliedDuplicates", () => {
   it("accepts identifier-only drift as a tolerant match with token evidence", () => {
     const root = makeRepo();
     try {
-      write(root, "base.txt", "base\n");
+      write({ root: root, rel: "base.txt", text: "base\n" });
       const base = commitAll(root, "base");
       mkdirSync(join(root, "migrations"));
-      write(root, "migrations/040_messages_idempotency_unique.ts", MIGRATION_040);
+      write({
+        root: root,
+        rel: "migrations/040_messages_idempotency_unique.ts",
+        text: MIGRATION_040,
+      });
       commitAll(root, "A: add 040");
       git(root, ["checkout", "-qb", "topic", base]);
       mkdirSync(join(root, "migrations"));
-      write(
-        root,
-        "migrations/045_messages_idempotency_unique.ts",
-        "// Migration: 045_messages_idempotency_unique\n"
+      write({
+        root: root,
+        rel: "migrations/045_messages_idempotency_unique.ts",
+        text: "// Migration: 045_messages_idempotency_unique\n"
           + "CREATE UNIQUE INDEX uq_messages_idempotency_enforced ON messages(idempotency_key);\n",
-      );
+      });
       commitAll(root, "C2: re-add as 045 with drifted docblock");
 
       const matches = findAppliedDuplicates({
@@ -255,14 +277,14 @@ describe("findAppliedDuplicates", () => {
     const root = makeRepo();
     try {
       mkdirSync(join(root, "migrations"));
-      write(root, "migrations/040_x.ts", MIGRATION_040);
+      write({ root: root, rel: "migrations/040_x.ts", text: MIGRATION_040 });
       commitAll(root, "A: add 040");
       git(root, ["checkout", "-qb", "topic"]);
-      write(
-        root,
-        "migrations/050_different.ts",
-        "// a genuinely different migration\nDROP TABLE sessions;\n",
-      );
+      write({
+        root: root,
+        rel: "migrations/050_different.ts",
+        text: "// a genuinely different migration\nDROP TABLE sessions;\n",
+      });
       commitAll(root, "C3: unrelated change");
       expect(findAppliedDuplicates({ repoRoot: root, candidate: "topic", target: "master" }))
         .toEqual([]);
@@ -275,7 +297,7 @@ describe("findAppliedDuplicates", () => {
     const root = makeRepo();
     try {
       mkdirSync(join(root, "migrations"));
-      write(root, "migrations/040_x.ts", MIGRATION_040);
+      write({ root: root, rel: "migrations/040_x.ts", text: MIGRATION_040 });
       commitAll(root, "A: add 040");
       git(root, ["checkout", "-qb", "topic"]);
       git(root, ["rm", "-q", "migrations/040_x.ts"]);
@@ -290,11 +312,11 @@ describe("findAppliedDuplicates", () => {
   it("returns [] for empty and merge candidates", () => {
     const root = makeRepo();
     try {
-      write(root, "base.txt", "base\n");
+      write({ root: root, rel: "base.txt", text: "base\n" });
       commitAll(root, "base");
       git(root, ["commit", "-q", "--allow-empty", "-m", "empty"]);
       git(root, ["checkout", "-qb", "side"]);
-      write(root, "side.txt", "side\n");
+      write({ root: root, rel: "side.txt", text: "side\n" });
       commitAll(root, "side");
       git(root, ["checkout", "-q", "master"]);
       git(root, ["merge", "-q", "--no-ff", "side", "-m", "merge"]);
@@ -311,16 +333,16 @@ describe("findAppliedDuplicates", () => {
   it("honours the maxCommits bound (rev-list order: newest first)", () => {
     const root = makeRepo();
     try {
-      write(root, "base.txt", "base\n");
+      write({ root: root, rel: "base.txt", text: "base\n" });
       const base = commitAll(root, "base");
       mkdirSync(join(root, "migrations"));
-      write(root, "migrations/040_x.ts", MIGRATION_040);
+      write({ root: root, rel: "migrations/040_x.ts", text: MIGRATION_040 });
       commitAll(root, "A: add 040");
-      write(root, "unrelated.txt", "noise to push A one commit down\n");
+      write({ root: root, rel: "unrelated.txt", text: "noise to push A one commit down\n" });
       commitAll(root, "newer noise");
       git(root, ["checkout", "-qb", "topic", base]);
       mkdirSync(join(root, "migrations"));
-      write(root, "migrations/040_x.ts", MIGRATION_040);
+      write({ root: root, rel: "migrations/040_x.ts", text: MIGRATION_040 });
       commitAll(root, "C5: same content re-added");
       const bounded = findAppliedDuplicates({
         repoRoot: root,
@@ -339,23 +361,28 @@ describe("findAppliedDuplicates", () => {
   it("tolerant match covers M and D entries across kinds", () => {
     const root = makeRepo();
     try {
-      write(root, "base.txt", "base\n");
+      write({ root: root, rel: "base.txt", text: "base\n" });
       commitAll(root, "base");
       mkdirSync(join(root, "migrations"), { recursive: true });
-      write(root, "migrations/040_x.ts", MIGRATION_040);
+      write({ root: root, rel: "migrations/040_x.ts", text: MIGRATION_040 });
       commitAll(root, "A: add 040");
-      write(root, "migrations/040_x.ts", MIGRATION_040 + "ALTER TABLE m ADD c INT;\n");
+      write({
+        root: root,
+        rel: "migrations/040_x.ts",
+        text: MIGRATION_040 + "ALTER TABLE m ADD c INT;\n",
+      });
       commitAll(root, "M: extend 040");
       git(root, ["checkout", "-qb", "topic"]);
       mkdirSync(join(root, "migrations"), { recursive: true });
       git(root, ["rm", "-q", "migrations/040_x.ts"]);
       commitAll(root, "D: remove 040");
       mkdirSync(join(root, "migrations"), { recursive: true });
-      write(
-        root,
-        "migrations/045_x.ts",
-        "// Migration: 045_x\nCREATE UNIQUE INDEX uq_messages_idempotency_enforced ON messages(idempotency_key);\n",
-      );
+      write({
+        root: root,
+        rel: "migrations/045_x.ts",
+        text:
+          "// Migration: 045_x\nCREATE UNIQUE INDEX uq_messages_idempotency_enforced ON messages(idempotency_key);\n",
+      });
       commitAll(root, "A: add 045 with drifted docblock");
 
       const matches = findAppliedDuplicates({
@@ -372,18 +399,19 @@ describe("findAppliedDuplicates", () => {
   it("tolerant match returns null when a blob is unreadable", () => {
     const root = makeRepo();
     try {
-      write(root, "base.txt", "base\n");
+      write({ root: root, rel: "base.txt", text: "base\n" });
       commitAll(root, "base");
       mkdirSync(join(root, "migrations"), { recursive: true });
-      write(root, "migrations/040_x.ts", MIGRATION_040);
+      write({ root: root, rel: "migrations/040_x.ts", text: MIGRATION_040 });
       commitAll(root, "A: add 040");
       git(root, ["checkout", "-qb", "topic"]);
       mkdirSync(join(root, "migrations"), { recursive: true });
-      write(
-        root,
-        "migrations/045_x.ts",
-        "// Migration: 045_x\nCREATE UNIQUE INDEX uq_messages_idempotency_enforced ON messages(idempotency_key);\n",
-      );
+      write({
+        root: root,
+        rel: "migrations/045_x.ts",
+        text:
+          "// Migration: 045_x\nCREATE UNIQUE INDEX uq_messages_idempotency_enforced ON messages(idempotency_key);\n",
+      });
       commitAll(root, "A: add 045 with drifted docblock");
 
       const blobSha = git(root, ["hash-object", "migrations/045_x.ts"]).trim();
@@ -404,15 +432,23 @@ describe("findAppliedDuplicates", () => {
   it("tolerant match returns null when kind counts differ", () => {
     const root = makeRepo();
     try {
-      write(root, "base.txt", "base\n");
+      write({ root: root, rel: "base.txt", text: "base\n" });
       commitAll(root, "base");
       mkdirSync(join(root, "migrations"), { recursive: true });
-      write(root, "migrations/040_x.ts", MIGRATION_040);
+      write({ root: root, rel: "migrations/040_x.ts", text: MIGRATION_040 });
       commitAll(root, "A: add 040");
       git(root, ["checkout", "-qb", "topic"]);
       mkdirSync(join(root, "migrations"), { recursive: true });
-      write(root, "migrations/045_x.ts", "// Migration: 045_x\nCREATE UNIQUE INDEX uq2 ON m(k);\n");
-      write(root, "migrations/046_x.ts", "// Migration: 046_x\nCREATE UNIQUE INDEX uq3 ON m(k);\n");
+      write({
+        root: root,
+        rel: "migrations/045_x.ts",
+        text: "// Migration: 045_x\nCREATE UNIQUE INDEX uq2 ON m(k);\n",
+      });
+      write({
+        root: root,
+        rel: "migrations/046_x.ts",
+        text: "// Migration: 046_x\nCREATE UNIQUE INDEX uq3 ON m(k);\n",
+      });
       commitAll(root, "A: add 045 and 046");
 
       const matches = findAppliedDuplicates({

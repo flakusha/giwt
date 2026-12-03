@@ -29,7 +29,13 @@ function git(root: string, args: string[]): string {
   return result.stdout.toString();
 }
 
-function commit(root: string, path: string, message: string): void {
+interface CommitOptions {
+  root: string;
+  path: string;
+  message: string;
+}
+
+function commit({ root, path, message }: CommitOptions): void {
   writeFileSync(join(root, path), `${message}\n`);
   git(root, ["add", path]);
   git(root, ["commit", "-qm", message]);
@@ -42,7 +48,7 @@ function makeRepo(): string {
   git(root, ["config", "user.email", "giwt-test@localhost"]);
   git(root, ["config", "user.name", "giwt test"]);
   git(root, ["config", "commit.gpgsign", "false"]);
-  commit(root, "base.txt", "base");
+  commit({ root: root, path: "base.txt", message: "base" });
   return root;
 }
 
@@ -72,9 +78,9 @@ describe("auditJjHistory (stubbed jj change ids)", () => {
     const root = makeRepo();
     git(root, ["branch", "target"]);
     git(root, ["checkout", "-q", "target"]);
-    commit(root, "shared.txt", "shared");
+    commit({ root: root, path: "shared.txt", message: "shared" });
     git(root, ["checkout", "-qb", "feature", "main"]);
-    commit(root, "shared.txt", "shared rewritten");
+    commit({ root: root, path: "shared.txt", message: "shared rewritten" });
     const targetSha = git(root, ["rev-parse", "target"]).trim();
     const featureSha = git(root, ["rev-parse", "feature"]).trim();
     expect(targetSha).not.toBe(featureSha);
@@ -97,7 +103,7 @@ describe("auditJjHistory (stubbed jj change ids)", () => {
     const root = makeRepo();
     git(root, ["branch", "target"]);
     git(root, ["checkout", "-q", "target"]);
-    commit(root, "shared.txt", "shared change");
+    commit({ root: root, path: "shared.txt", message: "shared change" });
     git(root, ["checkout", "-qb", "feature", "main"]);
     // Same blob as target, different subject: git patch-id still matches.
     writeFileSync(join(root, "shared.txt"), "shared change\n");
@@ -121,7 +127,7 @@ describe("auditJjHistory (stubbed jj change ids)", () => {
     const root = makeRepo();
     git(root, ["branch", "target"]);
     git(root, ["checkout", "-qb", "feature", "main"]);
-    commit(root, "fresh.txt", "fresh work");
+    commit({ root: root, path: "fresh.txt", message: "fresh work" });
     const targetSha = git(root, ["rev-parse", "target"]).trim();
     const featureSha = git(root, ["rev-parse", "feature"]).trim();
     const { spawn } = jjStub({ [targetSha]: "CHANGE-A", [featureSha]: "CHANGE-B" });

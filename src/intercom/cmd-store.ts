@@ -22,15 +22,17 @@ export interface InitSummary {
   target: string | null;
 }
 
+interface InitOptions {
+  repoRoot: string;
+  worktreeRoot: string;
+  backendName: "jsonl" | "pijul";
+}
+
 /**
  * Create/repair the store + exposure link. Throws on a wrong-target link
  * (refuse + report, never silently re-point) and on a backend flip.
  */
-export function runInit(
-  repoRoot: string,
-  worktreeRoot: string,
-  backendName: "jsonl" | "pijul",
-): InitSummary {
+export function runInit({ repoRoot, worktreeRoot, backendName }: InitOptions): InitSummary {
   const identity = projectIdentity(repoRoot);
   const { storeDir, created } = ensureStore(identity, backendName);
   backendFor(backendName).initStore(storeDir);

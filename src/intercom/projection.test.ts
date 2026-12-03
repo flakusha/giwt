@@ -27,14 +27,26 @@ afterEach(() => {
   for (const root of tempRoots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
-function lane(name: string, owner: string, dateIso: string): void {
+interface LaneOptions {
+  name: string;
+  owner: string;
+  dateIso: string;
+}
+
+function lane({ name, owner, dateIso }: LaneOptions): void {
   writeFileSync(
     join(storeDir, `LANE-${name}.md`),
     `# LANE: ${name}\nowner=${owner}\ndate=${dateIso}\n`,
   );
 }
 
-function fixed(name: string, owner: string, dateIso: string): void {
+interface FixedOptions {
+  name: string;
+  owner: string;
+  dateIso: string;
+}
+
+function fixed({ name, owner, dateIso }: FixedOptions): void {
   writeFileSync(
     join(storeDir, `FIXED-${name}.md`),
     `# FIXED: ${name}\nowner=${owner}\ndate=${dateIso}\n`,
@@ -43,10 +55,10 @@ function fixed(name: string, owner: string, dateIso: string): void {
 
 describe("projectLanes", () => {
   it("classifies active/done lanes and reads owners", () => {
-    lane("active-lane", "agent-1", "2026-11-10T00:00:00Z");
-    lane("done-lane", "agent-2", "2026-11-01T00:00:00Z");
-    fixed("done-lane", "agent-2", "2026-11-09T00:00:00Z");
-    const rows = projectLanes(storeDir, 30, NOW);
+    lane({ name: "active-lane", owner: "agent-1", dateIso: "2026-11-10T00:00:00Z" });
+    lane({ name: "done-lane", owner: "agent-2", dateIso: "2026-11-01T00:00:00Z" });
+    fixed({ name: "done-lane", owner: "agent-2", dateIso: "2026-11-09T00:00:00Z" });
+    const rows = projectLanes({ storeDir: storeDir, staleDays: 30, nowMs: NOW });
     // Age is the CLAIM's age even for done lanes (staleness clock); the
     // done status wins over stale for closed lanes.
     expect(rows).toEqual([
@@ -56,27 +68,27 @@ describe("projectLanes", () => {
   });
 
   it("marks long-active lanes stale at the threshold", () => {
-    lane("old-lane", "agent-1", "2026-10-01T00:00:00Z");
-    const rows = projectLanes(storeDir, 30, NOW);
+    lane({ name: "old-lane", owner: "agent-1", dateIso: "2026-10-01T00:00:00Z" });
+    const rows = projectLanes({ storeDir: storeDir, staleDays: 30, nowMs: NOW });
     expect(rows[0]?.status).toBe("stale");
     expect(rows[0]?.ageDays).toBe(41);
   });
 
   it("reports orphan FIXED reports (no claim file) with FIXED owner/age", () => {
-    fixed("implicit", "agent-9", "2026-11-08T00:00:00Z");
-    const rows = projectLanes(storeDir, 30, NOW);
+    fixed({ name: "implicit", owner: "agent-9", dateIso: "2026-11-08T00:00:00Z" });
+    const rows = projectLanes({ storeDir: storeDir, staleDays: 30, nowMs: NOW });
     expect(rows).toEqual([
       { lane: "implicit", status: "done", owner: "agent-9", ageDays: 3, staleStamped: false },
     ]);
   });
 
   it("ages from the date header, so stale stamps do not reset the clock", () => {
-    lane("stamped-lane", "agent-1", "2026-09-01T00:00:00Z");
+    lane({ name: "stamped-lane", owner: "agent-1", dateIso: "2026-09-01T00:00:00Z" });
     // gc-style stamp rewrites the file; mtime is now, header date is not.
     const path = join(storeDir, "LANE-stamped-lane.md");
     writeFileSync(path, `${readOf(path)}<!-- intercom: stale 2026-11-11 -->\n`);
     utimesSync(path, new Date(NOW), new Date(NOW));
-    const rows = projectLanes(storeDir, 30, NOW);
+    const rows = projectLanes({ storeDir: storeDir, staleDays: 30, nowMs: NOW });
     expect(rows[0]?.status).toBe("stale");
     expect(rows[0]?.staleStamped).toBe(true);
     expect(rows[0]?.ageDays).toBe(71);
@@ -86,12 +98,14 @@ describe("projectLanes", () => {
     const path = join(storeDir, "LANE-no-date.md");
     writeFileSync(path, "# LANE: no-date\nowner=a\n");
     utimesSync(path, new Date(NOW - 40 * DAY), new Date(NOW - 40 * DAY));
-    const rows = projectLanes(storeDir, 30, NOW);
+    const rows = projectLanes({ storeDir: storeDir, staleDays: 30, nowMs: NOW });
     expect(rows[0]?.status).toBe("stale");
   });
 
   it("returns [] for a missing store dir", () => {
-    expect(projectLanes(join(storeDir, "absent"), 30, NOW)).toEqual([]);
+    expect(projectLanes({ storeDir: join(storeDir, "absent"), staleDays: 30, nowMs: NOW })).toEqual(
+      [],
+    );
   });
 });
 

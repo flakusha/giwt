@@ -31,9 +31,15 @@ function describe(plan: GcPlan): string {
 export function runGc(repoRoot: string, opts: GcOptions): GcPlan {
   const { storeDir } = resolveExistingStore(repoRoot);
   const stateRoot = intercomStateRoot();
-  const plan = planGc(storeDir, stateRoot, opts.retention);
+  const plan = planGc({ storeDir, stateRoot, retention: opts.retention });
   if (opts.apply) {
-    applyGc(storeDir, stateRoot, opts.backendName, opts.retention, plan);
+    applyGc({
+      storeDir,
+      stateRoot,
+      backendName: opts.backendName,
+      retention: opts.retention,
+      plan,
+    });
     raw(`  applied: ${describe(plan)}`);
   } else {
     for (const item of plan.archived) raw(`  would archive: ${item.name} (${item.ageDays}d)`);

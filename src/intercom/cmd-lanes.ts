@@ -21,26 +21,41 @@ export interface ClaimResult {
   claimPath: string;
 }
 
+export interface ClaimOptions {
+  repoRoot: string;
+  backend: IntercomBackendImpl;
+  lane: string;
+  owner?: string;
+  scope?: string;
+  waitMs?: number;
+  onWait?: () => void;
+}
+
 /** Claim a lane in the project store (throws when already claimed). */
-export function runClaim(
-  repoRoot: string,
-  backend: IntercomBackendImpl,
-  opts: { lane: string; owner?: string; scope?: string; waitMs?: number; onWait?: () => void; },
-): ClaimResult {
-  const lane = checkLaneName(opts.lane);
+export function runClaim({
+  repoRoot,
+  backend,
+  lane: laneName,
+  owner,
+  scope,
+  waitMs,
+  onWait,
+}: ClaimOptions): ClaimResult {
+  const lane = checkLaneName(laneName);
   const { storeDir } = resolveExistingStore(repoRoot);
-  const actor = opts.owner ?? agentIdentity();
+  const actor = owner ?? agentIdentity();
   const claimPath = retryOnConflict({
-    attempt: () => claimLane(storeDir, lane, actor, opts.scope),
-    waitMs: opts.waitMs ?? 0,
-    ...(opts.onWait !== undefined ? { onWait: opts.onWait } : {}),
+    attempt: () =>
+      claimLane({ storeDir, lane, owner: actor, ...(scope !== undefined ? { scope } : {}) }),
+    waitMs: waitMs ?? 0,
+    ...(onWait !== undefined ? { onWait } : {}),
   });
   backend.appendEvent(storeDir, {
     actor,
     type: "claim",
     lane,
     refs: [],
-    body: opts.scope ?? "",
+    body: scope ?? "",
   });
   return { lane, owner: actor, claimPath };
 }
@@ -56,26 +71,40 @@ export interface DoneResult {
  * data shows FIXED-without-LANE is common — renamed lanes, implicit
  * assignment); the event notes the orphan so `ls` can pair stems later.
  */
-export function runDone(
-  repoRoot: string,
-  backend: IntercomBackendImpl,
-  opts: { lane: string; owner?: string; note?: string; detailPath?: string; },
-): DoneResult {
-  const lane = checkLaneName(opts.lane);
+export interface DoneOptions {
+  repoRoot: string;
+  backend: IntercomBackendImpl;
+  lane: string;
+  owner?: string;
+  note?: string;
+  detailPath?: string;
+}
+
+export function runDone({
+  repoRoot,
+  backend,
+  lane: laneName,
+  owner,
+  note,
+  detailPath,
+}: DoneOptions): DoneResult {
+  const lane = checkLaneName(laneName);
   const { storeDir } = resolveExistingStore(repoRoot);
   const wasClaimed = hasClaim(storeDir, lane);
-  const actor = opts.owner ?? agentIdentity();
-  const fixedPath = writeFixed(storeDir, lane, {
+  const actor = owner ?? agentIdentity();
+  const fixedPath = writeFixed({
+    storeDir,
+    lane,
     owner: actor,
-    ...(opts.note !== undefined ? { note: opts.note } : {}),
-    ...(opts.detailPath !== undefined ? { detailPath: opts.detailPath } : {}),
+    ...(note !== undefined ? { note } : {}),
+    ...(detailPath !== undefined ? { detailPath } : {}),
   });
   backend.appendEvent(storeDir, {
     actor,
     type: "done",
     lane,
     refs: [],
-    body: opts.note ?? "",
+    body: note ?? "",
   });
   return { lane, fixedPath, wasClaimed };
 }

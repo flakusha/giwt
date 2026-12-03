@@ -168,7 +168,7 @@ export function ensureLink(worktreeRoot: string, storeDir: string): void {
         }`,
     );
   }
-  createLink(link, storeDir, worktreeRoot);
+  createLink({ link, storeDir, worktreeRoot });
 }
 
 function replaceLink(link: string, storeDir: string): void {
@@ -177,7 +177,13 @@ function replaceLink(link: string, storeDir: string): void {
   renameSync(tmp, link);
 }
 
-function createLink(link: string, storeDir: string, worktreeRoot: string): void {
+interface CreateLinkOptions {
+  link: string;
+  storeDir: string;
+  worktreeRoot: string;
+}
+
+function createLink({ link, storeDir, worktreeRoot }: CreateLinkOptions): void {
   try {
     const tmp = `${link}.tmp.${process.pid}`;
     symlinkSync(storeDir, tmp);

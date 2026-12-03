@@ -29,6 +29,12 @@ export interface LaneRow {
   staleStamped: boolean;
 }
 
+export interface ProjectLanesOptions {
+  storeDir: string;
+  staleDays: number;
+  nowMs?: number;
+}
+
 function headerField(path: string, field: string): string {
   try {
     const line = readFileSync(path, "utf8").split("\n").find((l) => l.startsWith(`${field}=`));
@@ -65,11 +71,11 @@ function ageDaysOfEntry(path: string, nowMs: number): number {
  * unreadable files are skipped, never thrown (concurrent gc may move a
  * file mid-read).
  */
-export function projectLanes(
-  storeDir: string,
-  staleDays: number,
-  nowMs: number = Date.now(),
-): LaneRow[] {
+export function projectLanes({
+  storeDir,
+  staleDays,
+  nowMs = Date.now(),
+}: ProjectLanesOptions): LaneRow[] {
   let names: string[];
   try {
     names = readdirSync(storeDir);

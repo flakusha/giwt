@@ -38,20 +38,28 @@ const block = (reason: string, subcommand: string): PijulVerdict => ({
   subcommand,
 });
 
-function matchesKey(key: string, sub: string, subArgs: readonly string[]): boolean {
+interface KeyMatchOptions {
+  key: string;
+  sub: string;
+  subArgs: readonly string[];
+}
+
+interface LongestKeyOptions {
+  table: Record<string, true>;
+  sub: string;
+  subArgs: readonly string[];
+}
+
+function matchesKey({ key, sub, subArgs }: KeyMatchOptions): boolean {
   const parts = key.split(" ");
   if (parts[0] !== sub) return false;
   return parts.slice(1).every((part) => subArgs.includes(part));
 }
 
-function longestKey(
-  table: Record<string, true>,
-  sub: string,
-  subArgs: readonly string[],
-): string | undefined {
+function longestKey({ table, sub, subArgs }: LongestKeyOptions): string | undefined {
   let best: string | undefined;
   for (const key of Object.keys(table)) {
-    if (matchesKey(key, sub, subArgs) && (best === undefined || key.length > best.length)) {
+    if (matchesKey({ key, sub, subArgs }) && (best === undefined || key.length > best.length)) {
       best = key;
     }
   }
@@ -98,7 +106,7 @@ export function classifyPijulInvocation(
     return block(`pijul ${sub} is listed in [pijul] deny (repo giwt.toml policy)`, sub);
   }
 
-  const blockKey = longestKey(PIJUL_BLOCK, sub, subArgs);
+  const blockKey = longestKey({ table: PIJUL_BLOCK, sub, subArgs });
   if (blockKey !== undefined) {
     const reason = blockKey === "hooks approve"
       ? "pijul hooks approve is blocked by the giwt built-in block policy; [pijul] allow cannot lift it — use `pijul hooks show` to inspect hooks and approve manually with explicit approval"
@@ -138,8 +146,8 @@ export function classifyPijulInvocation(
     return pass(sub);
   }
   if (
-    longestKey(PIJUL_RO, sub, subArgs) !== undefined
-    || longestKey(PIJUL_RW, sub, subArgs) !== undefined
+    longestKey({ table: PIJUL_RO, sub, subArgs }) !== undefined
+    || longestKey({ table: PIJUL_RW, sub, subArgs }) !== undefined
   ) {
     return pass(sub);
   }

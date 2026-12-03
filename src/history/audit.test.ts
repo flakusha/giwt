@@ -29,7 +29,13 @@ function git(root: string, args: string[]): string {
   return result.stdout.toString();
 }
 
-function commit(root: string, path: string, message: string): void {
+interface CommitOptions {
+  root: string;
+  path: string;
+  message: string;
+}
+
+function commit({ root, path, message }: CommitOptions): void {
   writeFileSync(join(root, path), `${message}\n`);
   git(root, ["add", path]);
   git(root, ["commit", "-qm", message]);
@@ -42,7 +48,7 @@ function makeRepo(): string {
   git(root, ["config", "user.email", "giwt-test@localhost"]);
   git(root, ["config", "user.name", "giwt test"]);
   git(root, ["config", "commit.gpgsign", "false"]);
-  commit(root, "base.txt", "base");
+  commit({ root: root, path: "base.txt", message: "base" });
   return root;
 }
 
@@ -57,7 +63,7 @@ describe("auditHistory shape", () => {
     const root = makeRepo();
     git(root, ["branch", "target"]);
     git(root, ["checkout", "-qb", "feature"]);
-    commit(root, "feat.txt", "fresh work");
+    commit({ root: root, path: "feat.txt", message: "fresh work" });
     git(root, ["checkout", "-q", "main"]);
 
     const report = auditHistory({ root, branch: "feature", onto: "target", ...DEFAULTS });
@@ -74,9 +80,9 @@ describe("auditHistory shape", () => {
   test("merge in range with require-linear: merge-in-range findings gate the rebase", () => {
     const root = makeRepo();
     git(root, ["checkout", "-qb", "side"]);
-    commit(root, "side.txt", "side work");
+    commit({ root: root, path: "side.txt", message: "side work" });
     git(root, ["checkout", "-qb", "feature", "main"]);
-    commit(root, "feat.txt", "fresh work");
+    commit({ root: root, path: "feat.txt", message: "fresh work" });
     git(root, ["merge", "-q", "--no-ff", "-m", "merge side", "side"]);
     git(root, ["checkout", "-q", "main"]);
 
@@ -92,9 +98,9 @@ describe("auditHistory shape", () => {
   test("allow-merges walks both sides without flagging the merge", () => {
     const root = makeRepo();
     git(root, ["checkout", "-qb", "side"]);
-    commit(root, "side.txt", "side work");
+    commit({ root: root, path: "side.txt", message: "side work" });
     git(root, ["checkout", "-qb", "feature", "main"]);
-    commit(root, "feat.txt", "fresh work");
+    commit({ root: root, path: "feat.txt", message: "fresh work" });
     git(root, ["merge", "-q", "--no-ff", "-m", "merge side", "side"]);
     git(root, ["checkout", "-q", "main"]);
 
@@ -115,12 +121,12 @@ describe("auditHistory shape", () => {
   test("auto against a merge-carrying target allows merges", () => {
     const root = makeRepo();
     git(root, ["checkout", "-qb", "target-side"]);
-    commit(root, "ts.txt", "target side");
+    commit({ root: root, path: "ts.txt", message: "target side" });
     git(root, ["checkout", "-q", "main"]);
     git(root, ["merge", "-q", "--no-ff", "-m", "target merge", "target-side"]);
     git(root, ["branch", "target"]);
     git(root, ["checkout", "-qb", "feature", "target"]);
-    commit(root, "feat.txt", "fresh work");
+    commit({ root: root, path: "feat.txt", message: "fresh work" });
     git(root, ["checkout", "-q", "main"]);
 
     const report = auditHistory({ root, branch: "feature", onto: "target", ...DEFAULTS });
@@ -135,11 +141,11 @@ describe("auditHistory shape", () => {
       git(root, ["branch", name]);
     }
     git(root, ["checkout", "-q", "x1"]);
-    commit(root, "x.txt", "x work");
+    commit({ root: root, path: "x.txt", message: "x work" });
     git(root, ["checkout", "-q", "y1"]);
-    commit(root, "y.txt", "y work");
+    commit({ root: root, path: "y.txt", message: "y work" });
     git(root, ["checkout", "-q", "z1"]);
-    commit(root, "z.txt", "z work");
+    commit({ root: root, path: "z.txt", message: "z work" });
     git(root, ["checkout", "-q", "main"]);
     git(root, ["checkout", "-q", "x1"]);
     git(root, ["merge", "-q", "--no-ff", "-m", "octopus", "y1", "z1"]);
@@ -155,9 +161,9 @@ describe("auditHistory shape", () => {
     git(root, ["branch", "a"]);
     git(root, ["branch", "b"]);
     git(root, ["checkout", "-q", "a"]);
-    commit(root, "a.txt", "a1");
+    commit({ root: root, path: "a.txt", message: "a1" });
     git(root, ["checkout", "-q", "b"]);
-    commit(root, "b.txt", "b1");
+    commit({ root: root, path: "b.txt", message: "b1" });
     const a1 = git(root, ["rev-parse", "a"]).trim();
     // Cross: a merges b; b merges a's ORIGINAL tip (not the merge).
     git(root, ["checkout", "-q", "a"]);
@@ -177,7 +183,7 @@ describe("auditHistory detectors", () => {
     const root = makeRepo();
     git(root, ["branch", "target"]);
     git(root, ["checkout", "-q", "target"]);
-    commit(root, "shared.txt", "shared change");
+    commit({ root: root, path: "shared.txt", message: "shared change" });
     const twin = git(root, ["rev-parse", "target"]).trim();
     git(root, ["checkout", "-qb", "feature", "main"]);
     // Same change on the feature side: identical patch, different commit.
@@ -199,7 +205,7 @@ describe("auditHistory detectors", () => {
     const root = makeRepo();
     git(root, ["branch", "target"]);
     git(root, ["checkout", "-q", "target"]);
-    commit(root, "shared.txt", "shared change");
+    commit({ root: root, path: "shared.txt", message: "shared change" });
     git(root, ["checkout", "-qb", "feature", "main"]);
     writeFileSync(join(root, "shared.txt"), "shared change\n");
     git(root, ["add", "shared.txt"]);
@@ -263,8 +269,8 @@ describe("walkRange", () => {
     const root = makeRepo();
     git(root, ["branch", "target"]);
     git(root, ["checkout", "-qb", "feature", "main"]);
-    commit(root, "one.txt", "c one");
-    commit(root, "two.txt", "c two");
+    commit({ root: root, path: "one.txt", message: "c one" });
+    commit({ root: root, path: "two.txt", message: "c two" });
     git(root, ["checkout", "-q", "main"]);
 
     const commits = walkRange({ root, range: "target..feature" });

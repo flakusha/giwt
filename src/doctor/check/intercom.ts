@@ -107,7 +107,7 @@ export function runIntercom(
     }
   } else {
     // Stale claims on the live board.
-    const stale = projectLanes(storeDir, opts.laneStaleDays, nowMs).filter((r) =>
+    const stale = projectLanes({ storeDir, staleDays: opts.laneStaleDays, nowMs }).filter((r) =>
       r.status === "stale"
     );
     for (const row of stale.slice(0, 5)) {

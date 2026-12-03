@@ -15,13 +15,25 @@ import { scratchRoot } from "../utils/scratch-tmp";
 import { type PijulSpawn } from "../vcs/pijul";
 import { pijulResurrectedProviders } from "./pijul-resurrected";
 
-function write(root: string, rel: string, text: string): void {
+interface WriteOptions {
+  root: string;
+  rel: string;
+  text: string;
+}
+
+function write({ root, rel, text }: WriteOptions): void {
   const abs = join(root, rel);
   mkdirSync(join(abs, ".."), { recursive: true });
   writeFileSync(abs, text);
 }
 
-function stub(root: string, stdout: string, exitCode = 0): {
+interface StubOptions {
+  root: string;
+  stdout: string;
+  exitCode?: number;
+}
+
+function stub({ root, stdout, exitCode = 0 }: StubOptions): {
   spawn: PijulSpawn;
   calls: string[][];
 } {
@@ -45,10 +57,10 @@ describe("pijul resurrected tracked blobs (stubbed pijul list)", () => {
     const list =
       "migrations\nmigrations/040_a.ts\nmigrations/040_b.ts\nmigrations/050_gone.ts\nnotes.md\n";
     try {
-      write(root, "migrations/040_a.ts", "first migration\n");
-      write(root, "migrations/040_b.ts", "totally different migration\n");
-      write(root, "notes.md", "outside the scanned dir\n");
-      const { spawn, calls } = stub(root, list);
+      write({ root: root, rel: "migrations/040_a.ts", text: "first migration\n" });
+      write({ root: root, rel: "migrations/040_b.ts", text: "totally different migration\n" });
+      write({ root: root, rel: "notes.md", text: "outside the scanned dir\n" });
+      const { spawn, calls } = stub({ root: root, stdout: list });
       const findings = scanResurrectedFiles({
         repoRoot: root,
         dirs: ["migrations"],
@@ -79,12 +91,12 @@ describe("pijul resurrected tracked blobs (stubbed pijul list)", () => {
     try {
       const a = "040_messages_idempotency_unique";
       const b = "045_messages_idempotency_unique";
-      write(root, `migrations/${a}.ts`, migrationDocblock(a));
-      write(root, `migrations/${b}.ts`, migrationDocblock(b));
+      write({ root: root, rel: `migrations/${a}.ts`, text: migrationDocblock(a) });
+      write({ root: root, rel: `migrations/${b}.ts`, text: migrationDocblock(b) });
       const copy = "export function stage(): number {\n  return 3;\n}\n";
-      write(root, "stages/010_stage_a.ts", copy);
-      write(root, "stages/020_stage_b.ts", copy);
-      const { spawn, calls } = stub(root, list);
+      write({ root: root, rel: "stages/010_stage_a.ts", text: copy });
+      write({ root: root, rel: "stages/020_stage_b.ts", text: copy });
+      const { spawn, calls } = stub({ root: root, stdout: list });
       const findings = scanResurrectedFiles({
         repoRoot: root,
         dirs: ["migrations", "stages"],
@@ -111,7 +123,7 @@ describe("pijul resurrected tracked blobs (stubbed pijul list)", () => {
   test("fails closed on a bad pijul list", () => {
     const root = mkdtempSync(join(scratchRoot(), "giwt-pijul-resurrected-"));
     try {
-      const { spawn } = stub(root, "", 3);
+      const { spawn } = stub({ root: root, stdout: "", exitCode: 3 });
       expect(() =>
         scanResurrectedFiles({
           repoRoot: root,
@@ -127,8 +139,8 @@ describe("pijul resurrected tracked blobs (stubbed pijul list)", () => {
   test("blob reads miss closed for unknown shas and vanished files", () => {
     const root = mkdtempSync(join(scratchRoot(), "giwt-pijul-resurrected-"));
     try {
-      write(root, "migrations/040_a.ts", "content\n");
-      const { spawn } = stub(root, "migrations/040_a.ts\n");
+      write({ root: root, rel: "migrations/040_a.ts", text: "content\n" });
+      const { spawn } = stub({ root: root, stdout: "migrations/040_a.ts\n" });
       const providers = pijulResurrectedProviders({ root, spawn });
       const blobs = providers.trackedBlobs({ repoRoot: root, dir: "migrations", maxFiles: 10 });
       const sha = blobs[0]?.sha;
