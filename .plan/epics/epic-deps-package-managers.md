@@ -3,7 +3,7 @@
 
 # EPIC: deps (package manager interfacing)
 
-**Status:** In Progress
+**Status:** Done
 **Priority:** medium
 **Effort:** Medium
 **Type:** epic
@@ -20,8 +20,8 @@ Doctor integration as a warn-only `deps` check gated by manifest presence.
 
 - [x] FEAT-deps-outdated-normalized.md — medium: `giwt deps outdated` with normalized output
 - [x] FEAT-deps-audit.md — low: `giwt deps audit` (security advisories, warn if tool missing)
-- [ ] FEAT-deps-lock-check.md — low: `giwt deps lock --check` (lockfile sync verification)
-- [ ] FEAT-doctor-deps-check.md — low: warn-only doctor `deps` check id
+- [x] FEAT-deps-lock-check.md — low: `giwt deps lock --check` (lockfile sync verification)
+- [x] FEAT-doctor-deps-check.md — low: warn-only doctor `deps` check id
 
 git issue: (to be filed)
 
@@ -29,5 +29,6 @@ git issue: bb71f9a
 
 ## Verification Notes (2026-12-03)
 
-- `FEAT-deps-outdated-normalized.md` and `FEAT-deps-audit.md` ship in `src/commands/deps.ts:25-114` and `src/cli-usage.ts:35-37`; CLI smoke returned normalized `--json` rows and bun audit advisories.
-- `FEAT-deps-lock-check.md` and `FEAT-doctor-deps-check.md` remain open: `src/commands/deps.ts:88-94` accepts only `outdated|audit`, and `src/doctor/check/` has no `deps` check id.
+- All four children are Done in `.plan/tickets/index.json`; followups and index sync landed in `ad0dc46` and `0093838`.
+- `giwt deps lock --check` (`src/deps/lock.ts`, `src/commands/deps-lock.ts`) and the manifest-gated warn-only `deps` doctor check (`src/doctor/check/deps.ts`) landed in `5b37eac` with `src/deps/lock.test.ts` + `src/doctor/check/deps.test.ts`; 94 targeted tests pass.
+**Resolved:** 2026-12-03T08:24:57.595Z Epic closed 2026-12-03: all linked children Done in .plan/tickets/index.json; implementation 5b37eac, ticket closures ad0dc46, index sync 0093838.

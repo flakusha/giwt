@@ -3,7 +3,7 @@
 
 # EPIC: document tooling (diff, batch conversion, search)
 
-**Status:** In Progress
+**Status:** Done
 **Priority:** medium
 **Effort:** Medium
 **Type:** epic
@@ -28,5 +28,6 @@ git issue: 41d21fe
 
 ## Verification Notes (2026-12-03)
 
-- All three children ship in `src/commands/document.ts:90-273`, `src/commands/document-helpers.ts:56-92`, `src/document/index.ts`, with help text in `src/cli-usage.ts:38-45`; `bun test src/document/document.test.ts` passed 14/14 and CLI smoke covered diff/search.
-- `src/commands/document.ts:146-252` carries four identical search blocks (dead code); `TASK-docs-agents-help-generation.md` still tracks broader docs/help follow-up.
+- All three children are Done in `.plan/tickets/index.json`; the docs/help follow-up `TASK-docs-agents-help-generation.md` closed in `ad0dc46` and the index synced in `0093838`.
+- `giwt document diff/search` and directory `convert` ship in `src/commands/document.ts` + `src/commands/document-helpers.ts`, with help in `src/cli-usage.ts` (documented in `5b37eac`); `bun test src/document/document.test.ts` passed 14/14 and CLI smoke covered diff/search.
+**Resolved:** 2026-12-03T08:24:58.097Z Epic closed 2026-12-03: all linked children Done in .plan/tickets/index.json; implementation 5b37eac, ticket closures ad0dc46, index sync 0093838.
