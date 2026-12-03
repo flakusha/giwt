@@ -118,6 +118,11 @@ export const commands: Record<string, CommandHandler> = {
     description: "GPG-signed commit on current branch",
     run: commit,
   },
+  "compare": {
+    description:
+      "Compare two refs by commit-set diff on stable patch-id (alias of `giwt history compare`)",
+    run: async (args, config) => history(["compare", ...args], config),
+  },
   "create": {
     description: "Create worktree for existing branch",
     run: createCmd,

@@ -1077,22 +1077,42 @@ describe("history audit backend dispatch", () => {
 });
 
 describe("history search", () => {
-  test("returns matching commits", async () => {
+  test("returns matching commits with their subject", async () => {
     const { root, config } = makeRepo();
     commit(root, "needle.txt", "needle subject");
-    const spy = spyOn(process.stdout, "write").mockImplementation(() => true);
-    await history(["search", "needle"], config);
-    spy.mockRestore();
+    const sha = git(root, ["rev-parse", "HEAD"]).trim();
+    const cap = capture();
+    try {
+      await history(["search", "needle"], config);
+      expect(cap.collect()).toContain(`${sha}\tneedle subject`);
+    } finally {
+      cap.restore();
+    }
   });
 });
 
 describe("history compare", () => {
-  test("runs without error", async () => {
+  test("renders patch-id-grouped commit sets for both refs", async () => {
     const { root, config } = makeRepo();
     git(root, ["branch", "other"]);
-    const spy = spyOn(process.stdout, "write").mockImplementation(() => true);
-    await history(["compare", "main", "other"], config);
-    spy.mockRestore();
+    commit(root, "left.txt", "left only");
+    const left = git(root, ["rev-parse", "HEAD"]).trim();
+    git(root, ["checkout", "-q", "other"]);
+    commit(root, "right.txt", "right only");
+    const right = git(root, ["rev-parse", "HEAD"]).trim();
+    git(root, ["checkout", "-q", "main"]);
+
+    const cap = capture();
+    try {
+      await history(["compare", "main", "other"], config);
+      const out = cap.collect();
+      expect(out).toContain("only in main (by patch-id):");
+      expect(out).toContain(`${left}\tleft only`);
+      expect(out).toContain("only in other (by patch-id):");
+      expect(out).toContain(`${right}\tright only`);
+    } finally {
+      cap.restore();
+    }
   });
 });
 
