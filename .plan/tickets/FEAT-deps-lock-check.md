@@ -3,7 +3,7 @@
 
 # FEAT: deps lock check
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** low
 **Effort:** Small
 **Tags:** deps, lockfile
@@ -15,8 +15,9 @@
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated
 
 git issue: 47d11c5
+**Resolved:** 2026-12-03T08:08:49.940Z Implemented in commit 5b37eac: giwt deps lock --check with read-only bun/uv/cargo checks; src/deps/lock.test.ts; 94 targeted tests pass.

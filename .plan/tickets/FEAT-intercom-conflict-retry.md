@@ -3,7 +3,7 @@
 
 # FEAT: intercom conflict retry
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** low
 **Effort:** Small
 **Tags:** intercom, agents
@@ -15,8 +15,9 @@
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated
 
 git issue: c789da2
+**Resolved:** 2026-12-03T08:08:50.099Z Implemented in commit 5b37eac: intercom claim --wait bounded jitter retry on O_EXCL conflict, default fail-loud; src/intercom/claim-retry.test.ts; 94 targeted tests pass.

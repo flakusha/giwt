@@ -3,7 +3,7 @@
 
 # FEAT: intercom watch push awareness
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** medium
 **Effort:** Small
 **Tags:** intercom, agents
@@ -15,8 +15,9 @@
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated
 
 git issue: a14706d
+**Resolved:** 2026-12-03T08:08:50.178Z Implemented in commit 5b37eac: intercom watch streams claim/done events via fs.watch with resumable byte offset; src/intercom/watch.test.ts; 94 targeted tests pass.

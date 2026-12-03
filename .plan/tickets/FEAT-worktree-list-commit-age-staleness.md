@@ -3,7 +3,7 @@
 
 # FEAT: worktree list commit-age staleness
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** low
 **Effort:** Small
 **Tags:** worktrees, list, staleness
@@ -15,8 +15,9 @@
 
 **Acceptance Criteria:**
 
-- [ ] `giwt list --json|--toml|--emoji` includes `last_commit_at` (ISO) and `age_days` per worktree from the branch HEAD commit; missing refs yield null/omitted fields, never fabricated zeros.
-- [ ] `--stale-after <n><s|m|h|d>` marks or filters worktrees whose last commit exceeds the budget; default off and human output unchanged unless the flag is given.
-- [ ] One deterministic test in `src/commands/list.test.ts` covers fresh, stale and missing-ref rows.
+- [x] `giwt list --json|--toml|--emoji` includes `last_commit_at` (ISO) and `age_days` per worktree from the branch HEAD commit; missing refs yield null/omitted fields, never fabricated zeros.
+- [x] `--stale-after <n><s|m|h|d>` marks or filters worktrees whose last commit exceeds the budget; default off and human output unchanged unless the flag is given.
+- [x] One deterministic test in `src/commands/list.test.ts` covers fresh, stale and missing-ref rows.
 
 git issue: 9a98326
+**Resolved:** 2026-12-03T08:08:50.255Z Implemented in commit 5b37eac: list --json/--toml/--emoji last_commit_at+age_days, --stale-after, nulls for missing refs; src/commands/list.test.ts; 94 targeted tests pass.

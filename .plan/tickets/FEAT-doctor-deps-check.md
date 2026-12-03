@@ -3,7 +3,7 @@
 
 # FEAT: doctor deps check
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** low
 **Effort:** Small
 **Tags:** deps, doctor
@@ -15,8 +15,9 @@
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated
 
 git issue: 73c92c2
+**Resolved:** 2026-12-03T08:08:50.021Z Implemented in commit 5b37eac: warn-only deps doctor check gated by manifest presence, wired into check ids; src/doctor/check/deps.test.ts; 94 targeted tests pass.
