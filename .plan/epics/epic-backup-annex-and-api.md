@@ -3,7 +3,7 @@
 
 # EPIC: backup annex hardening and public API surface
 
-**Status:** ✅ Done
+**Status:** Done
 **Priority:** high
 **Effort:** Large
 **Type:** epic
