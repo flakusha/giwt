@@ -1351,7 +1351,7 @@
       "cargo"
     ],
     "source": ".plan/epics/epic-deps-package-managers.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "bb71f9a"
   },
   "EPIC-DOCUMENT-TOOLING": {
@@ -1369,7 +1369,7 @@
       "conversion"
     ],
     "source": ".plan/epics/epic-document-tooling.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "41d21fe"
   },
   "EPIC-HISTORY-SEARCH": {
@@ -1387,7 +1387,7 @@
       "audit"
     ],
     "source": ".plan/epics/epic-history-search.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "f581220"
   },
   "EPIC-INTERCOM-NEXT": {
@@ -1405,7 +1405,7 @@
       "awareness"
     ],
     "source": ".plan/epics/epic-intercom-next.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "4f1ee0f"
   },
   "FEAT-ADVISORY-GIWT-LOCK-STATUS-COMMAND": {
