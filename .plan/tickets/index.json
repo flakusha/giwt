@@ -499,7 +499,7 @@
     "title": "git shim measured -m/-m combined message as subject, tripping the 72-char gate",
     "label": "bug",
     "priority": "Medium",
-    "epic": "epic-vcs-backends.md",
+    "epic": "",
     "project": "",
     "tags": [
       "git-passthrough",
@@ -1552,7 +1552,7 @@
       "dedupe"
     ],
     "source": ".plan/tickets/FEAT-cross-repo-fingerprint-ledger.md",
-    "status": "open"
+    "status": "done"
   },
   "FEAT-DEPS-AUDIT": {
     "hash": "ae344a1",
@@ -1585,7 +1585,7 @@
       "lockfile"
     ],
     "source": ".plan/tickets/FEAT-deps-lock-check.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "47d11c5"
   },
   "FEAT-DEPS-OUTDATED-NORMALIZED": {
@@ -1694,7 +1694,7 @@
       "doctor"
     ],
     "source": ".plan/tickets/FEAT-doctor-deps-check.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "73c92c2"
   },
   "FEAT-DOCTOR-UNCLOSED-RESOURCE-LEAK-CHECK": {
@@ -2133,7 +2133,7 @@
       "agents"
     ],
     "source": ".plan/tickets/FEAT-intercom-conflict-retry.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "c789da2"
   },
   "FEAT-INTERCOM-WATCH-PUSH-AWARENESS": {
@@ -2150,7 +2150,7 @@
       "agents"
     ],
     "source": ".plan/tickets/FEAT-intercom-watch-push-awareness.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "a14706d"
   },
   "FEAT-ISOLATEDGITENV-ALSO-STRIPS-AGENT-HARNESS-SESSION-VARS": {
@@ -2925,7 +2925,7 @@
       "staleness"
     ],
     "source": ".plan/tickets/FEAT-worktree-list-commit-age-staleness.md",
-    "status": "open"
+    "status": "done"
   },
   "FEAT-ZERO-SHOT-COMMAND-CLASSIFIER-SEAM-PREPARE-ONLY": {
     "hash": "bcdd0eb",
@@ -3380,7 +3380,7 @@
       "help"
     ],
     "source": ".plan/tickets/TASK-docs-agents-help-generation.md",
-    "status": "open"
+    "status": "done"
   },
   "TASK-DOCUMENT-JJ-INSTALLER-PATH-AND-VERSION-CHURN-POLICY": {
     "hash": "eca286e",
@@ -3495,7 +3495,9 @@
     "priority": "medium",
     "epic": "",
     "project": "",
-    "tags": [],
+    "tags": [
+      "probe"
+    ],
     "source": ".plan/tickets/TASK-METADATA-PROBE.md",
     "status": "done"
   },
@@ -3765,7 +3767,9 @@
     "priority": "medium",
     "epic": "",
     "project": "",
-    "tags": [],
+    "tags": [
+      "probe"
+    ],
     "source": ".plan/tickets/TASK-WORKTREE-TICKET-CREATION-WORKS.md",
     "status": "done"
   }
