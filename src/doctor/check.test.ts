@@ -811,6 +811,19 @@ describe("parser edge shapes", () => {
     ]);
   });
 
+  it("parseTestOutput ignores scratch-prune prose but reads failure summaries", () => {
+    expect(parseTestOutput("fail ? freed 0 B across 0 candidate(s) (1 failed)\n")).toEqual([]);
+    expect(parseTestOutput(" 4 fail").map((f) => f.name)).toEqual([
+      "4 failing (see test output)",
+    ]);
+    expect(parseTestOutput("1 failing").map((f) => f.name)).toEqual([
+      "1 failing (see test output)",
+    ]);
+    expect(parseTestOutput("1 test failed").map((f) => f.name)).toEqual([
+      "1 failing (see test output)",
+    ]);
+  });
+
   it("parseOxlintJson throws on unparseable output", () => {
     expect(() => parseOxlintJson("not json", "/r")).toThrow("unparseable");
   });

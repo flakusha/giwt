@@ -152,7 +152,8 @@ export interface TestFailure {
 /**
  * Parse test-runner failure lines: bun `(fail)`, jest/vitest `FAIL`,
  * pytest `FAILED`, go `--- FAIL:`. Falls back to a single summary ticket
- * when a nonzero failure count is stated but no lines parse.
+ * when a nonzero failure count is stated on its own summary line (not in
+ * arbitrary log prose).
  */
 export function parseTestOutput(stdout: string): TestFailure[] {
   const out: TestFailure[] = [];
@@ -178,7 +179,7 @@ export function parseTestOutput(stdout: string): TestFailure[] {
     }
   }
   if (out.length === 0) {
-    const sum = /(\d+)\s+(?:tests?\s+)?fail(?:ed|ing|ures)?\b/i.exec(stdout);
+    const sum = /^[ \t]*(\d+)[ \t]+(?:tests?[ \t]+)?fail(?:ed|ing|ures)?\b/im.exec(stdout);
     if (sum?.[1] && Number(sum[1]) > 0) {
       out.push({ name: `${sum[1]} failing (see test output)` });
     }
