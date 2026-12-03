@@ -48,7 +48,7 @@ function collectTicketStatuses(ticketsDir: string): TicketStatusRecord[] {
     }
     const status = linesOutsideFences(text.split("\n"))
       .filter(({ line }) => line < 30)
-      .map(({ text }) => STATUS_LINE_RE.exec(text)?.[1]?.trim() ?? "")
+      .map(({ text: lineText }) => STATUS_LINE_RE.exec(lineText)?.[1]?.trim() ?? "")
       .find((v) => v.length > 0) ?? "undefined";
     const unticked = (text.match(/- \[ \]/g) ?? []).length;
     records.push({ name, status, unticked, path });

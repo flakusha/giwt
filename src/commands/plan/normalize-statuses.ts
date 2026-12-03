@@ -54,15 +54,15 @@ function normalizeEpics(check: boolean, epicsDir: string, aliases: Record<string
     const path = join(epicsDir, file);
     const head = scanHeaderStatusLines(path)[0];
     if (!head) continue;
-    const raw = head.value.trim();
-    const { value, action } = resolveStatus(raw, aliases);
+    const rawValue = head.value.trim();
+    const { value, action } = resolveStatus(rawValue, aliases);
     if (action === "valid") continue;
     if (action === "invalid") {
-      const label = `INVALID ${JSON.stringify(raw)} (${file} — needs a human call)`;
+      const label = `INVALID ${JSON.stringify(rawValue)} (${file} — needs a human call)`;
       tally.set(label, (tally.get(label) ?? 0) + 1);
       continue;
     }
-    const label = `${JSON.stringify(raw)} -> ${JSON.stringify(value)}`;
+    const label = `${JSON.stringify(rawValue)} -> ${JSON.stringify(value)}`;
     tally.set(label, (tally.get(label) ?? 0) + 1);
     if (check) continue;
     const lines = readFileSync(path, "utf8").split("\n");
