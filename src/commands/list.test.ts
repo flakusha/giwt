@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { branchToPath, type WorktreeConfig } from "../utils/config";
+import { isolatedGitEnv } from "../utils/git";
 import { setLogLevel, setOutputFormat } from "../utils/output";
 import { DEFAULT_SETTINGS } from "../utils/settings";
 import { listWorktrees } from "./list";
@@ -300,5 +301,47 @@ describe("list: stale records and flag conflicts", () => {
     expect(out).not.toContain("up to date");
     expect(out).not.toContain("ahead");
     expect(out).toMatch(/HEAD: [0-9a-f]{8}/);
+  });
+
+  test("--json carries commit ages, marks stale rows and nulls missing refs", async () => {
+    addWorktree("age-fresh");
+    const stalePath = addWorktree("age-stale");
+    writeFileSync(join(stalePath, "old.txt"), "old\n");
+    git(["add", "."], stalePath);
+    const old = Bun.spawnSync(["git", "-C", stalePath, "commit", "-qm", "old commit"], {
+      stdout: "pipe",
+      stderr: "pipe",
+      env: {
+        ...isolatedGitEnv(),
+        GIT_AUTHOR_DATE: "2020-01-01T00:00:00Z",
+        GIT_COMMITTER_DATE: "2020-01-01T00:00:00Z",
+      },
+    });
+    expect(old.exitCode).toBe(0);
+    addWorktree("age-missing");
+    git(["update-ref", "-d", "refs/heads/age-missing"]);
+    const cap = captureOutput();
+    try {
+      await listWorktrees(["--json", "--stale-after", "1d"], config);
+    } finally {
+      cap.restore();
+    }
+    const rows = JSON.parse(cap.lines()) as Array<{
+      branch: string;
+      last_commit_at: string | null;
+      age_days: number | null;
+      staleCommit?: boolean;
+    }>;
+    const fresh = rows.find((r) => r.branch === "age-fresh");
+    expect(fresh?.last_commit_at).toMatch(/^\d{4}-\d\d-\d\dT/);
+    expect(fresh?.age_days).toBe(0);
+    expect(fresh?.staleCommit).toBeUndefined();
+    const stale = rows.find((r) => r.branch === "age-stale");
+    expect(stale?.age_days).toBeGreaterThan(1000);
+    expect(stale?.staleCommit).toBe(true);
+    const missing = rows.find((r) => r.branch === "age-missing");
+    expect(missing?.last_commit_at).toBeNull();
+    expect(missing?.age_days).toBeNull();
+    expect(missing?.staleCommit).toBeUndefined();
   });
 });

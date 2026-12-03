@@ -23,6 +23,7 @@ import {
   type AuditReport,
   type FindingReason,
 } from "../history/audit";
+import { recordFingerprints } from "../history/ledger";
 import {
   readSkips,
   type SkipRecord,
@@ -36,6 +37,7 @@ import { gitSyncQuiet } from "../utils/git";
 import { log, raw } from "../utils/output";
 import { skipLedgerApplicable } from "../vcs/guard";
 import { runHistoryCompare } from "./history-compare";
+import { runHistoryDedupe } from "./history-dedupe";
 import { runResurrected, runWeave } from "./history-detectors";
 import { runJjAudit } from "./history-jj-audit";
 import { runPijulAudit } from "./history-pijul-audit";
@@ -59,6 +61,7 @@ const USAGE_LINES = [
   "         giwt history skips [--vs <ref>] [--json|--toml|--emoji]",
   "         giwt history resurrected <dir>… [--json|--toml|--emoji]",
   "         giwt history weave <file>… [--baseline <ref-or-file>] [--json|--toml|--emoji]",
+  "         giwt history dedupe --across <dir> [--json|--toml|--emoji]",
   "         giwt history search <query>",
   "         giwt history compare <ref-a> <ref-b>",
 ];
@@ -143,6 +146,10 @@ async function runAudit(rest: string[], config: WorktreeConfig, format: OutForma
     branch,
     onto: target,
     ...config.settings.audit,
+  });
+  recordFingerprints({
+    repoRoot: config.repoRoot,
+    enabled: config.settings.intercom.fingerprintLedger,
   });
   if (format !== "human") {
     raw(renderRecords(report, format, {
@@ -250,10 +257,14 @@ export async function history(
   const subcommand = rest[0];
   if (
     subcommand === "audit" || subcommand === "skips" || subcommand === "resurrected"
-    || subcommand === "weave" || subcommand === "search" || subcommand === "compare"
+    || subcommand === "weave" || subcommand === "dedupe" || subcommand === "search"
+    || subcommand === "compare"
   ) {
     rest.shift();
     if (subcommand === "audit") return runAudit(rest, config, format);
+    if (subcommand === "dedupe") {
+      return runHistoryDedupe({ rest, config, format, usageError });
+    }
     if (subcommand === "skips") return runSkips(rest, config, format);
     if (subcommand === "resurrected") return runResurrected(rest, config, format);
     if (subcommand === "search") return runHistorySearch(rest, config);

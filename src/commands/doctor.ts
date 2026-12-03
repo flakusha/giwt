@@ -164,7 +164,9 @@ function printHelp(): void {
   raw("          markuplint, markdownlint, commitlint, preCommit, postCommit,");
   raw("          prePush, linearHistory, pushProtection, prettier, madge,");
   raw("          renovate, dependabot, actionlint, lefthook");
-  raw("Check ids: lint, typecheck, tests, knip, jscpd, todo, scratchpad");
+  raw(
+    "Check ids: lint, typecheck, tests, knip, jscpd, todo, leaks, scratchpad, deps, intercom, jj, pijul",
+  );
   raw("Check exit code is 1 on any error-severity finding or failed check.");
 }
 

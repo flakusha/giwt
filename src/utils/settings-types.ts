@@ -76,6 +76,7 @@ export interface GiwtSettings {
     fixedArchiveDays: number;
     laneStaleDays: number;
     eventKeep: number;
+    fingerprintLedger: boolean;
   };
   git: {
     rtk: string;
@@ -131,7 +132,13 @@ export const DEFAULT_SETTINGS: GiwtSettings = {
   },
   status: { aliases: {} },
   plan: { interconnect: true },
-  intercom: { backend: "jsonl", fixedArchiveDays: 14, laneStaleDays: 30, eventKeep: 1000 },
+  intercom: {
+    backend: "jsonl",
+    fixedArchiveDays: 14,
+    laneStaleDays: 30,
+    eventKeep: 1000,
+    fingerprintLedger: false,
+  },
   git: { rtk: "auto", safe: [], allow: [], deny: [], classify: "builtin", configWrites: "allow" },
   jj: { safe: [], allow: [], deny: [] },
   pijul: { safe: [], allow: [], deny: [] },

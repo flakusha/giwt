@@ -14,6 +14,7 @@ export type CheckId =
   | "todo"
   | "leaks"
   | "scratchpad"
+  | "deps"
   | "intercom"
   | "jj"
   | "pijul";
@@ -27,6 +28,7 @@ export const CHECK_IDS: readonly CheckId[] = [
   "todo",
   "leaks",
   "scratchpad",
+  "deps",
   "intercom",
   "jj",
   "pijul",

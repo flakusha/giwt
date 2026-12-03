@@ -24,6 +24,8 @@ import { runGc } from "../intercom/cmd-gc";
 import { runClaim, runDone } from "../intercom/cmd-lanes";
 import { runLs, runRead } from "../intercom/cmd-report";
 import { printInitSummary, runInit } from "../intercom/cmd-store";
+import { parseWatchArgs, streamStoreEvents } from "../intercom/cmd-watch";
+import { resolveExistingStore } from "../intercom/store";
 import type { WorktreeConfig } from "../utils/config";
 import { parseOutFlags } from "../utils/emit";
 import { gitSyncQuiet } from "../utils/git";
@@ -31,16 +33,17 @@ import { appendLedger, finishOwnLedger } from "../utils/ledger";
 import { log, outcomeLine, raw } from "../utils/output";
 import { beginRun, type RunRecorder } from "../utils/runlog";
 
-const SUBCOMMANDS = ["init", "claim", "done", "ls", "read", "gc"] as const;
+const SUBCOMMANDS = ["init", "claim", "done", "ls", "read", "watch", "gc"] as const;
 type Subcommand = (typeof SUBCOMMANDS)[number];
 
 const HELP_LINES = [
-  "<init|claim|done|ls|read|gc> [flags]",
+  "<init|claim|done|ls|read|watch|gc> [flags]",
   "  init                 resolve the project store, create it, expose .tmp/intercom (idempotent)",
   "  claim <lane>         O_EXCL-claim a lane (--owner <id>, --scope <text>); double claim fails",
   "  done <lane>          record completion (--note <text>, --detail <file> to embed)",
   "  ls [--stale]         derived WHO-DOES-WHAT board (--json/--toml/--emoji)",
   "  read [file]          event tail (--last <n>, --json) or raw store file",
+  "  watch               stream new claim/done events (--timeout <ms> to bound; Ctrl-C to stop)",
   "  gc [--apply]         retention plan: archive old FIXED, stamp closed lanes stale, compact events",
 ];
 
@@ -109,17 +112,29 @@ function runInitSub(config: WorktreeConfig, rest: string[]): Promise<void> {
 }
 
 function runClaimSub(config: WorktreeConfig, rest: string[]): Promise<void> {
-  const { values, position } = parseValueFlags(rest, ["owner", "scope"], usageError);
+  const { values, position } = parseValueFlags(rest, ["owner", "scope", "wait"], usageError);
   const lane = position[0];
   if (lane === undefined) usageError("claim: a lane name is required");
   checkLaneName(lane);
   const extra = position.length > 1 ? ` unexpected argument '${position[1]}'` : "";
   if (position.length > 1) usageError(`claim:${extra}`);
+  let waitMs: number | undefined;
+  if (values.wait !== undefined) {
+    const parsed = Number(values.wait);
+    if (!Number.isInteger(parsed) || parsed < 0) {
+      usageError("claim: --wait must be an integer >= 0 (ms)");
+    }
+    waitMs = parsed;
+  }
   return mutating(config, { sub: "claim", ledger: true }, rest, async () => {
     const result = runClaim(config.repoRoot, backend(config), {
       lane,
       ...(values.owner !== undefined ? { owner: values.owner } : {}),
       ...(values.scope !== undefined ? { scope: values.scope } : {}),
+      ...(waitMs !== undefined ? { waitMs } : {}),
+      ...(waitMs !== undefined && waitMs > 0
+        ? { onWait: () => log("info", `lane ${lane} busy — waiting up to ${waitMs}ms`) }
+        : {}),
     });
     return `claimed ${result.lane} (owner ${result.owner})`;
   });
@@ -191,6 +206,12 @@ function runReadSub(config: WorktreeConfig, rest: string[]): void {
   });
 }
 
+function runWatchSub(config: WorktreeConfig, rest: string[]): Promise<void> {
+  const { timeoutMs } = parseWatchArgs(rest, usageError);
+  const { storeDir } = resolveExistingStore(config.repoRoot);
+  return streamStoreEvents(storeDir, timeoutMs);
+}
+
 function runGcSub(config: WorktreeConfig, rest: string[]): Promise<void> {
   let apply = false;
   for (const arg of rest) {
@@ -237,6 +258,8 @@ export async function intercom(args: string[], config: WorktreeConfig): Promise<
       return runLsSub(config, rest);
     case "read":
       return runReadSub(config, rest);
+    case "watch":
+      return runWatchSub(config, rest);
     case "gc":
       return runGcSub(config, rest);
   }

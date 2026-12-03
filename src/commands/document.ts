@@ -27,7 +27,7 @@ import {
 } from "./document-helpers";
 
 const USAGE = [
-  "Usage: giwt document <formats|parse|serialize|convert|check> [args...]",
+  "Usage: giwt document <formats|parse|serialize|convert|check|diff|search> [args...]",
   "  formats                            list supported formats and conversion profiles",
   "  parse <format> <file|-> [--lenient] [--source <name>]",
   "                                     JSON DocumentObject on stdout (strict by default)",

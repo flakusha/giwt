@@ -11,7 +11,9 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { recordFingerprints } from "../history/ledger";
 import { type SkipRecord, skipsPath } from "../history/skips";
+import { projectIdentity } from "../intercom/ids";
 import { type WorktreeConfig } from "../utils/config";
 import { isolatedGitEnv } from "../utils/git";
 import { setLogLevel } from "../utils/output";
@@ -1091,5 +1093,104 @@ describe("history compare", () => {
     const spy = spyOn(process.stdout, "write").mockImplementation(() => true);
     await history(["compare", "main", "other"], config);
     spy.mockRestore();
+  });
+});
+
+describe("history dedupe", () => {
+  const savedStateDir = process.env.GIWT_INTERCOM_STATE_DIR;
+  afterEach(() => {
+    if (savedStateDir === undefined) delete process.env.GIWT_INTERCOM_STATE_DIR;
+    else process.env.GIWT_INTERCOM_STATE_DIR = savedStateDir;
+  });
+
+  test("--json reports a cross-repo match read-only", async () => {
+    const { root, config } = makeRepo();
+    const other = makeRepo();
+    const state = mkdtempSync(join(scratchRoot(), "giwt-history-dedupe-"));
+    temps.push(state);
+    process.env.GIWT_INTERCOM_STATE_DIR = state;
+    expect(recordFingerprints({ repoRoot: other.root, enabled: true })).toBeGreaterThan(0);
+    const cap = capture();
+    let collected = "";
+    try {
+      await history(["dedupe", "--across", other.root, "--json"], config);
+      collected = cap.collect();
+    } finally {
+      cap.restore();
+    }
+    const rows = JSON.parse(collected) as Array<{
+      project: string;
+      sha: string;
+      localSha: string;
+    }>;
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.project).toBe(projectIdentity(other.root).key);
+    expect(rows[0]?.localSha).toBe(git(root, ["rev-parse", "HEAD"]).trim());
+  });
+
+  test("requires --across and accepts the --across=<dir> form", async () => {
+    const { root, config } = makeRepo();
+    expect(await runExpectExit1(() => history(["dedupe"], config))).toContain("--across");
+    expect(await runExpectExit1(() => history(["dedupe", "--across", "nope"], config)))
+      .toContain(
+        "no such directory",
+      );
+    const cap = capture();
+    let collected = "";
+    try {
+      await history(["dedupe", `--across=${root}`], config);
+      collected = cap.collect();
+    } finally {
+      cap.restore();
+    }
+    expect(collected).toContain("cross-repo fingerprint match");
+  });
+
+  test("rejects a missing --across value and unknown flags", async () => {
+    const { config } = makeRepo();
+    expect(await runExpectExit1(() => history(["dedupe", "--across"], config))).toContain(
+      "requires a dir",
+    );
+    expect(await runExpectExit1(() => history(["dedupe", "--bogus"], config))).toContain(
+      "unknown flag",
+    );
+  });
+
+  test("renders match rows in emoji and human format", async () => {
+    const { config } = makeRepo();
+    const other = makeRepo();
+    const state = mkdtempSync(join(scratchRoot(), "giwt-history-dedupe-render-"));
+    temps.push(state);
+    process.env.GIWT_INTERCOM_STATE_DIR = state;
+    expect(recordFingerprints({ repoRoot: other.root, enabled: true })).toBeGreaterThan(0);
+    const cap = capture();
+    let emoji = "";
+    let human = "";
+    try {
+      await history(["dedupe", "--across", other.root, "--emoji"], config);
+      emoji = cap.collect();
+      await history(["dedupe", "--across", other.root], config);
+      human = cap.collect();
+    } finally {
+      cap.restore();
+    }
+    expect(emoji).toContain("🔁");
+    expect(human).toContain("cross-repo fingerprint match(es)");
+    expect(human).toContain("local ");
+  });
+
+  test("skips the rebase ledger for pijul backends", async () => {
+    const { config } = makeRepo();
+    config.settings = {
+      ...config.settings,
+      vcs: { ...config.settings.vcs, backend: "pijul" },
+    };
+    const cap = capture();
+    try {
+      await history(["skips"], config);
+      expect(cap.collect()).toContain("pijul has immutable change hashes");
+    } finally {
+      cap.restore();
+    }
   });
 });

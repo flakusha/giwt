@@ -58,6 +58,7 @@ export const SCHEMA: Record<keyof GiwtSettings, Record<string, string>> = {
     fixed_archive_days: "fixedArchiveDays",
     lane_stale_days: "laneStaleDays",
     event_keep: "eventKeep",
+    fingerprint_ledger: "fingerprintLedger",
   },
   git: {
     rtk: "rtk",
@@ -123,6 +124,7 @@ export const EXPECTED: Record<
     fixedArchiveDays: "number",
     laneStaleDays: "number",
     eventKeep: "number",
+    fingerprintLedger: "boolean",
   },
   git: {
     rtk: "string",

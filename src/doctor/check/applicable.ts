@@ -8,6 +8,7 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
+import { detectLockPm } from "../../deps/lock";
 import { detectProject } from "../detect.ts";
 import { hasTestFiles } from "../leaks.ts";
 import { type CheckId } from "./types.ts";
@@ -47,6 +48,8 @@ export function applicableChecks(root: string): CheckId[] {
   // Pure FS scan of src test files — applies once a scan target exists;
   // repos without test files would only get a vacuous row.
   if (hasTestFiles(root)) out.push("leaks");
+  // Warn-only lockfile hygiene, gated on manifest presence.
+  if (detectLockPm(root) !== null) out.push("deps");
   // Pure FS — no tool detection can make it inapplicable.
   out.push("scratchpad");
   // Pure FS store/link health — applies wherever giwt runs (init is the

@@ -12,6 +12,7 @@ import type { RunRecorder } from "../../utils/runlog.ts";
 import { DEFAULT_SCRATCH_CONFIG, DEFAULT_SCRATCHPAD_THRESHOLDS } from "../../utils/scratch.ts";
 import type { VcsBackendName } from "../../vcs/types.ts";
 import { applicableChecks } from "./applicable.ts";
+import { runDepsCheck } from "./deps.ts";
 import { type IntercomCheckOptions, runIntercom } from "./intercom.ts";
 import { runVcsCheck } from "./jj.ts";
 import { runLint, runTests, runTypecheck } from "./run.ts";
@@ -170,6 +171,9 @@ export async function runDoctorChecks(
               opts.scratch?.thresholds ?? DEFAULT_SCRATCHPAD_THRESHOLDS,
             ),
         });
+        break;
+      case "deps":
+        tasks.push({ at, run: () => runDepsCheck(root, spawn) });
         break;
       case "intercom":
         tasks.push({

@@ -9,6 +9,7 @@
  * else GIWT_AGENT ?? `host:pid` (ledger convention).
  */
 
+import { retryOnConflict } from "./claim-retry";
 import { checkLaneName, claimLane, hasClaim, writeFixed } from "./claims";
 import { agentIdentity } from "./ids";
 import { resolveExistingStore } from "./store";
@@ -24,12 +25,16 @@ export interface ClaimResult {
 export function runClaim(
   repoRoot: string,
   backend: IntercomBackendImpl,
-  opts: { lane: string; owner?: string; scope?: string; },
+  opts: { lane: string; owner?: string; scope?: string; waitMs?: number; onWait?: () => void; },
 ): ClaimResult {
   const lane = checkLaneName(opts.lane);
   const { storeDir } = resolveExistingStore(repoRoot);
   const actor = opts.owner ?? agentIdentity();
-  const claimPath = claimLane(storeDir, lane, actor, opts.scope);
+  const claimPath = retryOnConflict({
+    attempt: () => claimLane(storeDir, lane, actor, opts.scope),
+    waitMs: opts.waitMs ?? 0,
+    ...(opts.onWait !== undefined ? { onWait: opts.onWait } : {}),
+  });
   backend.appendEvent(storeDir, {
     actor,
     type: "claim",

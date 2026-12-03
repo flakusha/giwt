@@ -172,6 +172,7 @@ describe("applicableChecks", () => {
         "knip",
         "jscpd",
         "todo",
+        "deps",
         "scratchpad",
         "intercom",
       ]);

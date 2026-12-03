@@ -5,6 +5,7 @@ import { spawnSync } from "bun";
 import type { WorktreeConfig } from "../utils/config";
 import { parseOutFlags, renderRecords } from "../utils/emit";
 import { raw } from "../utils/output";
+import { runLockSub } from "./deps-lock";
 
 export interface DepOutdated {
   name: string;
@@ -88,8 +89,10 @@ function runPm(pm: string, cwd: string): { stdout: string; stderr: string; code:
 export async function deps(args: string[], config: WorktreeConfig): Promise<void> {
   const { format, rest } = parseOutFlags(args);
   const sub = rest[0];
-  if (sub !== "outdated" && sub !== "audit") {
-    raw("usage: giwt deps outdated|audit [--pm bun|uv|cargo|auto] [--json|--toml|--emoji]");
+  if (sub !== "outdated" && sub !== "audit" && sub !== "lock") {
+    raw(
+      "usage: giwt deps outdated|audit|lock --check [--pm bun|uv|cargo|auto] [--json|--toml|--emoji]",
+    );
     return;
   }
   let pm = "bun";
@@ -101,6 +104,7 @@ export async function deps(args: string[], config: WorktreeConfig): Promise<void
       pm = a.slice(5);
     }
   }
+  if (sub === "lock") return runLockSub({ pm, root: config.repoRoot, rest });
   if (pm === "auto") pm = "bun";
   if (sub === "audit") {
     const { stdout, stderr, missing } = runAuditPm(pm, config.repoRoot);
