@@ -1,14 +1,14 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later-->
 <!-- SPDX-FileCopyrightText: 2026 giwt Contributors-->
 
-# FEAT: pijul VCS support
+# FEAT: feat pijul VCS support
 
 **Status:** Done
 **Priority:** Medium
 **Effort:** Medium
 **Epic:** epic-git-rerouting-safety.md
 **Tags:** feat, pijul
-**Related:** FEAT-vcs-backend-seam-and-backend-setting.md
+**Related:** FEAT-feat-vcs-backend-seam-and-backend-setting.md
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
 
 **Summary:**

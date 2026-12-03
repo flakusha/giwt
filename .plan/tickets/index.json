@@ -416,7 +416,7 @@
     "hash": "0cbf647",
     "extid": "BUG-FINALIZE-TEARDOWN-BRANCH-DELETION-FALLBACK-IS-SILENT",
     "type": "BUG",
-    "title": "finalize teardown branch deletion -d to -D fallback is silent — discards unmerged commits without warning",
+    "title": "finalize teardown branch deletion fallback is silent",
     "label": "bug",
     "priority": "high",
     "epic": "epic-finalize-worktree-lifecycle.md",
@@ -1912,7 +1912,7 @@
     "hash": "ff9cdc4",
     "extid": "FEAT-FEAT-INTERCOM-DURABLE-COORDINATION-STORE",
     "type": "FEAT",
-    "title": "intercom durable coordination store",
+    "title": "feat intercom durable coordination store",
     "label": "feat",
     "priority": "Medium",
     "epic": "",
@@ -1930,7 +1930,7 @@
     "git_issue": "62e0fef",
     "extid": "FEAT-FEAT-JJ-JUJUTSU-VCS-SUPPORT",
     "type": "FEAT",
-    "title": "FEAT: jj (Jujutsu) VCS support",
+    "title": "feat jj (Jujutsu) VCS support",
     "label": "feat",
     "priority": "Medium",
     "epic": "",
@@ -1947,7 +1947,7 @@
     "git_issue": "f229639",
     "extid": "FEAT-FEAT-PIJUL-VCS-SUPPORT",
     "type": "FEAT",
-    "title": "FEAT: pijul VCS support",
+    "title": "feat pijul VCS support",
     "label": "feat",
     "priority": "Medium",
     "epic": "",
@@ -1963,7 +1963,7 @@
     "hash": "0a1c942",
     "extid": "FEAT-FEAT-VCS-BACKEND-SEAM-AND-BACKEND-SETTING",
     "type": "FEAT",
-    "title": "vcs backend seam and backend setting",
+    "title": "feat vcs backend seam and backend setting",
     "label": "feat",
     "priority": "Medium",
     "epic": "",
@@ -2267,22 +2267,6 @@
     "status": "done",
     "git_issue": "c789da2"
   },
-  "FEAT-INTERCOM-DURABLE-COORDINATION-STORE": {
-    "hash": "pending",
-    "extid": "FEAT-INTERCOM-DURABLE-COORDINATION-STORE",
-    "type": "FEAT",
-    "title": "intercom durable coordination store",
-    "label": "feat",
-    "priority": "Medium",
-    "epic": "epic-intercom-next.md",
-    "project": "",
-    "tags": [
-      "feat",
-      "intercom"
-    ],
-    "source": ".plan/tickets/FEAT-intercom-durable-coordination-store.md",
-    "status": "done"
-  },
   "FEAT-INTERCOM-WATCH-PUSH-AWARENESS": {
     "hash": "a14706d",
     "extid": "FEAT-INTERCOM-WATCH-PUSH-AWARENESS",
@@ -2347,22 +2331,6 @@
       "jj"
     ],
     "source": ".plan/tickets/FEAT-jj-colocated-history-detectors-on-change-ids-and-evolog.md",
-    "status": "done"
-  },
-  "FEAT-JJ-JUJUTSU-VCS-SUPPORT": {
-    "hash": "pending",
-    "extid": "FEAT-JJ-JUJUTSU-VCS-SUPPORT",
-    "type": "FEAT",
-    "title": "jj (Jujutsu) VCS support",
-    "label": "feat",
-    "priority": "Medium",
-    "epic": "epic-git-rerouting-safety.md",
-    "project": "",
-    "tags": [
-      "feat",
-      "jj"
-    ],
-    "source": ".plan/tickets/FEAT-jj-jujutsu-vcs-support.md",
     "status": "done"
   },
   "FEAT-JJ-WORKSPACE-LIFECYCLE-RENAME-PINNING-AND-SIGNING-IDENTITY-M": {
@@ -2558,22 +2526,6 @@
       "pijul"
     ],
     "source": ".plan/tickets/FEAT-pijul-ticket-substrate-and-backup-consistency.md",
-    "status": "done"
-  },
-  "FEAT-PIJUL-VCS-SUPPORT": {
-    "hash": "pending",
-    "extid": "FEAT-PIJUL-VCS-SUPPORT",
-    "type": "FEAT",
-    "title": "pijul VCS support",
-    "label": "feat",
-    "priority": "Medium",
-    "epic": "epic-git-rerouting-safety.md",
-    "project": "",
-    "tags": [
-      "feat",
-      "pijul"
-    ],
-    "source": ".plan/tickets/FEAT-pijul-vcs-support.md",
     "status": "done"
   },
   "FEAT-PLAN-CHECK-LINKS-FIX-TO-AUTO-REPAIR-STALE-MARKDOWN-LINKS-AND": {
@@ -3072,23 +3024,6 @@
     "source": ".plan/tickets/FEAT-validate-skip-gates-flag.md",
     "status": "done"
   },
-  "FEAT-VCS-BACKEND-SEAM-AND-BACKEND-SETTING": {
-    "hash": "pending",
-    "extid": "FEAT-VCS-BACKEND-SEAM-AND-BACKEND-SETTING",
-    "type": "FEAT",
-    "title": "vcs backend seam and backend setting",
-    "label": "feat",
-    "priority": "Medium",
-    "epic": "epic-git-rerouting-safety.md",
-    "project": "",
-    "tags": [
-      "feat",
-      "vcs",
-      "seam"
-    ],
-    "source": ".plan/tickets/FEAT-vcs-backend-seam-and-backend-setting.md",
-    "status": "done"
-  },
   "FEAT-WEAVE-DAMAGE-SCAN-DUPLICATED-AND-ORPHANED-BLOCKS-ARE-STRUCTU": {
     "hash": "a03ba30",
     "git_issue": "a03ba30",
@@ -3292,7 +3227,7 @@
     "hash": "4368e0c",
     "extid": "FIX-GIWT-REMOVE-CANNOT-DELETE-A-BRANCH-WHOSE-WORKTREE-IS-GONE",
     "type": "FIX",
-    "title": "giwt remove cannot delete a branch whose worktree is already gone",
+    "title": "giwt remove cannot delete a branch whose worktree is gone",
     "label": "fix",
     "priority": "medium",
     "epic": "epic-finalize-worktree-lifecycle.md",
@@ -3563,7 +3498,7 @@
     "status": "done"
   },
   "TASK-DOCS-AGENTS-HELP-GENERATION": {
-    "hash": "pending",
+    "hash": "d9a07ab",
     "extid": "TASK-DOCS-AGENTS-HELP-GENERATION",
     "type": "TASK",
     "title": "docs, agents, help generation and updates",
@@ -3612,7 +3547,7 @@
     "hash": "pending",
     "extid": "TASK-GIWT-CLEAN-AGE-SIZE-CAPPED-TMP-PRUNING",
     "type": "TASK",
-    "title": "Add `giwt clean` for age/size-capped .tmp pruning",
+    "title": "giwt clean age size capped tmp pruning",
     "label": "task",
     "priority": "medium",
     "epic": "epic-output-tooling.md",
@@ -3628,7 +3563,7 @@
     "hash": "pending",
     "extid": "TASK-GIWT-DOCTOR-SCRATCHPAD-CHECK",
     "type": "TASK",
-    "title": "Add `giwt doctor scratchpad` check (size + orphan + oldest)",
+    "title": "giwt doctor scratchpad check",
     "label": "task",
     "priority": "low",
     "epic": "epic-quality.md",
@@ -3644,7 +3579,7 @@
     "hash": "pending",
     "extid": "TASK-GIWT-PLAN-VALIDATE-STATUS-VOCAB-GATE",
     "type": "TASK",
-    "title": "Add `giwt plan validate --status-vocab` gate (closed enum + fix)",
+    "title": "giwt plan validate status vocab gate",
     "label": "task",
     "priority": "medium",
     "epic": "epic-plan-tooling.md",

@@ -30,9 +30,9 @@ Git invocation policy, identity guards, rebase safety, GPG signing, and VCS back
 - [x] FEAT-commit-co-author-trailer-policy-strip-llm-keep-real-aggregat.md — commit co-author trailer policy: strip LLM, keep real, aggregate in squash
 - [x] FEAT-destructive-gpg-bypass-git-guard-cc-safety-net-seeded.md — destructive + gpg-bypass git guard (cc-safety-net seeded)
 - [x] FEAT-export-a-reusable-cold-cache-gpg-warm-helper-so-consumers-st.md — export a reusable cold-cache GPG warm helper so consumers stop inlining gpg-unlock internals
-- [x] FEAT-jj-jujutsu-vcs-support.md — jj (Jujutsu) VCS support
-- [x] FEAT-pijul-vcs-support.md — pijul VCS support
-- [x] FEAT-vcs-backend-seam-and-backend-setting.md — vcs backend seam and backend setting
+- [x] FEAT-feat-jj-jujutsu-vcs-support.md — jj (Jujutsu) VCS support
+- [x] FEAT-feat-pijul-vcs-support.md — pijul VCS support
+- [x] FEAT-feat-vcs-backend-seam-and-backend-setting.md — vcs backend seam and backend setting
 - [x] FEAT-git-invocation-allowlist-policy-configurable-lists.md — git invocation allowlist policy + configurable lists
 - [x] FEAT-giwt-git-passthrough-command-for-harness-rerouting.md — giwt git passthrough command for harness rerouting
 - [x] FEAT-jj-workspace-lifecycle-rename-pinning-and-signing-identity-m.md — jj workspace lifecycle rename pinning and signing identity mapping
