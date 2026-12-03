@@ -3,7 +3,7 @@
 
 # FEAT: history search commits
 
-**Status:** In Progress
+**Status:** Done
 **Priority:** medium
 **Effort:** Medium
 **Tags:** history, search, audit
@@ -26,3 +26,5 @@
 - `giwt sync --fix --import --diff-base master` rewrote Status Done and appended a registry-driven Resolved marker (index is authoritative for done-ness); both were reverted here. Git issue state was not changed.
 
 git issue: 246d8ec
+
+**Resolved:** 2026-12-03 registry-driven close: git issue 246d8ec (registry tip: 2d4ccdd Konstantin Fedotov Auto-closed: appended .md marker marks FEAT-HISTORY-SEARCH-COMMITS done)

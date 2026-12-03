@@ -3,7 +3,7 @@
 
 # FEAT: history compare branches
 
-**Status:** In Progress
+**Status:** Done
 **Priority:** medium
 **Effort:** Medium
 **Tags:** history, compare
@@ -26,3 +26,5 @@
 - `giwt sync --fix --import --diff-base master` rewrote Status Done and appended a registry-driven Resolved marker (index is authoritative for done-ness); both were reverted here. Git issue state was not changed.
 
 git issue: 4f0e428
+
+**Resolved:** 2026-12-03 registry-driven close: git issue 4f0e428 (registry tip: 7b8a2ac Konstantin Fedotov Auto-closed: appended .md marker marks FEAT-HISTORY-COMPARE-BRANCHES done)

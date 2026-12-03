@@ -1536,6 +1536,24 @@
     "source": ".plan/tickets/FEAT-copy-ticket-files-between-worktrees.md",
     "status": "done"
   },
+  "FEAT-CROSS-REPO-FINGERPRINT-LEDGER": {
+    "hash": "5241587",
+    "git_issue": "5241587",
+    "extid": "FEAT-CROSS-REPO-FINGERPRINT-LEDGER",
+    "type": "FEAT",
+    "title": "cross-repo fingerprint ledger",
+    "label": "feat",
+    "priority": "low",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "history",
+      "intercom",
+      "dedupe"
+    ],
+    "source": ".plan/tickets/FEAT-cross-repo-fingerprint-ledger.md",
+    "status": "open"
+  },
   "FEAT-DEPS-AUDIT": {
     "hash": "ae344a1",
     "extid": "FEAT-DEPS-AUDIT",
@@ -2890,6 +2908,24 @@
     ],
     "source": ".plan/tickets/FEAT-weave-damage-scan-duplicated-and-orphaned-blocks-are-structu.md",
     "status": "done"
+  },
+  "FEAT-WORKTREE-LIST-COMMIT-AGE-STALENESS": {
+    "hash": "9a98326",
+    "git_issue": "9a98326",
+    "extid": "FEAT-WORKTREE-LIST-COMMIT-AGE-STALENESS",
+    "type": "FEAT",
+    "title": "worktree list commit-age staleness",
+    "label": "feat",
+    "priority": "low",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "worktrees",
+      "list",
+      "staleness"
+    ],
+    "source": ".plan/tickets/FEAT-worktree-list-commit-age-staleness.md",
+    "status": "open"
   },
   "FEAT-ZERO-SHOT-COMMAND-CLASSIFIER-SEAM-PREPARE-ONLY": {
     "hash": "bcdd0eb",
