@@ -32,10 +32,14 @@ function unionTags(ours: string[], theirs: string[]): string {
  * Merge the two conflict stages of one ticket .md. Returns the merged
  * content, or null when the stages are unparseable (leave for manual).
  */
+interface MergeTicketHeaderOpts {
+  oursText: string;
+  theirsText: string;
+  path: string;
+}
+
 export function mergeTicketHeader(
-  oursText: string,
-  theirsText: string,
-  path: string,
+  { oursText, theirsText, path }: MergeTicketHeaderOpts,
 ): string | null {
   const ours = parseTicketText({ ticketText: oursText, filePath: path });
   const theirs = parseTicketText({ ticketText: theirsText, filePath: path });
@@ -79,7 +83,7 @@ export function resolveTicketHeaderConflicts(root: string, ticketsPath: string):
     const ours = runGit(root, "show", `:2:${path}`);
     const theirs = runGit(root, "show", `:3:${path}`);
     if (ours.exitCode !== 0 || theirs.exitCode !== 0) continue;
-    const merged = mergeTicketHeader(ours.stdout, theirs.stdout, path);
+    const merged = mergeTicketHeader({ oursText: ours.stdout, theirsText: theirs.stdout, path });
     if (merged === null) continue;
     atomicWrite(fromRoot(root, path), merged);
     if (runGit(root, "add", "--", path).exitCode !== 0) continue;

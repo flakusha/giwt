@@ -81,7 +81,13 @@ function rowFor(map: Map<string, MatrixRow>, key: string): MatrixRow {
   return row;
 }
 
-function credit(row: MatrixRow, extid: string, bucket: StatusBucket): void {
+interface CreditOpts {
+  row: MatrixRow;
+  extid: string;
+  bucket: StatusBucket;
+}
+
+function credit({ row, extid, bucket }: CreditOpts): void {
   row.total++;
   row.statuses[bucket]++;
   row.tickets.push(extid);
@@ -115,12 +121,16 @@ export function buildMatrix(entries: Record<string, IndexEntry>): FeatureMatrix 
     total++;
     const bucket = bucketOf(entry.status);
     const tags = entry.tags ?? [];
-    if (tags.length === 0) credit(untaggedRow, extid, bucket);
-    for (const tag of tags) credit(rowFor(tagRows, tag), extid, bucket);
+    if (tags.length === 0) credit({ row: untaggedRow, extid: extid, bucket: bucket });
+    for (const tag of tags) credit({ row: rowFor(tagRows, tag), extid: extid, bucket: bucket });
     const epic = entry.epic ?? "";
-    credit(rowFor(epicRows, epic === "" ? UNBOUND : epic), extid, bucket);
+    credit({ row: rowFor(epicRows, epic === "" ? UNBOUND : epic), extid: extid, bucket: bucket });
     const project = entry.project ?? "";
-    credit(rowFor(projectRows, project === "" ? UNPROJECTED : project), extid, bucket);
+    credit({
+      row: rowFor(projectRows, project === "" ? UNPROJECTED : project),
+      extid: extid,
+      bucket: bucket,
+    });
   }
 
   for (const row of [...tagRows.values(), ...epicRows.values(), ...projectRows.values()]) {

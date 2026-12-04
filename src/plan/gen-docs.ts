@@ -109,6 +109,7 @@ export function collectEpics(epicsDir: string): Epic[] {
  * Generate epics-index.md content from parsed epics.
  * Returns the markdown string; does not write to disk.
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility
 export function generateIndex(
   epics: Epic[],
   backlogPath: string,

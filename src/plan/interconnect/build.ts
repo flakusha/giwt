@@ -34,10 +34,14 @@ import type {
 /** src ownership per node id: code-map.json when present (the fresh
  * source), else a direct src-ref extraction from the snapshot prose with a
  * warn finding pointing at `giwt plan code-map`. */
+interface OwnershipByNodeOpts {
+  snapshot: SnapshotFile[];
+  codeMapPath: string;
+  findings: InterconnectFinding[];
+}
+
 function ownershipByNode(
-  snapshot: SnapshotFile[],
-  codeMapPath: string,
-  findings: InterconnectFinding[],
+  { snapshot, codeMapPath, findings }: OwnershipByNodeOpts,
 ): Map<string, string[]> {
   const byNode = new Map<string, string[]>();
   if (!existsSync(codeMapPath)) {
@@ -81,8 +85,16 @@ export function buildInterconnect(
   snapshot: SnapshotFile[] = snapshotInterconnectInputs(opts),
 ): InterconnectGraph {
   const findings: InterconnectFinding[] = [];
-  const res = buildResolution(snapshot, opts.indexPath, findings);
-  const ownership = ownershipByNode(snapshot, opts.codeMapPath, findings);
+  const res = buildResolution({
+    snapshot: snapshot,
+    indexPath: opts.indexPath,
+    findings: findings,
+  });
+  const ownership = ownershipByNode({
+    snapshot: snapshot,
+    codeMapPath: opts.codeMapPath,
+    findings: findings,
+  });
 
   const parsedByNode = new Map<string, TicketFile | null>();
   const planNodes: InterconnectNode[] = snapshot.map((f): InterconnectNode => {
@@ -95,7 +107,7 @@ export function buildInterconnect(
       const target = resolveRef(f.rel, token, res, findings);
       if (target !== null) related.push(basename(target).replace(/\.md$/, ""));
     }
-    const generates = generatesTargets(f.rel, header, findings);
+    const generates = generatesTargets({ file: f.rel, header: header, findings: findings });
     return {
       id,
       kind: f.rel.includes("/epics/") ? "epic" : "ticket",
@@ -131,7 +143,13 @@ export function buildInterconnect(
   return {
     nodes,
     srcNodes,
-    edges: deriveEdges(nodes, parsedByNode, ownersBySrc, indexEntries, findings),
+    edges: deriveEdges({
+      nodes: nodes,
+      parsedByNode: parsedByNode,
+      ownersBySrc: ownersBySrc,
+      matrixEntries: indexEntries,
+      findings: findings,
+    }),
     findings: findings.sort((
       a,
       b,
@@ -143,12 +161,16 @@ export function buildInterconnect(
  * (epic membership), and the shared-src consume/sibling pairs. `via` lists
  * are deduped per pair. Matrix-derived sibling edges (feature-matrix
  * co-membership, provenance-marked) merge in last. */
+interface DeriveEdgesOpts {
+  nodes: InterconnectNode[];
+  parsedByNode: Map<string, TicketFile | null>;
+  ownersBySrc: Map<string, string[]>;
+  matrixEntries: Record<string, IndexEntry> | null;
+  findings: InterconnectFinding[];
+}
+
 function deriveEdges(
-  nodes: InterconnectNode[],
-  parsedByNode: Map<string, TicketFile | null>,
-  ownersBySrc: Map<string, string[]>,
-  matrixEntries: Record<string, IndexEntry> | null,
-  findings: InterconnectFinding[],
+  { nodes, parsedByNode, ownersBySrc, matrixEntries, findings }: DeriveEdgesOpts,
 ): InterconnectEdge[] {
   const edges: InterconnectEdge[] = [];
   // generates targets resolve only to artifact nodes — escape/collision
@@ -183,8 +205,11 @@ function deriveEdges(
     for (const a of owners) {
       for (const b of owners) {
         if (a === b) continue;
-        if (relatedSet.has(`${a}->${b}`)) pushVia(pairVia, `consumes|${a}|${b}`, src);
-        else if (a < b && !relatedSet.has(`${b}->${a}`)) pushVia(pairVia, `sibling|${a}|${b}`, src);
+        if (relatedSet.has(`${a}->${b}`)) {
+          pushVia({ map: pairVia, key: `consumes|${a}|${b}`, src: src });
+        } else if (a < b && !relatedSet.has(`${b}->${a}`)) {
+          pushVia({ map: pairVia, key: `sibling|${a}|${b}`, src: src });
+        }
       }
     }
   }
@@ -206,7 +231,12 @@ function deriveEdges(
   );
   return [
     ...edges,
-    ...deriveMatrixSiblingEdges(matrixEntries, nodes, relatedSet, srcSiblingPairs),
+    ...deriveMatrixSiblingEdges({
+      entries: matrixEntries,
+      nodes: nodes,
+      relatedSet: relatedSet,
+      srcSiblingPairs: srcSiblingPairs,
+    }),
   ].sort((a, b) =>
     byStr(
       `${a.kind}|${a.from}|${a.to}|${a.via ?? ""}`,
@@ -217,7 +247,13 @@ function deriveEdges(
 
 /** Append `src` to `key`'s via list, deduped — shared via merging for
  * consumes/sibling edges (build + matrix derivation). */
-export function pushVia(map: Map<string, string[]>, key: string, src: string): void {
+interface PushViaOpts {
+  map: Map<string, string[]>;
+  key: string;
+  src: string;
+}
+
+export function pushVia({ map, key, src }: PushViaOpts): void {
   const list = map.get(key) ?? [];
   if (!list.includes(src)) list.push(src);
   map.set(key, list);

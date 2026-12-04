@@ -98,6 +98,7 @@ export interface FilePlan {
  * a colon that already follows the bold, so `**Epic**: x` becomes
  * `**Epic:** x` and not `**Epic:**: x`.
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility
 export function planFile(file: string, text: string, epicSlugs: Set<string>): FilePlan {
   const rewrites: PlanRewrite[] = [];
   const dangling: { file: string; value: string; }[] = [];

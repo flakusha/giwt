@@ -37,7 +37,13 @@ export function runGit(root: string, ...args: string[]): GitResult {
  * anything other than exit 0 is false and the caller's normal flow surfaces
  * the error.
  */
-export function isAncestorOf(root: string, ancestor: string, descendant: string): boolean {
+interface IsAncestorOfOpts {
+  root: string;
+  ancestor: string;
+  descendant: string;
+}
+
+export function isAncestorOf({ root, ancestor, descendant }: IsAncestorOfOpts): boolean {
   return runGit(root, "merge-base", "--is-ancestor", ancestor, descendant).exitCode === 0;
 }
 

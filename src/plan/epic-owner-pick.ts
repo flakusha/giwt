@@ -48,11 +48,13 @@ export function splitEpicCandidates(value: string): string[] {
 }
 
 /** The owning epic for a raw **Epic:** value, or null when nothing resolves. */
-export function pickEpicOwner(
-  value: string,
-  slugs: ReadonlySet<string>,
-  titles: Readonly<Record<string, string>>,
-): string | null {
+interface PickEpicOwnerOpts {
+  value: string;
+  slugs: ReadonlySet<string>;
+  titles: Readonly<Record<string, string>>;
+}
+
+export function pickEpicOwner({ value, slugs, titles }: PickEpicOwnerOpts): string | null {
   const whole = value.trim();
   const wholeTitled = titles[whole];
   if (wholeTitled && slugs.has(wholeTitled)) return wholeTitled;
@@ -133,7 +135,7 @@ export async function runEpicOwnerPick(args: string[], config: WorktreeConfig): 
   for (const [key, entry] of Object.entries(index)) {
     const rawValue = (entry.epic ?? "").trim();
     if (!rawValue) continue;
-    const owner = pickEpicOwner(rawValue, slugs, titles);
+    const owner = pickEpicOwner({ value: rawValue, slugs: slugs, titles: titles });
     if (!owner) {
       if (/[,/;]/.test(rawValue) || !(rawValue in titles) && !slugs.has(rawValue)) {
         remainder.push(`${key}: no resolvable candidate :: ${rawValue.slice(0, 100)}`);
@@ -152,7 +154,7 @@ export async function runEpicOwnerPick(args: string[], config: WorktreeConfig): 
       remainder.push(`${key}: owner ${owner} but ticket has no Epic header`);
       continue;
     }
-    const mdOwner = pickEpicOwner(line.value, slugs, titles);
+    const mdOwner = pickEpicOwner({ value: line.value, slugs: slugs, titles: titles });
     if (mdOwner !== owner) {
       remainder.push(`${key}: index picks ${owner} but md picks ${mdOwner ?? "nothing"}`);
       continue;

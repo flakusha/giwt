@@ -44,14 +44,22 @@ Body of the theirs side.
 
 describe("mergeTicketHeader", () => {
   test("done wins regardless of side", () => {
-    const merged = mergeTicketHeader(OURS_MD, THEIRS_DONE, "BUG-sample.md");
+    const merged = mergeTicketHeader({
+      oursText: OURS_MD,
+      theirsText: THEIRS_DONE,
+      path: "BUG-sample.md",
+    });
     expect(merged).toContain("**Status:** Done");
     // Ours' body survives — only the header is merged.
     expect(merged).toContain("Body of the ours side.");
   });
 
   test("tags union keeps ours first and dedupes", () => {
-    const merged = mergeTicketHeader(OURS_MD, THEIRS_DONE, "BUG-sample.md");
+    const merged = mergeTicketHeader({
+      oursText: OURS_MD,
+      theirsText: THEIRS_DONE,
+      path: "BUG-sample.md",
+    });
     expect(merged).toContain("**Tags:** stash, finalize, plan");
   });
 
@@ -60,13 +68,21 @@ describe("mergeTicketHeader", () => {
       "Body of the theirs side.",
       "Body of the theirs side.\n\n  issue: 461e906\n",
     );
-    const merged = mergeTicketHeader(OURS_MD, withIssue, "BUG-sample.md");
+    const merged = mergeTicketHeader({
+      oursText: OURS_MD,
+      theirsText: withIssue,
+      path: "BUG-sample.md",
+    });
     expect(merged).toContain("issue: 461e906");
   });
 
   test("non-done status keeps ours (replayed side wins, plan-vocab)", () => {
     const theirsDraft = THEIRS_DONE.replace("**Status:** Done", "**Status:** Draft");
-    const merged = mergeTicketHeader(OURS_MD, theirsDraft, "BUG-sample.md");
+    const merged = mergeTicketHeader({
+      oursText: OURS_MD,
+      theirsText: theirsDraft,
+      path: "BUG-sample.md",
+    });
     // Status rewrites use the plan-vocab target, same as the sync fixers.
     expect(merged).toContain("**Status:** in_progress");
   });
@@ -76,7 +92,11 @@ describe("mergeTicketHeader", () => {
     // (not the done bucket), so done-wins must not fire — the replayed
     // side's status stands, same as any other non-done status.
     const theirsPostponed = THEIRS_DONE.replace("**Status:** Done", "**Status:** Postponed");
-    const merged = mergeTicketHeader(OURS_MD, theirsPostponed, "BUG-sample.md");
+    const merged = mergeTicketHeader({
+      oursText: OURS_MD,
+      theirsText: theirsPostponed,
+      path: "BUG-sample.md",
+    });
     expect(merged).toContain("**Status:** in_progress");
     expect(merged).not.toContain("**Status:** Done");
   });
@@ -98,7 +118,13 @@ function git(root: string, ...args: string[]): string {
   return result.stdout.toString();
 }
 
-function writeJson(root: string, path: string, value: unknown): void {
+interface WriteJsonOpts {
+  root: string;
+  path: string;
+  value: unknown;
+}
+
+function writeJson({ root, path, value }: WriteJsonOpts): void {
   const file = join(root, path);
   mkdirSync(join(file, ".."), { recursive: true });
   writeFileSync(file, `${JSON.stringify(value, null, 2)}\n`);
@@ -125,22 +151,32 @@ function fixture(ticketsPath = ".plan/tickets", baseIndex: unknown = BASE_INDEX)
     git(root, "config", "user.email", "giwt-test@example.com");
     git(root, "config", "user.name", "giwt test");
     git(root, "config", "commit.gpgsign", "false");
-    if (baseIndex !== null) writeJson(root, `${ticketsPath}/index.json`, baseIndex);
+    if (baseIndex !== null) {
+      writeJson({ root: root, path: `${ticketsPath}/index.json`, value: baseIndex });
+    }
     writeFileSync(join(root, "README.md"), "fixture\n");
     if (baseIndex !== null) git(root, "add", "-f", `${ticketsPath}/index.json`);
     git(root, "add", "-f", "README.md");
     git(root, "commit", "-qm", "base");
     git(root, "checkout", "-qb", "feature");
-    writeJson(root, `${ticketsPath}/index.json`, {
-      "TASK-ONE": { status: "done", tags: ["base", "feature"] },
-      "TASK-TWO": { status: "open", tags: ["base"] },
+    writeJson({
+      root: root,
+      path: `${ticketsPath}/index.json`,
+      value: {
+        "TASK-ONE": { status: "done", tags: ["base", "feature"] },
+        "TASK-TWO": { status: "open", tags: ["base"] },
+      },
     });
     git(root, "add", "-f", `${ticketsPath}/index.json`);
     git(root, "commit", "-qm", "feature");
     git(root, "checkout", "-q", "main");
-    writeJson(root, `${ticketsPath}/index.json`, {
-      "TASK-ONE": { status: "closed", tags: ["base", "main"] },
-      "TASK-TWO": { status: "closed", tags: ["base", "main"] },
+    writeJson({
+      root: root,
+      path: `${ticketsPath}/index.json`,
+      value: {
+        "TASK-ONE": { status: "closed", tags: ["base", "main"] },
+        "TASK-TWO": { status: "closed", tags: ["base", "main"] },
+      },
     });
     git(root, "add", "-f", `${ticketsPath}/index.json`);
     git(root, "commit", "-qm", "main");
@@ -158,7 +194,7 @@ describe("isAncestorOf", () => {
     const { root } = fixtureValue;
     try {
       const base = git(root, "rev-parse", "main~1").trim();
-      expect(isAncestorOf(root, base, "HEAD")).toBe(true);
+      expect(isAncestorOf({ root: root, ancestor: base, descendant: "HEAD" })).toBe(true);
     } finally {
       fixtureValue.cleanup();
     }
@@ -168,7 +204,7 @@ describe("isAncestorOf", () => {
     const fixtureValue = fixture();
     const { root } = fixtureValue;
     try {
-      expect(isAncestorOf(root, "main", "feature")).toBe(false);
+      expect(isAncestorOf({ root: root, ancestor: "main", descendant: "feature" })).toBe(false);
     } finally {
       fixtureValue.cleanup();
     }
@@ -178,7 +214,9 @@ describe("isAncestorOf", () => {
     const fixtureValue = fixture();
     const { root } = fixtureValue;
     try {
-      expect(isAncestorOf(root, "no-such-branch", "HEAD")).toBe(false);
+      expect(isAncestorOf({ root: root, ancestor: "no-such-branch", descendant: "HEAD" })).toBe(
+        false,
+      );
     } finally {
       fixtureValue.cleanup();
     }
@@ -187,11 +225,11 @@ describe("isAncestorOf", () => {
 
 describe("mergeIndexRecords", () => {
   test("unions records and field changes", () => {
-    const result = mergeIndexRecords(
-      { "TASK-ONE": { status: "open" }, "TASK-TWO": { status: "open" } },
-      { "TASK-ONE": { status: "done" }, "TASK-TWO": { status: "open" } },
-      { "TASK-ONE": { status: "open" }, "TASK-TWO": { status: "closed" } },
-    );
+    const result = mergeIndexRecords({
+      base: { "TASK-ONE": { status: "open" }, "TASK-TWO": { status: "open" } },
+      ours: { "TASK-ONE": { status: "done" }, "TASK-TWO": { status: "open" } },
+      theirs: { "TASK-ONE": { status: "open" }, "TASK-TWO": { status: "closed" } },
+    });
     expect(result.value).toEqual({
       "TASK-ONE": { status: "done" },
       "TASK-TWO": { status: "closed" },
@@ -213,33 +251,54 @@ test("clean-apply replayed index change does not trip the authenticity stamp", (
     git(root, "config", "user.email", "giwt-test@example.com");
     git(root, "config", "user.name", "giwt test");
     git(root, "config", "commit.gpgsign", "false");
-    writeJson(root, ".plan/tickets/index.json", { "TASK-A": { status: "open" } });
+    writeJson({
+      root: root,
+      path: ".plan/tickets/index.json",
+      value: { "TASK-A": { status: "open" } },
+    });
     writeFileSync(join(root, "README.md"), "fixture\n");
     git(root, "add", "-f", "-A");
     git(root, "commit", "-qm", "base");
 
     git(root, "checkout", "-qb", "feature");
     // Conflicts with main's edit (same lines) → resolution + stamp.
-    writeJson(root, ".plan/tickets/index.json", {
-      "TASK-A": { status: "done", tags: ["x"] },
+    writeJson({
+      root: root,
+      path: ".plan/tickets/index.json",
+      value: {
+        "TASK-A": { status: "done", tags: ["x"] },
+      },
     });
     git(root, "add", "-f", ".plan/tickets/index.json");
     git(root, "commit", "-qm", "feature one");
     // Appends at EOF → applies CLEANLY during replay → bytes change post-stamp.
-    writeJson(root, ".plan/tickets/index.json", {
-      "TASK-A": { status: "done", tags: ["x"] },
-      "TASK-B": { status: "open" },
+    writeJson({
+      root: root,
+      path: ".plan/tickets/index.json",
+      value: {
+        "TASK-A": { status: "done", tags: ["x"] },
+        "TASK-B": { status: "open" },
+      },
     });
     git(root, "add", "-f", ".plan/tickets/index.json");
     git(root, "commit", "-qm", "feature two");
 
     git(root, "checkout", "-q", "main");
-    writeJson(root, ".plan/tickets/index.json", { "TASK-A": { status: "closed" } });
+    writeJson({
+      root: root,
+      path: ".plan/tickets/index.json",
+      value: { "TASK-A": { status: "closed" } },
+    });
     git(root, "add", "-f", ".plan/tickets/index.json");
     git(root, "commit", "-qm", "main one");
 
     git(root, "checkout", "-q", "feature");
-    const result = rebaseWithPlanReconciliation(root, "main", ".plan", ".plan/tickets");
+    const result = rebaseWithPlanReconciliation({
+      root: root,
+      target: "main",
+      planDir: ".plan",
+      ticketsPath: ".plan/tickets",
+    });
     expect(result.exitCode).toBe(0);
     expect(git(root, "status", "--porcelain")).toBe("");
     const finalIndex = JSON.parse(git(root, "show", "HEAD:.plan/tickets/index.json"));
@@ -255,33 +314,54 @@ test("resolves generated conflicts across successive rebase commits", () => {
   const { root } = fixtureValue;
   try {
     git(root, "checkout", "-q", "main");
-    writeJson(root, ".plan/tickets/index.json", {
-      "TASK-ONE": { status: "closed", tags: ["base", "main-one"] },
-      "TASK-TWO": { status: "open", tags: ["base"] },
+    writeJson({
+      root: root,
+      path: ".plan/tickets/index.json",
+      value: {
+        "TASK-ONE": { status: "closed", tags: ["base", "main-one"] },
+        "TASK-TWO": { status: "open", tags: ["base"] },
+      },
     });
     git(root, "add", "-f", ".plan/tickets/index.json");
     git(root, "commit", "-qm", "main one");
-    writeJson(root, ".plan/tickets/index.json", {
-      "TASK-ONE": { status: "closed", tags: ["base", "main-one"] },
-      "TASK-TWO": { status: "closed", tags: ["base", "main-two"] },
+    writeJson({
+      root: root,
+      path: ".plan/tickets/index.json",
+      value: {
+        "TASK-ONE": { status: "closed", tags: ["base", "main-one"] },
+        "TASK-TWO": { status: "closed", tags: ["base", "main-two"] },
+      },
     });
     git(root, "add", "-f", ".plan/tickets/index.json");
     git(root, "commit", "-qm", "main two");
     git(root, "checkout", "-q", "feature");
-    writeJson(root, ".plan/tickets/index.json", {
-      "TASK-ONE": { status: "done", tags: ["base", "feature-one"] },
-      "TASK-TWO": { status: "open", tags: ["base"] },
+    writeJson({
+      root: root,
+      path: ".plan/tickets/index.json",
+      value: {
+        "TASK-ONE": { status: "done", tags: ["base", "feature-one"] },
+        "TASK-TWO": { status: "open", tags: ["base"] },
+      },
     });
     git(root, "add", "-f", ".plan/tickets/index.json");
     git(root, "commit", "-qm", "feature one");
-    writeJson(root, ".plan/tickets/index.json", {
-      "TASK-ONE": { status: "done", tags: ["base", "feature-one"] },
-      "TASK-TWO": { status: "done", tags: ["base", "feature-two"] },
+    writeJson({
+      root: root,
+      path: ".plan/tickets/index.json",
+      value: {
+        "TASK-ONE": { status: "done", tags: ["base", "feature-one"] },
+        "TASK-TWO": { status: "done", tags: ["base", "feature-two"] },
+      },
     });
     git(root, "add", "-f", ".plan/tickets/index.json");
     git(root, "commit", "-qm", "feature two");
 
-    const result = rebaseWithPlanReconciliation(root, "main", ".plan", ".plan/tickets");
+    const result = rebaseWithPlanReconciliation({
+      root: root,
+      target: "main",
+      planDir: ".plan",
+      ticketsPath: ".plan/tickets",
+    });
     expect(result.exitCode).toBe(0);
     expect(result.generatedConflicts).toEqual([
       ".plan/tickets/index.json",
@@ -309,14 +389,23 @@ test("takes the replayed side for non-index artifacts, then regenerates once", (
     writeFileSync(join(root, ".plan/feature-matrix.md"), "feature matrix row\n");
     git(root, "add", "-f", ".plan/feature-matrix.md");
     git(root, "commit", "-qm", "feature matrix");
-    writeJson(root, ".plan/tickets/index.json", {
-      "TASK-ONE": { status: "done", tags: ["base", "feature-two"] },
-      "TASK-TWO": { status: "done", tags: ["base", "feature-two"] },
+    writeJson({
+      root: root,
+      path: ".plan/tickets/index.json",
+      value: {
+        "TASK-ONE": { status: "done", tags: ["base", "feature-two"] },
+        "TASK-TWO": { status: "done", tags: ["base", "feature-two"] },
+      },
     });
     git(root, "add", "-f", ".plan/tickets/index.json");
     git(root, "commit", "-qm", "feature index");
 
-    const result = rebaseWithPlanReconciliation(root, "main", ".plan", ".plan/tickets");
+    const result = rebaseWithPlanReconciliation({
+      root: root,
+      target: "main",
+      planDir: ".plan",
+      ticketsPath: ".plan/tickets",
+    });
     expect(result.exitCode).toBe(0);
     expect(result.generatedConflicts).toContain(".plan/feature-matrix.md");
     expect(git(root, "status", "--porcelain")).toBe("");
@@ -343,7 +432,12 @@ test("stops when source files conflict with generated files", () => {
     git(root, "add", "README.md");
     git(root, "commit", "-qm", "main source");
     git(root, "checkout", "-q", "feature");
-    const result = rebaseWithPlanReconciliation(root, "main", ".plan", ".plan/tickets");
+    const result = rebaseWithPlanReconciliation({
+      root: root,
+      target: "main",
+      planDir: ".plan",
+      ticketsPath: ".plan/tickets",
+    });
     expect(result.exitCode).not.toBe(0);
     expect(git(root, "diff", "--name-only", "--diff-filter=U")).toContain("README.md");
     expect(git(root, "status", "--porcelain")).toContain("README.md");
@@ -356,7 +450,12 @@ test("uses configured plan and ticket paths", () => {
   const fixtureValue = fixture(".planning/issues");
   const { root } = fixtureValue;
   try {
-    const result = rebaseWithPlanReconciliation(root, "main", ".planning", ".planning/issues");
+    const result = rebaseWithPlanReconciliation({
+      root: root,
+      target: "main",
+      planDir: ".planning",
+      ticketsPath: ".planning/issues",
+    });
     expect(result.exitCode).toBe(0);
     expect(result.generatedConflicts).toEqual([".planning/issues/index.json"]);
   } finally {
@@ -368,7 +467,12 @@ test("rebase resolves generated plan conflicts and regenerates derived files", (
   const fixtureValue = fixture();
   const { root, branch } = fixtureValue;
   try {
-    const result = rebaseWithPlanReconciliation(root, "main", ".plan", ".plan/tickets");
+    const result = rebaseWithPlanReconciliation({
+      root: root,
+      target: "main",
+      planDir: ".plan",
+      ticketsPath: ".plan/tickets",
+    });
     expect(result.exitCode).toBe(0);
     expect(result.generatedConflicts).toEqual([".plan/tickets/index.json"]);
     expect(git(root, "status", "--porcelain")).toBe("");
@@ -392,7 +496,12 @@ test("unions both sides when the index was added on each branch (no merge-base s
   const fixtureValue = fixture(".plan/tickets", null);
   const { root } = fixtureValue;
   try {
-    const result = rebaseWithPlanReconciliation(root, "main", ".plan", ".plan/tickets");
+    const result = rebaseWithPlanReconciliation({
+      root: root,
+      target: "main",
+      planDir: ".plan",
+      ticketsPath: ".plan/tickets",
+    });
     expect(result.exitCode).toBe(0);
     expect(result.generatedConflicts).toEqual([".plan/tickets/index.json"]);
     // Neither side's edits may be dropped by the missing base: `ours` is the
@@ -411,11 +520,11 @@ test("unions both sides when the index was added on each branch (no merge-base s
 test("names the field when all three index stages disagree on it", () => {
   // base=open, ours=done, theirs=closed: no pair matches the base, so the
   // field cannot be auto-merged and must be reported by name.
-  const result = mergeIndexRecords(
-    { "TASK-ONE": { status: "open" }, "TASK-TWO": { status: "open" } },
-    { "TASK-ONE": { status: "done" }, "TASK-TWO": { status: "open" } },
-    { "TASK-ONE": { status: "closed" }, "TASK-TWO": { status: "open" } },
-  );
+  const result = mergeIndexRecords({
+    base: { "TASK-ONE": { status: "open" }, "TASK-TWO": { status: "open" } },
+    ours: { "TASK-ONE": { status: "done" }, "TASK-TWO": { status: "open" } },
+    theirs: { "TASK-ONE": { status: "closed" }, "TASK-TWO": { status: "open" } },
+  });
   expect(result.conflicts).toEqual(["index.TASK-ONE.status"]);
   // Uncontested fields on the same ticket still merge.
   expect(result.value).toEqual({
@@ -454,14 +563,23 @@ test("regenerates the epic docs when a generated conflict is resolved", () => {
     writeFileSync(join(root, ".plan/epics/epic-alpha.md"), epic);
     git(root, "add", "-f", ".plan/epics/epic-alpha.md");
     git(root, "commit", "-qm", "add epic");
-    writeJson(root, ".plan/tickets/index.json", {
-      "TASK-ONE": { status: "done", tags: ["base", "feature"] },
-      "TASK-TWO": { status: "open", tags: ["base"] },
+    writeJson({
+      root: root,
+      path: ".plan/tickets/index.json",
+      value: {
+        "TASK-ONE": { status: "done", tags: ["base", "feature"] },
+        "TASK-TWO": { status: "open", tags: ["base"] },
+      },
     });
     git(root, "add", "-f", ".plan/tickets/index.json");
     git(root, "commit", "-qm", "feature index");
 
-    const result = rebaseWithPlanReconciliation(root, "main", ".plan", ".plan/tickets");
+    const result = rebaseWithPlanReconciliation({
+      root: root,
+      target: "main",
+      planDir: ".plan",
+      ticketsPath: ".plan/tickets",
+    });
     expect(result.exitCode).toBe(0);
     // genDocs runs on the regeneration path: the epics index must carry the
     // epic's parsed metadata out of the source tree, not just its filename.
@@ -488,23 +606,36 @@ test("does not auto-resolve when a source file conflicts alongside a generated o
     // must resolve, and giwt must not clobber the generated file.
     git(root, "reset", "--hard", git(root, "rev-parse", "main~1").trim());
     writeFileSync(join(root, "README.md"), "feature side\n");
-    writeJson(root, ".plan/tickets/index.json", {
-      "TASK-ONE": { status: "done", tags: ["base", "feature"] },
-      "TASK-TWO": { status: "open", tags: ["base"] },
+    writeJson({
+      root: root,
+      path: ".plan/tickets/index.json",
+      value: {
+        "TASK-ONE": { status: "done", tags: ["base", "feature"] },
+        "TASK-TWO": { status: "open", tags: ["base"] },
+      },
     });
     git(root, "add", "-f", "README.md", ".plan/tickets/index.json");
     git(root, "commit", "-qm", "feature touches both");
     git(root, "checkout", "-q", "main");
     writeFileSync(join(root, "README.md"), "main side\n");
-    writeJson(root, ".plan/tickets/index.json", {
-      "TASK-ONE": { status: "closed", tags: ["base", "main"] },
-      "TASK-TWO": { status: "closed", tags: ["base", "main"] },
+    writeJson({
+      root: root,
+      path: ".plan/tickets/index.json",
+      value: {
+        "TASK-ONE": { status: "closed", tags: ["base", "main"] },
+        "TASK-TWO": { status: "closed", tags: ["base", "main"] },
+      },
     });
     git(root, "add", "-f", "README.md", ".plan/tickets/index.json");
     git(root, "commit", "-qm", "main touches both");
     git(root, "checkout", "-q", "feature");
 
-    const result = rebaseWithPlanReconciliation(root, "main", ".plan", ".plan/tickets");
+    const result = rebaseWithPlanReconciliation({
+      root: root,
+      target: "main",
+      planDir: ".plan",
+      ticketsPath: ".plan/tickets",
+    });
     expect(result.exitCode).not.toBe(0);
     // Nothing was auto-resolved: both paths are still unmerged in the index.
     const unmerged = git(root, "diff", "--name-only", "--diff-filter=U");
@@ -537,12 +668,18 @@ test("pinned sign flags reach the reconcile amend commit (BUG-reconcile-conflict
     const oldPath = process.env.PATH;
     process.env.PATH = `${binDir}:${oldPath ?? ""}`;
     try {
-      const result = rebaseWithPlanReconciliation(root, "main", ".plan", ".plan/tickets", [
-        "-c",
-        "commit.gpgsign=true",
-        "-c",
-        "user.signingkey=TESTKEY",
-      ]);
+      const result = rebaseWithPlanReconciliation({
+        root: root,
+        target: "main",
+        planDir: ".plan",
+        ticketsPath: ".plan/tickets",
+        signFlags: [
+          "-c",
+          "commit.gpgsign=true",
+          "-c",
+          "user.signingkey=TESTKEY",
+        ],
+      });
       expect(result.exitCode).toBe(0);
       expect(result.generatedConflicts.length).toBeGreaterThan(0);
     } finally {
@@ -577,7 +714,12 @@ test("no pinned flags keeps the amend unsigned and un-probed", () => {
     const oldPath = process.env.PATH;
     process.env.PATH = `${binDir}:${oldPath ?? ""}`;
     try {
-      const result = rebaseWithPlanReconciliation(root, "main", ".plan", ".plan/tickets");
+      const result = rebaseWithPlanReconciliation({
+        root: root,
+        target: "main",
+        planDir: ".plan",
+        ticketsPath: ".plan/tickets",
+      });
       expect(result.exitCode).toBe(0);
     } finally {
       process.env.PATH = oldPath;
@@ -641,7 +783,12 @@ test("resolves a repo-ignored artifact conflict as retired, not re-tracked", () 
   const fixtureValue = artifactConflictFixture(".plan/code-map.json", "retire");
   const { root } = fixtureValue;
   try {
-    const result = rebaseWithPlanReconciliation(root, "main", ".plan", ".plan/tickets");
+    const result = rebaseWithPlanReconciliation({
+      root: root,
+      target: "main",
+      planDir: ".plan",
+      ticketsPath: ".plan/tickets",
+    });
     expect(result.exitCode).toBe(0);
     expect(result.generatedConflicts).toContain(".plan/code-map.json");
     // The artifact is not tracked any more ...
@@ -661,7 +808,12 @@ test("a repo-ignored path outside the known artifact set does not block the reba
   const fixtureValue = artifactConflictFixture(".plan/interconnect.json", "retire");
   const { root } = fixtureValue;
   try {
-    const result = rebaseWithPlanReconciliation(root, "main", ".plan", ".plan/tickets");
+    const result = rebaseWithPlanReconciliation({
+      root: root,
+      target: "main",
+      planDir: ".plan",
+      ticketsPath: ".plan/tickets",
+    });
     expect(result.exitCode).toBe(0);
     expect(result.generatedConflicts).toContain(".plan/interconnect.json");
     expect(git(root, "ls-files")).not.toContain(".plan/interconnect.json");
@@ -676,7 +828,12 @@ test("an unknown plan artifact the repo does not ignore still stops the rebase",
   const fixtureValue = artifactConflictFixture(".plan/interconnect.json", "keep");
   const { root } = fixtureValue;
   try {
-    const result = rebaseWithPlanReconciliation(root, "main", ".plan", ".plan/tickets");
+    const result = rebaseWithPlanReconciliation({
+      root: root,
+      target: "main",
+      planDir: ".plan",
+      ticketsPath: ".plan/tickets",
+    });
     expect(result.exitCode).not.toBe(0);
     expect(git(root, "diff", "--name-only", "--diff-filter=U")).toContain(
       ".plan/interconnect.json",
@@ -700,7 +857,7 @@ test("completeGeneratedReconcile leaves a repo-ignored artifact untracked", () =
     writeFileSync(join(root, "README.md"), "fixture\n");
     git(root, "add", ".gitignore", "README.md");
     git(root, "commit", "-qm", "base");
-    completeGeneratedReconcile(root, ".plan", ".plan/tickets");
+    completeGeneratedReconcile({ root: root, planDir: ".plan", ticketsPath: ".plan/tickets" });
     // The regenerated artifact stays untracked — `git add -f` would re-track
     // what the repo retired.
     expect(git(root, "ls-files")).not.toContain(".plan/code-map.json");

@@ -52,11 +52,13 @@ export function readIndexEntries(
  * kept only when it names a graph node (stale index entries for deleted or
  * out-of-plan sources drop out silently — index freshness is not this
  * gate's job). Sorted, deduped. */
-function rowNodeIds(
-  row: MatrixRow,
-  entries: Record<string, IndexEntry>,
-  nodeIds: Set<string>,
-): string[] {
+interface RowNodeIdsOpts {
+  row: MatrixRow;
+  entries: Record<string, IndexEntry>;
+  nodeIds: Set<string>;
+}
+
+function rowNodeIds({ row, entries, nodeIds }: RowNodeIdsOpts): string[] {
   const ids: string[] = [];
   for (const extid of row.tickets) {
     const source = entries[extid]?.source;
@@ -78,11 +80,15 @@ function rowNodeIds(
  * so declared vs derived stays distinguishable in render + query output.
  * Deterministic: byStr sorts everywhere.
  */
+interface DeriveMatrixSiblingEdgesOpts {
+  entries: Record<string, IndexEntry> | null;
+  nodes: InterconnectNode[];
+  relatedSet: Set<string>;
+  srcSiblingPairs: Set<string>;
+}
+
 export function deriveMatrixSiblingEdges(
-  entries: Record<string, IndexEntry> | null,
-  nodes: InterconnectNode[],
-  relatedSet: Set<string>,
-  srcSiblingPairs: Set<string>,
+  { entries, nodes, relatedSet, srcSiblingPairs }: DeriveMatrixSiblingEdgesOpts,
 ): InterconnectEdge[] {
   if (entries === null) return [];
   const nodeIds = new Set(nodes.map((n) => n.id));
@@ -91,14 +97,14 @@ export function deriveMatrixSiblingEdges(
   const collect = (rows: MatrixRow[], prefix: string): void => {
     for (const row of rows) {
       if (SYNTHETIC_ROWS.has(row.key)) continue;
-      const ids = rowNodeIds(row, entries, nodeIds);
+      const ids = rowNodeIds({ row: row, entries: entries, nodeIds: nodeIds });
       for (let i = 0; i < ids.length; i++) {
         for (let j = i + 1; j < ids.length; j++) {
           const a = ids[i]!;
           const b = ids[j]!;
           if (relatedSet.has(`${a}->${b}`) || relatedSet.has(`${b}->${a}`)) continue;
           if (srcSiblingPairs.has(`${a}|${b}`)) continue;
-          pushVia(pairVia, `${a}|${b}`, `${prefix}${row.key}`);
+          pushVia({ map: pairVia, key: `${a}|${b}`, src: `${prefix}${row.key}` });
         }
       }
     }

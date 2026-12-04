@@ -112,13 +112,13 @@ export function executeStagingMerge(
   // is detached), so a failed attempt leaves nothing to clean up in dev.
   if (mergeStrategy !== "direct") {
     log("info", `Step 5a: Rebasing '${branch}' onto ${targetBranch} (staging: ${stagingDir})...`);
-    const rebaseResult = rebaseWithPlanReconciliation(
-      stagingDir,
-      targetBranch,
-      config.settings.paths.planDir,
-      config.settings.paths.tickets,
-      scopedSignFlags(config.agentGpgKeyId),
-    );
+    const rebaseResult = rebaseWithPlanReconciliation({
+      root: stagingDir,
+      target: targetBranch,
+      planDir: config.settings.paths.planDir,
+      ticketsPath: config.settings.paths.tickets,
+      signFlags: scopedSignFlags(config.agentGpgKeyId),
+    });
     if (rebaseResult.exitCode !== 0) {
       if (rebaseResult.output.trim()) raw(rebaseResult.output.trimEnd());
       log("error", `Rebase conflicts — resolve in the staging worktree ${stagingDir}`);

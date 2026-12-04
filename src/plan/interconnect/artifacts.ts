@@ -21,10 +21,14 @@ const GENERATES_LINE = /^\s*(?:[-*>]\s*)?\*\*Generates:?\*\*\s*:?\s*(?<value>.*?
 /** Path-like artifact ids from every **Generates:** line, backslashes
  * normalized to forward slashes, deduped, sorted. Escape rejections become
  * error findings naming file, field, and path and are dropped. */
+interface GeneratesTargetsOpts {
+  file: string;
+  header: string;
+  findings: InterconnectFinding[];
+}
+
 export function generatesTargets(
-  file: string,
-  header: string,
-  findings: InterconnectFinding[],
+  { file, header, findings }: GeneratesTargetsOpts,
 ): string[] {
   const ids: string[] = [];
   for (const line of header.split("\n")) {

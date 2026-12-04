@@ -97,25 +97,37 @@ describe("interconnect edges", () => {
     try {
       writeSharedFixture(fx);
       const g = buildInterconnect(fx.opts);
-      const has = (from: string, kind: string, to: string, via?: string) =>
+      interface HasOpts {
+        from: string;
+        kind: string;
+        to: string;
+        via?: string;
+      }
+      const has = ({ from, kind, to, via }: HasOpts) =>
         g.edges.some((e) =>
           e.from === from && e.kind === kind && e.to === to && (via === undefined || e.via === via)
         );
       // produces: code-map ownership, direction node → src
-      expect(has("FEAT-a", "produces", "src/a.ts")).toBe(true);
-      expect(has("FEAT-b", "produces", "src/shared.ts")).toBe(true);
+      expect(has({ from: "FEAT-a", kind: "produces", to: "src/a.ts" })).toBe(true);
+      expect(has({ from: "FEAT-b", kind: "produces", to: "src/shared.ts" })).toBe(true);
       // related: raw resolved link
-      expect(has("FEAT-a", "related", "FEAT-b")).toBe(true);
+      expect(has({ from: "FEAT-a", kind: "related", to: "FEAT-b" })).toBe(true);
       // consumes: a Related-names b AND they share src/shared.ts
-      expect(has("FEAT-a", "consumes", "FEAT-b", "src/shared.ts")).toBe(true);
+      expect(has({ from: "FEAT-a", kind: "consumes", to: "FEAT-b", via: "src/shared.ts" })).toBe(
+        true,
+      );
       // sibling: co-owners without a Related direction (one edge, a < c)
-      expect(has("FEAT-a", "sibling", "FEAT-c", "src/shared.ts")).toBe(true);
-      expect(has("FEAT-b", "sibling", "FEAT-c", "src/shared.ts")).toBe(true);
+      expect(has({ from: "FEAT-a", kind: "sibling", to: "FEAT-c", via: "src/shared.ts" })).toBe(
+        true,
+      );
+      expect(has({ from: "FEAT-b", kind: "sibling", to: "FEAT-c", via: "src/shared.ts" })).toBe(
+        true,
+      );
       expect(g.edges.some((e) => e.kind === "sibling" && e.from === "FEAT-c")).toBe(false);
       // owns: epic membership from **Epic:**
-      expect(has("epic-core", "owns", "FEAT-a")).toBe(true);
+      expect(has({ from: "epic-core", kind: "owns", to: "FEAT-a" })).toBe(true);
       // a consumes b ⇒ NOT sibling; no reverse consume without a link
-      expect(has("FEAT-b", "consumes", "FEAT-a")).toBe(false);
+      expect(has({ from: "FEAT-b", kind: "consumes", to: "FEAT-a" })).toBe(false);
       // only the missing-index warn (by design); no errors
       expect(g.findings.filter((f) => f.level === "error")).toEqual([]);
     } finally {

@@ -57,10 +57,16 @@ function makeFixture(): Fixture {
   };
 }
 
-function writeTicket(
-  fx: Fixture,
-  name: string,
-  sections: string[] = [
+interface WriteTicketOpts {
+  fx: Fixture;
+  name: string;
+  sections?: string[];
+}
+
+function writeTicket({
+  fx,
+  name,
+  sections = [
     "Status",
     "Priority",
     "Effort",
@@ -68,16 +74,22 @@ function writeTicket(
     "Context",
     "Acceptance Criteria",
   ],
-): void {
+}: WriteTicketOpts): void {
   const content = `# ${name}\n\n${sections.map((s) => `**${s}:** value`).join("\n")}\n`;
   writeFileSync(join(fx.ticketsDir, name), content);
 }
 
-function writeEpic(
-  fx: Fixture,
-  name: string,
-  sections: string[] = ["Status", "Priority", "Effort", "Type", "Tags", "Overview"],
-): void {
+interface WriteEpicOpts {
+  fx: Fixture;
+  name: string;
+  sections?: string[];
+}
+
+function writeEpic({
+  fx,
+  name,
+  sections = ["Status", "Priority", "Effort", "Type", "Tags", "Overview"],
+}: WriteEpicOpts): void {
   const content = `# EPIC: ${name}\n\n${
     sections.map((s) => `**${s}:** value`).join("\n")
   }\n\n## Overview\n\nText.\n`;
@@ -138,8 +150,8 @@ describe("validate / format gate", () => {
   test("passes when all ticket sections present", () => {
     const fx = makeFixture();
     try {
-      writeTicket(fx, "TASK-well-formed.md");
-      writeEpic(fx, "epic-good.md");
+      writeTicket({ fx: fx, name: "TASK-well-formed.md" });
+      writeEpic({ fx: fx, name: "epic-good.md" });
       const result = runValidate({
         projectRoot: fx.root,
         worktreeRoot: fx.root,
@@ -167,7 +179,7 @@ describe("validate / format gate", () => {
   test("fails when ticket missing required section", () => {
     const fx = makeFixture();
     try {
-      writeTicket(fx, "TASK-bad.md", ["Status", "Priority"]); // missing Effort, Summary, Context, AC
+      writeTicket({ fx: fx, name: "TASK-bad.md", sections: ["Status", "Priority"] }); // missing Effort, Summary, Context, AC
       const result = runValidate({
         projectRoot: fx.root,
         worktreeRoot: fx.root,
@@ -195,7 +207,7 @@ describe("validate / format gate", () => {
   test("fails when the only Status is inside a fenced code block", () => {
     const fx = makeFixture();
     try {
-      writeTicket(fx, "TASK-FENCED.md", ["Priority"]);
+      writeTicket({ fx: fx, name: "TASK-FENCED.md", sections: ["Priority"] });
       writeFileSync(
         join(fx.ticketsDir, "TASK-FENCED.md"),
         "# TASK-FENCED\n\n```md\n**Status:** Done\n```\n**Priority:** high\n",
@@ -284,7 +296,7 @@ describe("validate / linkage gate", () => {
   test("reports broken epic ref in ticket", () => {
     const fx = makeFixture();
     try {
-      writeTicket(fx, "TASK-bad-ref.md");
+      writeTicket({ fx: fx, name: "TASK-bad-ref.md" });
       // Override the ticket with an epic ref
       writeFileSync(
         join(fx.ticketsDir, "TASK-bad-ref.md"),
@@ -316,7 +328,7 @@ describe("validate / linkage gate", () => {
   test("warns (non-gating) when tickets are not bound to an epic", () => {
     const fx = makeFixture();
     try {
-      writeTicket(fx, "TASK-unbound.md");
+      writeTicket({ fx: fx, name: "TASK-unbound.md" });
       const result = runValidate({
         projectRoot: fx.root,
         worktreeRoot: fx.root,
@@ -351,7 +363,7 @@ describe("validate / linkage gate", () => {
   test("binds both epic spelling variants without a phantom-unbound warning", () => {
     const fx = makeFixture();
     try {
-      writeEpic(fx, "epic-real.md");
+      writeEpic({ fx: fx, name: "epic-real.md" });
       writeFileSync(
         join(fx.ticketsDir, "TASK-EPIC-OUTSIDE.md"),
         "# TASK-EPIC-OUTSIDE\n\n**Status:** open\n**Epic**: epic-real.md\n",
@@ -683,7 +695,7 @@ describe("validate / naming gate", () => {
   test("passes with valid TYPE-kebab-case.md", () => {
     const fx = makeFixture();
     try {
-      writeTicket(fx, "BUG-foo-bar.md");
+      writeTicket({ fx: fx, name: "BUG-foo-bar.md" });
       const result = runValidate({
         projectRoot: fx.root,
         worktreeRoot: fx.root,
@@ -710,7 +722,7 @@ describe("validate / naming gate", () => {
   test("fails with invalid filename", () => {
     const fx = makeFixture();
     try {
-      writeTicket(fx, "lowercase-name.md");
+      writeTicket({ fx: fx, name: "lowercase-name.md" });
       const result = runValidate({
         projectRoot: fx.root,
         worktreeRoot: fx.root,
@@ -737,10 +749,10 @@ describe("validate / naming gate", () => {
   test("fails on a case-insensitive filename collision, naming both files", () => {
     const fx = makeFixture();
     try {
-      writeTicket(fx, "TASK-foo-bar.md");
+      writeTicket({ fx: fx, name: "TASK-foo-bar.md" });
       // Case-only duplicate of the same ticket (loop-lore: 13 UPPERCASE
       // strays beside their lowercase originals broke the docs build).
-      writeTicket(fx, "TASK-FOO-BAR.md");
+      writeTicket({ fx: fx, name: "TASK-FOO-BAR.md" });
       const result = runValidate({
         projectRoot: fx.root,
         worktreeRoot: fx.root,
@@ -774,8 +786,8 @@ describe("validate / naming gate", () => {
   test("passes when filenames differ beyond case", () => {
     const fx = makeFixture();
     try {
-      writeTicket(fx, "TASK-foo-bar.md");
-      writeTicket(fx, "TASK-foo-baz.md");
+      writeTicket({ fx: fx, name: "TASK-foo-bar.md" });
+      writeTicket({ fx: fx, name: "TASK-foo-baz.md" });
       const result = runValidate({
         projectRoot: fx.root,
         worktreeRoot: fx.root,
@@ -1018,7 +1030,7 @@ describe("validate / epics-doc gate", () => {
   test("fails when epics-index.md is stale", () => {
     const fx = makeFixture();
     try {
-      writeEpic(fx, "epic-auth.md");
+      writeEpic({ fx: fx, name: "epic-auth.md" });
       writeFileSync(fx.epicsIndexPath, "# Stale content\n");
       const result = runValidate({
         projectRoot: fx.root,
@@ -1046,7 +1058,7 @@ describe("validate / epics-doc gate", () => {
   test("passes when epics-index.md is fresh", () => {
     const fx = makeFixture();
     try {
-      writeEpic(fx, "epic-auth.md");
+      writeEpic({ fx: fx, name: "epic-auth.md" });
       // Generate the index first
       const { genDocs } = require("./gen-docs");
       genDocs({
@@ -1114,7 +1126,7 @@ describe("validate / linkage gate: epic → ticket", () => {
   test("passes when Linked Tasks reference exists", () => {
     const fx = makeFixture();
     try {
-      writeTicket(fx, "TASK-real.md");
+      writeTicket({ fx: fx, name: "TASK-real.md" });
       writeFileSync(
         join(fx.epicsDir, "epic-good.md"),
         "# EPIC: Good\n\n**Status:** 📋 Planned\n**Priority:** Low\n**Effort:** Small\n**Type:** Feature\n**Tags:**\n\n## Overview\n\nText.\n\n## Linked Tasks\n\n- [ ] [TASK-real](./TASK-real.md)\n",
@@ -1179,7 +1191,7 @@ describe("validate / all gates", () => {
   test("aggregates issue count correctly", () => {
     const fx = makeFixture();
     try {
-      writeTicket(fx, "bad-name.md"); // fails naming
+      writeTicket({ fx: fx, name: "bad-name.md" }); // fails naming
       const result = runValidate({
         projectRoot: fx.root,
         worktreeRoot: fx.root,
@@ -1294,7 +1306,7 @@ describe("validate / --fix mode", () => {
   test("regenerates stale epics-index.md when fix=true", () => {
     const fx = makeFixture();
     try {
-      writeEpic(fx, "epic-auth.md");
+      writeEpic({ fx: fx, name: "epic-auth.md" });
       writeFileSync(fx.epicsIndexPath, "# Stale content\n");
 
       const result = runValidate({
@@ -1397,7 +1409,7 @@ describe("validate / --fix mode", () => {
   test("does not apply fixes to non-fixable gates", () => {
     const fx = makeFixture();
     try {
-      writeTicket(fx, "bad-name.md"); // fails naming
+      writeTicket({ fx: fx, name: "bad-name.md" }); // fails naming
 
       const result = runValidate({
         projectRoot: fx.root,
@@ -1539,7 +1551,7 @@ describe("renderValidateSummary / bounded default output", () => {
     try {
       // 30 tickets each missing 5 of the 6 required sections → 150 findings.
       for (let i = 0; i < 30; i++) {
-        writeTicket(fx, `TASK-bad${i}.md`, ["Status"]);
+        writeTicket({ fx: fx, name: `TASK-bad${i}.md`, sections: ["Status"] });
       }
       const result = runValidate({
         projectRoot: fx.root,
@@ -1579,8 +1591,8 @@ describe("renderValidateSummary / bounded default output", () => {
   test("passing gate reports OK with only warn-level findings", () => {
     const fx = makeFixture();
     try {
-      writeTicket(fx, "TASK-good.md");
-      writeEpic(fx, "epic-good.md");
+      writeTicket({ fx: fx, name: "TASK-good.md" });
+      writeEpic({ fx: fx, name: "epic-good.md" });
       const result = runValidate({
         projectRoot: fx.root,
         worktreeRoot: fx.root,
@@ -1617,8 +1629,8 @@ describe("validate / --fix reports unfixed gates", () => {
   test("lists failing non-fixable gates with a manual next step", () => {
     const fx = makeFixture();
     try {
-      writeTicket(fx, "TASK-bad.md", ["Status"]); // format errors
-      writeTicket(fx, "bad-name.md"); // naming error
+      writeTicket({ fx: fx, name: "TASK-bad.md", sections: ["Status"] }); // format errors
+      writeTicket({ fx: fx, name: "bad-name.md" }); // naming error
       const result = runValidate({
         projectRoot: fx.root,
         worktreeRoot: fx.root,
@@ -1691,7 +1703,7 @@ describe("validate / --fix reports unfixed gates", () => {
   test("omits unfixableGates when --fix is not set", () => {
     const fx = makeFixture();
     try {
-      writeTicket(fx, "TASK-bad.md", ["Status"]);
+      writeTicket({ fx: fx, name: "TASK-bad.md", sections: ["Status"] });
       const result = runValidate({
         projectRoot: fx.root,
         worktreeRoot: fx.root,
@@ -1745,7 +1757,12 @@ describe("validate / status-vocab gate", () => {
   }
 
   /** Each test owns a private mkdtemp fixture; files live only in its ticketsDir. */
-  function writeStatusTicket(fx: Fixture, name: string, statusLines: string[]): void {
+  interface WriteStatusTicketOpts {
+    fx: Fixture;
+    name: string;
+    statusLines: string[];
+  }
+  function writeStatusTicket({ fx, name, statusLines }: WriteStatusTicketOpts): void {
     writeFileSync(join(fx.ticketsDir, name), `# ${name}\n\n${statusLines.join("\n")}\n`);
   }
 
@@ -1758,8 +1775,12 @@ describe("validate / status-vocab gate", () => {
   test("fails on alias and unresolvable status values", () => {
     const fx = makeFixture();
     try {
-      writeStatusTicket(fx, "TASK-alias.md", ["**Status:** in-progress"]);
-      writeStatusTicket(fx, "TASK-weird.md", ["**Status:** On Hold"]);
+      writeStatusTicket({
+        fx: fx,
+        name: "TASK-alias.md",
+        statusLines: ["**Status:** in-progress"],
+      });
+      writeStatusTicket({ fx: fx, name: "TASK-weird.md", statusLines: ["**Status:** On Hold"] });
       const result = runValidate(statusOpts(fx));
       const gate = vocabGate(result);
       expect(gate.pass).toBe(false);
@@ -1776,10 +1797,18 @@ describe("validate / status-vocab gate", () => {
     const fx = makeFixture();
     try {
       STATUS_ENUM.forEach((s, i) =>
-        writeStatusTicket(fx, `TASK-canonical-${i}.md`, [`**Status:** ${s}`])
+        writeStatusTicket({
+          fx: fx,
+          name: `TASK-canonical-${i}.md`,
+          statusLines: [`**Status:** ${s}`],
+        })
       );
       // Colon outside the bold — the reconciliation stub convention.
-      writeStatusTicket(fx, "TASK-dup.md", ["**Status**: duplicate-of-abc1234"]);
+      writeStatusTicket({
+        fx: fx,
+        name: "TASK-dup.md",
+        statusLines: ["**Status**: duplicate-of-abc1234"],
+      });
       // Zero Status lines passes vacuously.
       writeFileSync(join(fx.ticketsDir, "TASK-nostatus.md"), "# TASK-nostatus.md\n\nProse only.\n");
       const result = runValidate(statusOpts(fx));
@@ -1803,7 +1832,9 @@ describe("validate / status-vocab gate", () => {
         ["TASK-f.md", "**Status:** cancelled", "**Status:** Wontfix"],
         ["TASK-g.md", "**Status:** dropped", "**Status:** Wontfix"],
       ];
-      for (const [name, before] of cases) writeStatusTicket(fx, name, [before]);
+      for (const [name, before] of cases) {
+        writeStatusTicket({ fx: fx, name: name, statusLines: [before] });
+      }
 
       const result = runValidate(statusOpts(fx, { fix: true }));
       const gate = vocabGate(result);
@@ -1834,7 +1865,7 @@ describe("validate / status-vocab gate", () => {
   test("leaves unresolvable values untouched and reports the gate as unfixable", () => {
     const fx = makeFixture();
     try {
-      writeStatusTicket(fx, "TASK-hold.md", ["**Status:** On Hold"]);
+      writeStatusTicket({ fx: fx, name: "TASK-hold.md", statusLines: ["**Status:** On Hold"] });
       const original = readFileSync(join(fx.ticketsDir, "TASK-hold.md"), "utf8");
       const result = runValidate(statusOpts(fx, { fix: true }));
       const gate = vocabGate(result);
@@ -1850,7 +1881,7 @@ describe("validate / status-vocab gate", () => {
   test("statusAliases extends the defaults", () => {
     const fx = makeFixture();
     try {
-      writeStatusTicket(fx, "TASK-hold.md", ["**Status:** on hold"]);
+      writeStatusTicket({ fx: fx, name: "TASK-hold.md", statusLines: ["**Status:** on hold"] });
       // Without the alias the value is unresolvable.
       expect(vocabGate(runValidate(statusOpts(fx))).pass).toBe(false);
       // [status.aliases] "on hold" = "Blocked" makes it fixable → canonical.
@@ -1870,10 +1901,14 @@ describe("validate / status-vocab gate", () => {
   test("multi-status file: fixes the fixable line, still fails naming the invalid one", () => {
     const fx = makeFixture();
     try {
-      writeStatusTicket(fx, "TASK-multi.md", [
-        "**Status:** in-progress",
-        "**Status:** On Hold",
-      ]);
+      writeStatusTicket({
+        fx: fx,
+        name: "TASK-multi.md",
+        statusLines: [
+          "**Status:** in-progress",
+          "**Status:** On Hold",
+        ],
+      });
       const result = runValidate(statusOpts(fx, { fix: true }));
       const gate = vocabGate(result);
       expect(gate.pass).toBe(false);
@@ -1892,13 +1927,17 @@ describe("validate / status-vocab gate", () => {
   test("fenced code-block status lines are documentation, not metadata", () => {
     const fx = makeFixture();
     try {
-      writeStatusTicket(fx, "TASK-fenced.md", [
-        "**Status:** Not Started",
-        "```md",
-        "**Status:** Not Started → closed (duplicate)",
-        "**Status**: duplicate-of-epic-llm-queue",
-        "```",
-      ]);
+      writeStatusTicket({
+        fx: fx,
+        name: "TASK-fenced.md",
+        statusLines: [
+          "**Status:** Not Started",
+          "```md",
+          "**Status:** Not Started → closed (duplicate)",
+          "**Status**: duplicate-of-epic-llm-queue",
+          "```",
+        ],
+      });
       // The real header line passes; the fenced legacy lines (one of them
       // unresolvable freeform) must not be flagged or rewritten.
       const checkOnly = runValidate(statusOpts(fx, {}));
@@ -1920,9 +1959,13 @@ describe("validate / status-vocab gate", () => {
   test("annotated canonical statuses keep their annotation when fixed", () => {
     const fx = makeFixture();
     try {
-      writeStatusTicket(fx, "TASK-annotated.md", [
-        "**Status:** ✅ Done (landed on master: stream_tail + bounded tails)",
-      ]);
+      writeStatusTicket({
+        fx: fx,
+        name: "TASK-annotated.md",
+        statusLines: [
+          "**Status:** ✅ Done (landed on master: stream_tail + bounded tails)",
+        ],
+      });
       const result = runValidate(statusOpts(fx, { fix: true }));
       const gate = vocabGate(result);
       expect(gate.pass).toBe(true);
@@ -1972,7 +2015,11 @@ describe("validate / status-vocab gate", () => {
   test("decorated canonical status is fixable and --fix drops the stray bold", () => {
     const fx = makeFixture();
     try {
-      writeStatusTicket(fx, "TASK-decorated.md", ["**Status:** **In Progress**"]);
+      writeStatusTicket({
+        fx: fx,
+        name: "TASK-decorated.md",
+        statusLines: ["**Status:** **In Progress**"],
+      });
       const before = vocabGate(runValidate(statusOpts(fx)));
       expect(before.pass).toBe(false);
       expect(before.findings.map((f) => f.message)).toEqual([
@@ -2053,7 +2100,12 @@ describe("validate / diffBase scoping", () => {
     return { ...fx, diffBase: g("merge-base", "HEAD", "master").trim() };
   }
 
-  function scopeOpts(fx: MergedFixture, gates: GateName[], diffBase?: string) {
+  interface ScopeOpts {
+    fx: MergedFixture;
+    gates: GateName[];
+    diffBase?: string;
+  }
+  function scopeOpts({ fx, gates, diffBase }: ScopeOpts) {
     return {
       projectRoot: fx.root,
       worktreeRoot: fx.root,
@@ -2081,7 +2133,7 @@ describe("validate / diffBase scoping", () => {
     const fx = makeMergedFixture();
     try {
       const result = runValidate(
-        scopeOpts(fx, ["format", "linkage", "status-vocab"], fx.diffBase),
+        scopeOpts({ fx: fx, gates: ["format", "linkage", "status-vocab"], diffBase: fx.diffBase }),
       );
       const msgs = messages(result);
       expect(msgs.some((m) => m.includes("TASK-foreign.md"))).toBe(false);
@@ -2097,7 +2149,7 @@ describe("validate / diffBase scoping", () => {
     const fx = makeMergedFixture();
     try {
       const msgs = messages(
-        runValidate(scopeOpts(fx, ["format", "linkage", "status-vocab"])),
+        runValidate(scopeOpts({ fx: fx, gates: ["format", "linkage", "status-vocab"] })),
       );
       expect(msgs.some((m) => m.includes("TASK-foreign.md"))).toBe(true);
       expect(msgs.some((m) => m.includes("TASK-own-bad.md"))).toBe(true);
@@ -2113,7 +2165,9 @@ describe("validate / diffBase scoping", () => {
       // untracked union must keep it visible to the scoped gates.
       writeFileSync(join(fx.ticketsDir, "TASK-untracked.md"), BROKEN("untracked"));
       const msgs = messages(
-        runValidate(scopeOpts(fx, ["format", "status-vocab"], fx.diffBase)),
+        runValidate(
+          scopeOpts({ fx: fx, gates: ["format", "status-vocab"], diffBase: fx.diffBase }),
+        ),
       );
       expect(msgs.some((m) => m.includes("TASK-untracked.md"))).toBe(true);
     } finally {
@@ -2124,7 +2178,9 @@ describe("validate / diffBase scoping", () => {
   test("naming gate stays global under scoping (cross-file collisions)", () => {
     const fx = makeMergedFixture();
     try {
-      const msgs = messages(runValidate(scopeOpts(fx, ["naming"], fx.diffBase)));
+      const msgs = messages(
+        runValidate(scopeOpts({ fx: fx, gates: ["naming"], diffBase: fx.diffBase })),
+      );
       expect(msgs.some((m) => m.includes("case-insensitive filename collision"))).toBe(true);
     } finally {
       fx.cleanup();
@@ -2140,7 +2196,12 @@ describe("validate / diffBase scoping", () => {
 describe("validate / caveats gate", () => {
   const WITHOUT_CAVEATS = (name: string, type = "FEAT") =>
     `# ${type}-${name}\n\n**Status:** Not Started\n**Priority:** high\n**Effort:** Small\n**Summary:** s\n**Context:** c\n**Acceptance Criteria:** a\n`;
-  const WITH_CAVEATS = (name: string, type = "FEAT", caveats = "TOCTOU, rollback") =>
+  interface WithCaveatsOpts {
+    name: string;
+    type?: string;
+    caveats?: string;
+  }
+  const WITH_CAVEATS = ({ name, type = "FEAT", caveats = "TOCTOU, rollback" }: WithCaveatsOpts) =>
     `${WITHOUT_CAVEATS(name, type)}**Caveats:** ${caveats}\n`;
 
   function git(dir: string, ...args: string[]): string {
@@ -2162,11 +2223,12 @@ describe("validate / caveats gate", () => {
     return { ...fx, diffBase: "HEAD" };
   }
 
-  function scopeOpts(
-    fx: Fixture & { diffBase: string; },
-    gates: GateName[],
-    diffBase?: string,
-  ) {
+  interface CaveatsScopeOpts {
+    fx: Fixture & { diffBase: string; };
+    gates: GateName[];
+    diffBase?: string;
+  }
+  function scopeOpts({ fx, gates, diffBase }: CaveatsScopeOpts) {
     return {
       projectRoot: fx.root,
       worktreeRoot: fx.root,
@@ -2194,7 +2256,7 @@ describe("validate / caveats gate", () => {
     const fx = makeCaveatsFixture();
     try {
       writeFileSync(join(fx.ticketsDir, "FEAT-new.md"), WITHOUT_CAVEATS("new"));
-      const result = runValidate(scopeOpts(fx, ["format"], fx.diffBase));
+      const result = runValidate(scopeOpts({ fx: fx, gates: ["format"], diffBase: fx.diffBase }));
       const formatResult = result.results.find((r) => r.gate === "format");
       expect(formatResult!.pass).toBe(false);
       expect(messages(result).some((m) => m.includes("FEAT-new.md: **Caveats:**"))).toBe(true);
@@ -2206,8 +2268,13 @@ describe("validate / caveats gate", () => {
   test("empty **Caveats:** value fails the same way", () => {
     const fx = makeCaveatsFixture();
     try {
-      writeFileSync(join(fx.ticketsDir, "TASK-blank.md"), WITH_CAVEATS("blank", "TASK", ""));
-      const msgs = messages(runValidate(scopeOpts(fx, ["format"], fx.diffBase)));
+      writeFileSync(
+        join(fx.ticketsDir, "TASK-blank.md"),
+        WITH_CAVEATS({ name: "blank", type: "TASK", caveats: "" }),
+      );
+      const msgs = messages(
+        runValidate(scopeOpts({ fx: fx, gates: ["format"], diffBase: fx.diffBase })),
+      );
       expect(msgs.some((m) => m.includes("TASK-blank.md: **Caveats:**"))).toBe(true);
     } finally {
       fx.cleanup();
@@ -2217,8 +2284,8 @@ describe("validate / caveats gate", () => {
   test("a filled **Caveats:** passes and the legacy committed ticket stays green", () => {
     const fx = makeCaveatsFixture();
     try {
-      writeFileSync(join(fx.ticketsDir, "FEAT-filled.md"), WITH_CAVEATS("filled"));
-      const result = runValidate(scopeOpts(fx, ["format"], fx.diffBase));
+      writeFileSync(join(fx.ticketsDir, "FEAT-filled.md"), WITH_CAVEATS({ name: "filled" }));
+      const result = runValidate(scopeOpts({ fx: fx, gates: ["format"], diffBase: fx.diffBase }));
       const msgs = messages(result);
       expect(result.results.find((r) => r.gate === "format")!.pass).toBe(true);
       expect(msgs.some((m) => m.includes("FEAT-legacy.md"))).toBe(false);
@@ -2233,7 +2300,7 @@ describe("validate / caveats gate", () => {
   test("a full scan (no diff base) never enforces Caveats on legacy files", () => {
     const fx = makeCaveatsFixture();
     try {
-      const result = runValidate(scopeOpts(fx, ["format"]));
+      const result = runValidate(scopeOpts({ fx: fx, gates: ["format"] }));
       const msgs = messages(result);
       expect(msgs.some((m) => m.includes("**Caveats:**") && !m.includes("caveats coverage:"))).toBe(
         false,
@@ -2249,7 +2316,7 @@ describe("validate / caveats gate", () => {
     try {
       writeFileSync(join(fx.ticketsDir, "FIX-exempt.md"), WITHOUT_CAVEATS("exempt", "FIX"));
       writeFileSync(join(fx.ticketsDir, "IMPROVE-also.md"), WITHOUT_CAVEATS("also", "IMPROVE"));
-      const result = runValidate(scopeOpts(fx, ["format"], fx.diffBase));
+      const result = runValidate(scopeOpts({ fx: fx, gates: ["format"], diffBase: fx.diffBase }));
       expect(result.results.find((r) => r.gate === "format")!.pass).toBe(true);
     } finally {
       fx.cleanup();

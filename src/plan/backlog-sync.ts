@@ -123,7 +123,13 @@ function makeMapRow(file: string): string {
   return `| [${file.replace(/\.md$/, "")}](${file}) | |`;
 }
 
-function addMapRow(backlogDir: string, index: string, file: string): boolean {
+interface AddMapRowOpts {
+  backlogDir: string;
+  index: string;
+  file: string;
+}
+
+function addMapRow({ backlogDir, index, file }: AddMapRowOpts): boolean {
   const path = join(backlogDir, index);
   if (!existsSync(path)) return false;
   const lines = readFileSync(path, "utf8").split("\n");
@@ -146,7 +152,13 @@ function addMapRow(backlogDir: string, index: string, file: string): boolean {
   return true;
 }
 
-function dropPhantomRow(backlogDir: string, index: string, row: FileMapRow): boolean {
+interface DropPhantomRowOpts {
+  backlogDir: string;
+  index: string;
+  row: FileMapRow;
+}
+
+function dropPhantomRow({ backlogDir, index, row }: DropPhantomRowOpts): boolean {
   const path = join(backlogDir, index);
   if (!existsSync(path)) return false;
   const lines = readFileSync(path, "utf8").split("\n");
@@ -171,7 +183,7 @@ export function applyFixes(backlogDir: string, result: SyncResult): FixReport {
     const targetIndex = f.startsWith("open-")
       ? BACKLOG_OPEN_INDEX
       : BACKLOG_PRIORITY_INDEX;
-    if (addMapRow(backlogDir, targetIndex, f)) {
+    if (addMapRow({ backlogDir: backlogDir, index: targetIndex, file: f })) {
       report.added.push(`${f}: added to ${targetIndex} file map`);
       report.changed = true;
     }
@@ -184,7 +196,7 @@ export function applyFixes(backlogDir: string, result: SyncResult): FixReport {
     a.index === b.index ? b.row.line - a.row.line : a.index < b.index ? -1 : 1
   );
   for (const p of droppable) {
-    if (dropPhantomRow(backlogDir, p.index, p.row)) {
+    if (dropPhantomRow({ backlogDir: backlogDir, index: p.index, row: p.row })) {
       report.dropped.push(`${p.index}:${p.row.line}: dropped phantom row (${p.row.file})`);
       report.changed = true;
     }

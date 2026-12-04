@@ -32,26 +32,37 @@ export interface RebaseResult {
   autoResolved: string[];
 }
 
-export function rebaseWithPlanReconciliation(
-  root: string,
-  target: string,
-  planDir: string,
-  ticketsPath: string,
+interface RebaseWithPlanReconciliationOpts {
+  root: string;
+  target: string;
+  planDir: string;
+  ticketsPath: string;
   /** GPG pin flags for the rebase replays and the final amend commit
    * (BUG-reconcile-conflicts GPG): `git rebase` re-signs the whole replayed
    * tail, so the flags must wrap the rebase invocation itself, not only the
    * reconcile amend. */
-  signFlags: string[] = [],
+  signFlags?: string[];
   /** Pass git's native `--autostash`: tracked working-tree changes are
    * stashed before the rebase and popped after it completes. git keeps the
    * stash when the pop conflicts, so user work is never dropped. Untracked
    * files are never stashed. */
-  autostash = false,
+  autostash?: boolean;
+}
+
+export function rebaseWithPlanReconciliation(
+  {
+    root,
+    target,
+    planDir,
+    ticketsPath,
+    signFlags = [],
+    autostash = false,
+  }: RebaseWithPlanReconciliationOpts,
 ): RebaseResult {
   // A contained target means there is nothing to replay, but `git rebase` still
   // rewrites and re-signs the branch's whole tail byte-identically - and each
   // round feeds its own rewritten SHAs back as the next round's range.
-  if (isAncestorOf(root, target, "HEAD")) {
+  if (isAncestorOf({ root: root, ancestor: target, descendant: "HEAD" })) {
     const branch = runGit(root, "rev-parse", "--abbrev-ref", "HEAD").stdout.trim();
     log("info", `'${target}' is already contained in '${branch}' - nothing to rebase.`);
     return {
@@ -90,7 +101,12 @@ export function rebaseWithPlanReconciliation(
   if (result.exitCode === 0 && generatedConflicts.length > 0) {
     // One regeneration + one amend for the whole replayed tail, instead of
     // one regeneration per replayed commit.
-    completeGeneratedReconcile(root, planDir, ticketsPath, signFlags);
+    completeGeneratedReconcile({
+      root: root,
+      planDir: planDir,
+      ticketsPath: ticketsPath,
+      signFlags: signFlags,
+    });
   }
 
   return { exitCode: 0, output, generatedConflicts, autoResolved };

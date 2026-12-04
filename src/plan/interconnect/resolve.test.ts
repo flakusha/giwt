@@ -32,7 +32,11 @@ function maps(
 describe("buildResolution", () => {
   test("undefined index path resolves slugs only, no findings", () => {
     const findings: InterconnectFinding[] = [];
-    const res = buildResolution(snapshot([".plan/tickets/TASK-one.md"]), undefined, findings);
+    const res = buildResolution({
+      snapshot: snapshot([".plan/tickets/TASK-one.md"]),
+      indexPath: undefined,
+      findings: findings,
+    });
     expect(res.bySlug.get("TASK-one")).toBe(".plan/tickets/TASK-one.md");
     expect(res.byExtid.size).toBe(0);
     expect(findings).toEqual([]);
@@ -40,11 +44,11 @@ describe("buildResolution", () => {
 
   test("missing index file degrades with a warn finding", () => {
     const findings: InterconnectFinding[] = [];
-    const res = buildResolution(
-      snapshot([".plan/tickets/TASK-one.md"]),
-      join(scratchRoot(), "definitely-missing-index.json"),
-      findings,
-    );
+    const res = buildResolution({
+      snapshot: snapshot([".plan/tickets/TASK-one.md"]),
+      indexPath: join(scratchRoot(), "definitely-missing-index.json"),
+      findings: findings,
+    });
     expect(res.byExtid.size).toBe(0);
     expect(findings[0]?.message).toContain("ticket index missing");
   });
@@ -55,7 +59,9 @@ describe("buildResolution", () => {
       const indexPath = join(root, "index.json");
       writeFileSync(indexPath, "{ not json");
       const findings: InterconnectFinding[] = [];
-      expect(() => buildResolution(snapshot([]), indexPath, findings)).toThrow(indexPath);
+      expect(() =>
+        buildResolution({ snapshot: snapshot([]), indexPath: indexPath, findings: findings })
+      ).toThrow(indexPath);
       expect(findings).toEqual([]);
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -75,11 +81,11 @@ describe("buildResolution", () => {
         }),
       );
       const findings: InterconnectFinding[] = [];
-      const res = buildResolution(
-        snapshot([".plan/tickets/TASK-one.md"]),
-        indexPath,
-        findings,
-      );
+      const res = buildResolution({
+        snapshot: snapshot([".plan/tickets/TASK-one.md"]),
+        indexPath: indexPath,
+        findings: findings,
+      });
       expect(res.byExtid.get("EXT-1")).toBe(".plan/tickets/TASK-one.md");
       expect(res.byExtid.has("EXT-2")).toBe(false);
       expect(res.byExtid.has("EXT-3")).toBe(false);
@@ -92,11 +98,11 @@ describe("buildResolution", () => {
 
 describe("resolveRef", () => {
   const findings: InterconnectFinding[] = [];
-  const res = buildResolution(
-    snapshot([".plan/tickets/FEAT-036-add-foo.md", ".plan/tickets/TASK-one.md"]),
-    undefined,
-    findings,
-  );
+  const res = buildResolution({
+    snapshot: snapshot([".plan/tickets/FEAT-036-add-foo.md", ".plan/tickets/TASK-one.md"]),
+    indexPath: undefined,
+    findings: findings,
+  });
 
   test("path-escaping refs are rejected with an error finding", () => {
     expect(resolveRef("a.md", "../outside", res, findings)).toBeNull();

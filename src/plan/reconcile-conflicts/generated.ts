@@ -32,7 +32,13 @@ import { genDocs } from "../gen-docs";
 import { atomicWrite, fromRoot, repoPath, runGit, unmergedStages } from "./git-io";
 import { asRecord, mergeIndexRecords } from "./json-merge";
 
-function generatedPaths(root: string, planDir: string, ticketsPath: string): string[] {
+interface GeneratedPathsOpts {
+  root: string;
+  planDir: string;
+  ticketsPath: string;
+}
+
+function generatedPaths({ root, planDir, ticketsPath }: GeneratedPathsOpts): string[] {
   return [
     ...indexArtifactPaths(fromRoot(root, ticketsPath)),
     fromRoot(root, `${planDir}/code-map.json`),
@@ -41,11 +47,17 @@ function generatedPaths(root: string, planDir: string, ticketsPath: string): str
   ].map((path) => repoPath(root, path));
 }
 
-function readStage(root: string, path: string, stage: number) {
+interface ReadStageOpts {
+  root: string;
+  path: string;
+  stage: number;
+}
+
+function readStage({ root, path, stage }: ReadStageOpts) {
   return asRecord(runGit(root, "show", `:${stage}:${path}`).stdout);
 }
 
-function regenerate(root: string, planDir: string, ticketsPath: string): void {
+function regenerate({ root, planDir, ticketsPath }: GeneratedPathsOpts): void {
   const ticketsDir = fromRoot(root, ticketsPath);
   const indexPath = legacyIndexPath(ticketsDir);
   if (existsSync(indexPath) || existsSync(manifestPathOf(ticketsDir))) {
@@ -85,7 +97,7 @@ export function resolveGenerated(
   const isIndexArtifact = (path: string): boolean =>
     path.startsWith(`${ticketsRel}/`) && /^index(\.[A-Za-z0-9_-]+)?\.json$/.test(basename(path));
   const known = new Set([
-    ...generatedPaths(root, planDir, ticketsPath),
+    ...generatedPaths({ root: root, planDir: planDir, ticketsPath: ticketsPath }),
     ...unmerged.filter(isIndexArtifact),
   ]);
   if (unmerged.length === 0) return [];
@@ -113,11 +125,11 @@ export function resolveGenerated(
     (path) => isIndexArtifact(path) && basename(path) !== MANIFEST_NAME,
   );
   for (const path of indexConflicts) {
-    const merged = mergeIndexRecords(
-      readStage(root, path, 1),
-      readStage(root, path, 2),
-      readStage(root, path, 3),
-    );
+    const merged = mergeIndexRecords({
+      base: readStage({ root: root, path: path, stage: 1 }),
+      ours: readStage({ root: root, path: path, stage: 2 }),
+      theirs: readStage({ root: root, path: path, stage: 3 }),
+    });
     atomicWrite(fromRoot(root, path), `${JSON.stringify(merged.value, null, 2)}\n`);
     if (basename(path) === LEGACY_INDEX) writeIndexStamp(fromRoot(root, path));
     if (merged.conflicts.length > 0) {
@@ -182,14 +194,18 @@ export function resolveGenerated(
  * absent on a fresh clone or CI runner — an unsigned commit with no error.
  * Mirrors scopedSignFlags(); empty/absent key degrades to [].
  */
+interface CompleteGeneratedReconcileOpts {
+  root: string;
+  planDir: string;
+  ticketsPath: string;
+  signFlags?: string[];
+}
+
 export function completeGeneratedReconcile(
-  root: string,
-  planDir: string,
-  ticketsPath: string,
-  signFlags: string[] = [],
+  { root, planDir, ticketsPath, signFlags = [] }: CompleteGeneratedReconcileOpts,
 ): void {
-  regenerate(root, planDir, ticketsPath);
-  const paths = generatedPaths(root, planDir, ticketsPath);
+  regenerate({ root: root, planDir: planDir, ticketsPath: ticketsPath });
+  const paths = generatedPaths({ root: root, planDir: planDir, ticketsPath: ticketsPath });
   // A repo-ignored artifact stays untracked: `git add -f` re-adds ignored
   // files, which would undo the repo's retirement of them.
   const ignored = repoIgnoredPaths(root, paths);

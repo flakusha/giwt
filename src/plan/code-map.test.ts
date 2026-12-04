@@ -37,7 +37,14 @@ function makeFixture(): Fixture {
   };
 }
 
-function writePlan(root: string, dir: string, file: string, content: string): void {
+interface WritePlanOpts {
+  root: string;
+  dir: string;
+  file: string;
+  content: string;
+}
+
+function writePlan({ root, dir, file, content }: WritePlanOpts): void {
   const dirPath = join(root, dir);
   mkdirSync(dirPath, { recursive: true });
   writeFileSync(join(dirPath, file), content);
@@ -49,9 +56,9 @@ describe("collectMdFiles", () => {
   test("collects all .md files in a directory", () => {
     const fx = makeFixture();
     try {
-      writePlan(fx.root, ".plan/tickets", "TASK-foo.md", "# Foo");
-      writePlan(fx.root, ".plan/tickets", "BUG-bar.md", "# Bar");
-      writePlan(fx.root, ".plan/tickets", "not-md.txt", "text");
+      writePlan({ root: fx.root, dir: ".plan/tickets", file: "TASK-foo.md", content: "# Foo" });
+      writePlan({ root: fx.root, dir: ".plan/tickets", file: "BUG-bar.md", content: "# Bar" });
+      writePlan({ root: fx.root, dir: ".plan/tickets", file: "not-md.txt", content: "text" });
       const files = collectMdFiles({ projectRoot: fx.root, dir: ".plan/tickets" });
       expect(files).toHaveLength(2);
       expect(files.some((f) => f.endsWith("TASK-foo.md"))).toBe(true);
@@ -73,8 +80,8 @@ describe("collectMdFiles", () => {
   test("skips node_modules and .git", () => {
     const fx = makeFixture();
     try {
-      writePlan(fx.root, "docs", "real.md", "# Real");
-      writePlan(fx.root, "node_modules", "fake.md", "# Fake");
+      writePlan({ root: fx.root, dir: "docs", file: "real.md", content: "# Real" });
+      writePlan({ root: fx.root, dir: "node_modules", file: "fake.md", content: "# Fake" });
       const files = collectMdFiles({ projectRoot: fx.root, dir: "docs" });
       expect(files).toHaveLength(1);
       expect(files[0]).toContain("real.md");
@@ -86,8 +93,8 @@ describe("collectMdFiles", () => {
   test("walks subdirectories recursively", () => {
     const fx = makeFixture();
     try {
-      writePlan(fx.root, "docs/spec", "a.md", "# A");
-      writePlan(fx.root, "docs/spec/sub", "b.md", "# B");
+      writePlan({ root: fx.root, dir: "docs/spec", file: "a.md", content: "# A" });
+      writePlan({ root: fx.root, dir: "docs/spec/sub", file: "b.md", content: "# B" });
       const files = collectMdFiles({ projectRoot: fx.root, dir: "docs" });
       expect(files).toHaveLength(2);
     } finally {
@@ -102,12 +109,12 @@ describe("buildMap", () => {
   test("builds reverse index from plan markdown", () => {
     const fx = makeFixture();
     try {
-      writePlan(
-        fx.root,
-        ".plan/tickets",
-        "TASK-foo.md",
-        "# TASK: Foo\n\nTouches `src/utils/config.ts` and src/commands/plan.ts",
-      );
+      writePlan({
+        root: fx.root,
+        dir: ".plan/tickets",
+        file: "TASK-foo.md",
+        content: "# TASK: Foo\n\nTouches `src/utils/config.ts` and src/commands/plan.ts",
+      });
       const map = buildMap(fx.root, [{ dir: ".plan/tickets", kind: "ticket" }]);
       expect(Object.keys(map)).toHaveLength(2);
       expect(map["src/utils/config.ts"]).toBeDefined();
@@ -120,18 +127,18 @@ describe("buildMap", () => {
   test("sorts entries by source path", () => {
     const fx = makeFixture();
     try {
-      writePlan(
-        fx.root,
-        ".plan/tickets",
-        "a-ticket.md",
-        "see src/shared.ts",
-      );
-      writePlan(
-        fx.root,
-        ".plan/epics",
-        "z-epic.md",
-        "see src/shared.ts",
-      );
+      writePlan({
+        root: fx.root,
+        dir: ".plan/tickets",
+        file: "a-ticket.md",
+        content: "see src/shared.ts",
+      });
+      writePlan({
+        root: fx.root,
+        dir: ".plan/epics",
+        file: "z-epic.md",
+        content: "see src/shared.ts",
+      });
       const map = buildMap(fx.root, [
         { dir: ".plan/tickets", kind: "ticket" },
         { dir: ".plan/epics", kind: "epic" },
@@ -162,12 +169,12 @@ describe("buildMap", () => {
   test("deduplicates refs from same file", () => {
     const fx = makeFixture();
     try {
-      writePlan(
-        fx.root,
-        ".plan/tickets",
-        "TASK-foo.md",
-        "see src/foo.ts and src/foo.ts again",
-      );
+      writePlan({
+        root: fx.root,
+        dir: ".plan/tickets",
+        file: "TASK-foo.md",
+        content: "see src/foo.ts and src/foo.ts again",
+      });
       const map = buildMap(fx.root, [{ dir: ".plan/tickets", kind: "ticket" }]);
       expect(map["src/foo.ts"]).toHaveLength(1);
     } finally {
@@ -182,11 +189,36 @@ describe("packageSources + packages scan", () => {
   test("indexes top-level packages, ignores nested, sorted", () => {
     const fx = makeFixture();
     try {
-      writePlan(fx.root, "packages/b", "README.md", "b sees src/b.ts");
-      writePlan(fx.root, "packages/b", "package.json", "{\"name\":\"b\"}");
-      writePlan(fx.root, "packages/b/nested", "ignored.md", "nested sees src/nested.ts");
-      writePlan(fx.root, "packages/a", "README.md", "a sees src/a.ts");
-      writePlan(fx.root, "packages/a", "package.json", "{\"name\":\"a\"}");
+      writePlan({
+        root: fx.root,
+        dir: "packages/b",
+        file: "README.md",
+        content: "b sees src/b.ts",
+      });
+      writePlan({
+        root: fx.root,
+        dir: "packages/b",
+        file: "package.json",
+        content: "{\"name\":\"b\"}",
+      });
+      writePlan({
+        root: fx.root,
+        dir: "packages/b/nested",
+        file: "ignored.md",
+        content: "nested sees src/nested.ts",
+      });
+      writePlan({
+        root: fx.root,
+        dir: "packages/a",
+        file: "README.md",
+        content: "a sees src/a.ts",
+      });
+      writePlan({
+        root: fx.root,
+        dir: "packages/a",
+        file: "package.json",
+        content: "{\"name\":\"a\"}",
+      });
       writeFileSync(join(fx.root, "packages", "file.txt"), "not a dir");
 
       const sources = packageSources(fx.root);
@@ -343,7 +375,7 @@ describe("findStale", () => {
     const fx = makeFixture();
     try {
       // Create one file that exists
-      writePlan(fx.root, "src", "real.ts", "export const x = 1;");
+      writePlan({ root: fx.root, dir: "src", file: "real.ts", content: "export const x = 1;" });
       const map: CodeMap = {
         "src/real.ts": [{ kind: "ticket", source: "a.md" }],
         "src/ghost.ts": [{ kind: "ticket", source: "b.md" }],
@@ -359,7 +391,7 @@ describe("findStale", () => {
   test("returns empty when all paths exist", () => {
     const fx = makeFixture();
     try {
-      writePlan(fx.root, "src", "real.ts", "export const x = 1;");
+      writePlan({ root: fx.root, dir: "src", file: "real.ts", content: "export const x = 1;" });
       const map: CodeMap = {
         "src/real.ts": [{ kind: "ticket", source: "a.md" }],
       };

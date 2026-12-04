@@ -42,13 +42,15 @@ function unionValues(left: unknown[], right: unknown[]): unknown[] {
   return values;
 }
 
-function mergeValue(
-  base: unknown,
-  ours: unknown,
-  theirs: unknown,
-  path: string,
-  conflicts: string[],
-): unknown {
+interface MergeValueOpts {
+  base: unknown;
+  ours: unknown;
+  theirs: unknown;
+  path: string;
+  conflicts: string[];
+}
+
+function mergeValue({ base, ours, theirs, path, conflicts }: MergeValueOpts): unknown {
   if (sameValue(ours, theirs)) return ours;
   if (sameValue(base, ours)) return theirs;
   if (sameValue(base, theirs)) return ours;
@@ -61,13 +63,13 @@ function mergeValue(
       ...Object.keys(theirs),
     ]);
     for (const key of keys) {
-      merged[key] = mergeValue(
-        isRecord(base) ? base[key] : undefined,
-        ours[key],
-        theirs[key],
-        `${path}.${key}`,
-        conflicts,
-      );
+      merged[key] = mergeValue({
+        base: isRecord(base) ? base[key] : undefined,
+        ours: ours[key],
+        theirs: theirs[key],
+        path: `${path}.${key}`,
+        conflicts: conflicts,
+      });
     }
     return merged;
   }
@@ -75,14 +77,24 @@ function mergeValue(
   return ours;
 }
 
+interface MergeIndexRecordsOpts {
+  base: JsonRecord;
+  ours: JsonRecord;
+  theirs: JsonRecord;
+}
+
 export function mergeIndexRecords(
-  base: JsonRecord,
-  ours: JsonRecord,
-  theirs: JsonRecord,
+  { base, ours, theirs }: MergeIndexRecordsOpts,
 ): JsonMergeResult {
   const conflicts: string[] = [];
   return {
-    value: mergeValue(base, ours, theirs, "index", conflicts) as JsonRecord,
+    value: mergeValue({
+      base: base,
+      ours: ours,
+      theirs: theirs,
+      path: "index",
+      conflicts: conflicts,
+    }) as JsonRecord,
     conflicts,
   };
 }

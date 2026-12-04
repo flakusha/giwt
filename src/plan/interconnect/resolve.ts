@@ -39,10 +39,14 @@ export interface ResolutionMaps {
 
 /** Resolution maps from the snapshot (exact basenames) plus the ticket
  * index (extid → source), the index iterated in canonical order. */
+interface BuildResolutionOpts {
+  snapshot: SnapshotFile[];
+  indexPath: string | undefined;
+  findings: InterconnectFinding[];
+}
+
 export function buildResolution(
-  snapshot: SnapshotFile[],
-  indexPath: string | undefined,
-  findings: InterconnectFinding[],
+  { snapshot, indexPath, findings }: BuildResolutionOpts,
 ): ResolutionMaps {
   const bySlug = new Map<string, string>();
   for (const f of snapshot) bySlug.set(basename(f.rel).replace(/\.md$/, ""), f.rel);
@@ -76,6 +80,7 @@ export function buildResolution(
  * naming FEAT-036-add-foo.md). Anything else is an error finding naming
  * file, field, and path — never a guess.
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility
 export function resolveRef(
   file: string,
   ref: string,

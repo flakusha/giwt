@@ -99,7 +99,13 @@ function makeRepo(): Fixture {
 /** `integration` appends `integrationLines`, `feature` appends
  *  `featureLines`; both sides touch the append point after the shared base
  *  line, so the rebase replay genuinely conflicts. Leaves HEAD on main. */
-function diverge(root: string, integrationLines: string[], featureLines: string[]): void {
+interface DivergeOpts {
+  root: string;
+  integrationLines: string[];
+  featureLines: string[];
+}
+
+function diverge({ root, integrationLines, featureLines }: DivergeOpts): void {
   git(root, "checkout", "-qb", "integration");
   writeFileSync(join(root, "shared.txt"), `a\n${integrationLines.join("\n")}\n`);
   git(root, "add", "shared.txt");
@@ -153,13 +159,18 @@ describe("rebaseWithPlanReconciliation strict-superset auto-resolve", () => {
     const fixtureValue = makeRepo();
     const { root } = fixtureValue;
     try {
-      diverge(root, ["shared"], ["shared", "extra"]);
+      diverge({ root: root, integrationLines: ["shared"], featureLines: ["shared", "extra"] });
       git(root, "checkout", "-q", "feature");
 
       let out = "";
       let result!: RebaseResult;
       out = await capture(() => {
-        result = rebaseWithPlanReconciliation(root, "integration", "plan", "plan/tickets");
+        result = rebaseWithPlanReconciliation({
+          root: root,
+          target: "integration",
+          planDir: "plan",
+          ticketsPath: "plan/tickets",
+        });
       });
 
       expect(result.exitCode).toBe(0);
@@ -181,13 +192,18 @@ describe("rebaseWithPlanReconciliation strict-superset auto-resolve", () => {
     try {
       // integration appended both lines, feature only one: during the replay
       // ours (the new base) is the strict superset.
-      diverge(root, ["shared", "extra"], ["shared"]);
+      diverge({ root: root, integrationLines: ["shared", "extra"], featureLines: ["shared"] });
       git(root, "checkout", "-q", "feature");
 
       let out = "";
       let result!: RebaseResult;
       out = await capture(() => {
-        result = rebaseWithPlanReconciliation(root, "integration", "plan", "plan/tickets");
+        result = rebaseWithPlanReconciliation({
+          root: root,
+          target: "integration",
+          planDir: "plan",
+          ticketsPath: "plan/tickets",
+        });
       });
 
       expect(result.exitCode).toBe(0);
@@ -218,7 +234,12 @@ describe("rebaseWithPlanReconciliation strict-superset auto-resolve", () => {
       let out = "";
       let result!: RebaseResult;
       out = await capture(() => {
-        result = rebaseWithPlanReconciliation(root, "integration", "plan", "plan/tickets");
+        result = rebaseWithPlanReconciliation({
+          root: root,
+          target: "integration",
+          planDir: "plan",
+          ticketsPath: "plan/tickets",
+        });
       });
 
       expect(result.exitCode).not.toBe(0);

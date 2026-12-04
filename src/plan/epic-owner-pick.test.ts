@@ -68,47 +68,79 @@ describe("splitEpicCandidates", () => {
 
 describe("pickEpicOwner", () => {
   test("first existing slug wins", () => {
-    expect(pickEpicOwner("epic-assistant-gm-flows, epic-chat-lifecycle-moderation", SLUGS, TITLES))
+    expect(
+      pickEpicOwner({
+        value: "epic-assistant-gm-flows, epic-chat-lifecycle-moderation",
+        slugs: SLUGS,
+        titles: TITLES,
+      }),
+    )
       .toBe("epic-assistant-gm-flows");
-    expect(pickEpicOwner("epic-chat-lifecycle-moderation, epic-assistant-gm-flows", SLUGS, TITLES))
+    expect(
+      pickEpicOwner({
+        value: "epic-chat-lifecycle-moderation, epic-assistant-gm-flows",
+        slugs: SLUGS,
+        titles: TITLES,
+      }),
+    )
       .toBe("epic-chat-lifecycle-moderation");
   });
 
   test("skips a dangling first candidate for the first that resolves", () => {
-    expect(pickEpicOwner("epic-missing, epic-housing", SLUGS, TITLES)).toBe("epic-housing");
+    expect(pickEpicOwner({ value: "epic-missing, epic-housing", slugs: SLUGS, titles: TITLES }))
+      .toBe("epic-housing");
   });
 
   test("exact legacy title resolves; near-miss does not", () => {
-    expect(pickEpicOwner("Character Core System", SLUGS, TITLES)).toBe(
+    expect(pickEpicOwner({ value: "Character Core System", slugs: SLUGS, titles: TITLES })).toBe(
       "epic-character-core-system",
     );
-    expect(pickEpicOwner("Avatar Alpha Channel + VN Layering", SLUGS, TITLES))
+    expect(
+      pickEpicOwner({ value: "Avatar Alpha Channel + VN Layering", slugs: SLUGS, titles: TITLES }),
+    )
       .toBe("epic-avatar-alpha-vn-layering");
-    expect(pickEpicOwner("character core system", SLUGS, TITLES)).toBeNull();
+    expect(pickEpicOwner({ value: "character core system", slugs: SLUGS, titles: TITLES }))
+      .toBeNull();
   });
 
   test("title/slug mix resolves through the table", () => {
-    expect(pickEpicOwner("Avatar Alpha Channel + VN Layering; Visual Novel Mode", SLUGS, TITLES))
+    expect(
+      pickEpicOwner({
+        value: "Avatar Alpha Channel + VN Layering; Visual Novel Mode",
+        slugs: SLUGS,
+        titles: TITLES,
+      }),
+    )
       .toBe("epic-avatar-alpha-vn-layering");
   });
 
   test("whole-value exact title wins over splitting on its separator", () => {
-    expect(pickEpicOwner("Wardrobe / Loadout Avatar Variants", SLUGS, {
-      ...TITLES,
-      "Wardrobe / Loadout Avatar Variants": "epic-wardrobe-avatar-variants",
+    expect(pickEpicOwner({
+      value: "Wardrobe / Loadout Avatar Variants",
+      slugs: SLUGS,
+      titles: {
+        ...TITLES,
+        "Wardrobe / Loadout Avatar Variants": "epic-wardrobe-avatar-variants",
+      },
     })).toBe("epic-wardrobe-avatar-variants");
   });
 
   test("unresolvable values return null", () => {
-    expect(pickEpicOwner("NPC/Actor System, NPC Navigation", SLUGS, TITLES)).toBeNull();
-    expect(pickEpicOwner("proposed:epic-3d-avatars", SLUGS, TITLES)).toBeNull();
-    expect(pickEpicOwner("Epic 26 (Avatar & Expression)", SLUGS, TITLES)).toBeNull();
-    expect(pickEpicOwner("(none)", SLUGS, TITLES)).toBeNull();
-    expect(pickEpicOwner("", SLUGS, TITLES)).toBeNull();
+    expect(
+      pickEpicOwner({ value: "NPC/Actor System, NPC Navigation", slugs: SLUGS, titles: TITLES }),
+    ).toBeNull();
+    expect(pickEpicOwner({ value: "proposed:epic-3d-avatars", slugs: SLUGS, titles: TITLES }))
+      .toBeNull();
+    expect(pickEpicOwner({ value: "Epic 26 (Avatar & Expression)", slugs: SLUGS, titles: TITLES }))
+      .toBeNull();
+    expect(pickEpicOwner({ value: "(none)", slugs: SLUGS, titles: TITLES })).toBeNull();
+    expect(pickEpicOwner({ value: "", slugs: SLUGS, titles: TITLES })).toBeNull();
   });
 
   test("already-canonical single slug passes through", () => {
-    expect(pickEpicOwner("epic-housing", SLUGS, TITLES)).toBe("epic-housing");
+    expect(pickEpicOwner({ value: "epic-housing", slugs: SLUGS, titles: TITLES })).toBe(
+      "epic-housing",
+    );
   });
 });
 

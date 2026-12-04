@@ -292,12 +292,12 @@ describe("rebase no-op detection (8dc674e)", () => {
     const config = makeRepo();
     const before = git(["rev-parse", "HEAD"], wtPath).trim();
 
-    const result = rebaseWithPlanReconciliation(
-      wtPath,
-      TARGET,
-      config.settings.paths.planDir,
-      config.settings.paths.tickets,
-    );
+    const result = rebaseWithPlanReconciliation({
+      root: wtPath,
+      target: TARGET,
+      planDir: config.settings.paths.planDir,
+      ticketsPath: config.settings.paths.tickets,
+    });
     expect(result.exitCode).toBe(0);
     expect(result.generatedConflicts).toEqual([]);
     // git rebase would emit its own "Current branch ... is up to date" line;

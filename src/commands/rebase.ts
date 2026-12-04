@@ -156,14 +156,14 @@ export async function rebase(
   const preHead = gitSync(wtPath, "rev-parse", "HEAD").trim();
   const pre = walkRange({ root: wtPath, range: `${target}..HEAD`, noMerges: true });
 
-  const result = rebaseWithPlanReconciliation(
-    wtPath,
-    target,
-    config.settings.paths.planDir,
-    config.settings.paths.tickets,
-    scopedSignFlags(config.agentGpgKeyId),
-    autostash,
-  );
+  const result = rebaseWithPlanReconciliation({
+    root: wtPath,
+    target: target,
+    planDir: config.settings.paths.planDir,
+    ticketsPath: config.settings.paths.tickets,
+    signFlags: scopedSignFlags(config.agentGpgKeyId),
+    autostash: autostash,
+  });
 
   reportAutoResolved(result);
 
