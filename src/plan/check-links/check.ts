@@ -46,6 +46,7 @@ export interface LinkCheckResult {
  * Check one markdown file for broken internal links + orphan TASK refs.
  * `ticketFiles` is a Set of basenames from the tickets dir for fuzzy matching.
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- exported from src/index.ts (public compatibility promise)
 export function checkFile(
   file: string,
   projectRoot: string,
@@ -105,11 +106,17 @@ export function checkFile(
 }
 
 /** Check a TS source file's comments for stale `.plan/` + `docs/` refs. */
-export function checkSrcComments(
-  file: string,
-  projectRoot: string,
-  ticketsDir: string,
-): BrokenCommentCitation[] {
+interface CheckSrcCommentsOpts {
+  file: string;
+  projectRoot: string;
+  ticketsDir: string;
+}
+
+export function checkSrcComments({
+  file,
+  projectRoot,
+  ticketsDir,
+}: CheckSrcCommentsOpts): BrokenCommentCitation[] {
   const broken: BrokenCommentCitation[] = [];
   if (!existsSync(file)) return broken;
 
@@ -133,6 +140,7 @@ export function checkSrcComments(
 }
 
 /** Run full link check across markdown + source files. */
+// oxlint-disable-next-line giwt-style/options-object-params -- exported from src/index.ts (public compatibility promise)
 export function runLinkCheck(
   projectRoot: string,
   scanDirs: string[],
@@ -168,7 +176,7 @@ export function runLinkCheck(
   const srcFiles = collectSrcFiles(projectRoot, srcDir);
   const brokenComments: BrokenCommentCitation[] = [];
   for (const file of srcFiles) {
-    brokenComments.push(...checkSrcComments(file, projectRoot, ticketsDir));
+    brokenComments.push(...checkSrcComments({ file, projectRoot, ticketsDir }));
   }
 
   return {

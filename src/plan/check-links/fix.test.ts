@@ -37,7 +37,12 @@ describe("applyLinkFixes", () => {
     // The target moved: it now lives in docs/deep/, not next to guide.md.
     writeFileSync(join(root, "docs", "deep", "renamed.md"), "# Renamed\n");
 
-    const res = applyLinkFixes(root, SCAN_DIRS, join(".plan", "tickets"), "src");
+    const res = applyLinkFixes({
+      projectRoot: root,
+      scanDirs: SCAN_DIRS,
+      ticketsDir: join(".plan", "tickets"),
+      srcDir: "src",
+    });
     expect(res.fixed.length).toBe(2);
     const text = readFileSync(join(root, "docs", "guide.md"), "utf8");
     expect(text).toBe("see [old](./deep/renamed.md) and [ref][r]\n\n[r]: ./deep/renamed.md\n");
@@ -49,7 +54,12 @@ describe("applyLinkFixes", () => {
     const epic = join(root, ".plan", "epics.md");
     writeFileSync(epic, "| TASK-add-trace | open |\n");
 
-    const res = applyLinkFixes(root, [".plan"], join(".plan", "tickets"), "src");
+    const res = applyLinkFixes({
+      projectRoot: root,
+      scanDirs: [".plan"],
+      ticketsDir: join(".plan", "tickets"),
+      srcDir: "src",
+    });
     expect(res.fixed).toContainEqual({
       file: epic,
       kind: "task-ref",
@@ -68,7 +78,12 @@ describe("applyLinkFixes", () => {
     const doc = join(root, ".plan", "doc.md");
     writeFileSync(doc, "TASK-add-trace-fatal and TASK-add-trace\n");
 
-    const res = applyLinkFixes(root, [".plan"], join(".plan", "tickets"), "src");
+    const res = applyLinkFixes({
+      projectRoot: root,
+      scanDirs: [".plan"],
+      ticketsDir: join(".plan", "tickets"),
+      srcDir: "src",
+    });
     // TASK-add-trace-fatal resolves as a prefix of -extra too... ambiguity
     // between the two exact files must NOT corrupt the longer ref.
     const text = readFileSync(doc, "utf8");
@@ -84,11 +99,21 @@ describe("applyLinkFixes", () => {
     const doc = join(root, "docs", "a.md");
     writeFileSync(doc, "[x](./gone.md)\n");
 
-    const first = applyLinkFixes(root, ["docs"], join(".plan", "tickets"), "src");
+    const first = applyLinkFixes({
+      projectRoot: root,
+      scanDirs: ["docs"],
+      ticketsDir: join(".plan", "tickets"),
+      srcDir: "src",
+    });
     expect(first.fixed.length).toBe(1);
     const after = readFileSync(doc, "utf8");
     expect(after).toBe("[x](./sub/gone.md)\n");
-    const second = applyLinkFixes(root, ["docs"], join(".plan", "tickets"), "src");
+    const second = applyLinkFixes({
+      projectRoot: root,
+      scanDirs: ["docs"],
+      ticketsDir: join(".plan", "tickets"),
+      srcDir: "src",
+    });
     expect(second.fixed.length).toBe(0);
     expect(readFileSync(doc, "utf8")).toBe(after);
   });
@@ -103,7 +128,12 @@ describe("applyLinkFixes", () => {
     const doc = join(root, "docs", "a.md");
     writeFileSync(doc, "[x](./dup.md)\n");
 
-    const res = applyLinkFixes(root, ["docs"], join(".plan", "tickets"), "src");
+    const res = applyLinkFixes({
+      projectRoot: root,
+      scanDirs: ["docs"],
+      ticketsDir: join(".plan", "tickets"),
+      srcDir: "src",
+    });
     expect(res.fixed.length).toBe(0);
     expect(res.unfixableLinks.length).toBe(1);
     expect(readFileSync(doc, "utf8")).toBe("[x](./dup.md)\n");
@@ -116,7 +146,12 @@ describe("applyLinkFixes", () => {
     const doc = join(root, "docs", "a.md");
     writeFileSync(doc, "[s](./gone.md#section)\n");
 
-    applyLinkFixes(root, ["docs"], join(".plan", "tickets"), "src");
+    applyLinkFixes({
+      projectRoot: root,
+      scanDirs: ["docs"],
+      ticketsDir: join(".plan", "tickets"),
+      srcDir: "src",
+    });
     expect(readFileSync(doc, "utf8")).toBe("[s](./sub/gone.md#section)\n");
   });
 });

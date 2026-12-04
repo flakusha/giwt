@@ -85,7 +85,17 @@ function uniqueBasenameMatch(target: string, mdFiles: string[]): string | null {
  * New relative link target from the containing file to the repaired
  * path, POSIX separators, anchor fragment preserved.
  */
-function relinkTarget(fromFile: string, toPath: string, originalTarget: string): string {
+interface RelinkTargetOpts {
+  fromFile: string;
+  toPath: string;
+  originalTarget: string;
+}
+
+function relinkTarget({
+  fromFile,
+  toPath,
+  originalTarget,
+}: RelinkTargetOpts): string {
   let rel = relative(dirname(fromFile), toPath);
   if (!rel.startsWith(".")) rel = `./${rel}`;
   const anchor = originalTarget.includes("#")
@@ -105,12 +115,19 @@ function ticketFileNames(projectRoot: string, ticketsDir: string): string[] {
  * Scan + apply in-place repairs. Writes only files whose text actually
  * changed; reports every rewrite through `fixed`.
  */
-export function applyLinkFixes(
-  projectRoot: string,
-  scanDirs: string[],
-  ticketsDir: string,
-  srcDir: string,
-): FixResult {
+interface ApplyLinkFixesOpts {
+  projectRoot: string;
+  scanDirs: string[];
+  ticketsDir: string;
+  srcDir: string;
+}
+
+export function applyLinkFixes({
+  projectRoot,
+  scanDirs,
+  ticketsDir,
+  srcDir,
+}: ApplyLinkFixesOpts): FixResult {
   const scan = runLinkCheck(projectRoot, scanDirs, ticketsDir, srcDir);
   const mdFiles = collectAllMdFiles(projectRoot);
   const tickets = ticketFileNames(projectRoot, ticketsDir);
@@ -124,7 +141,11 @@ export function applyLinkFixes(
       result.unfixableLinks.push(`${broken.file}: ${broken.target}`);
       continue;
     }
-    const to = relinkTarget(broken.file, match, broken.target);
+    const to = relinkTarget({
+      fromFile: broken.file,
+      toPath: match,
+      originalTarget: broken.target,
+    });
     const pending = rewrites.get(broken.file) ?? [];
     pending.push([broken.target, to]);
     rewrites.set(broken.file, pending);

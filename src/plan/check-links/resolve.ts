@@ -14,6 +14,7 @@ import { dirname, join, resolve, resolve as resolvePath } from "node:path";
  * Resolve a relative target path against the containing file.
  * Returns the absolute path, or null if unresolvable (external/site-route).
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- exported from src/index.ts (public compatibility promise)
 export function resolveTarget(
   target: string,
   containingFile: string,

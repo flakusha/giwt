@@ -34,7 +34,14 @@ export async function runCheckLinks(
   const scanDirs = ["docs", planDir];
   const ticketsDir = config.settings.paths.tickets;
 
-  const fixes = fix ? applyLinkFixes(config.worktreeRoot, scanDirs, ticketsDir, "src") : null;
+  const fixes = fix
+    ? applyLinkFixes({
+      projectRoot: config.worktreeRoot,
+      scanDirs: scanDirs,
+      ticketsDir: ticketsDir,
+      srcDir: "src",
+    })
+    : null;
   if (fixes !== null) {
     for (const f of fixes.fixed) {
       log(

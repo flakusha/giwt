@@ -30,11 +30,17 @@ import {
  * scoped gates. Throws (never silently degrades to a full scan) when git
  * fails: the caller already resolved the base ref, so a failure here is real.
  */
-function changedPlanFiles(
-  worktreeRoot: string,
-  planDirName: string,
-  diffBase: string,
-): Set<string> {
+interface ChangedPlanFilesOpts {
+  worktreeRoot: string;
+  planDirName: string;
+  diffBase: string;
+}
+
+function changedPlanFiles({
+  worktreeRoot,
+  planDirName,
+  diffBase,
+}: ChangedPlanFilesOpts): Set<string> {
   const tracked = gitSync(worktreeRoot, "diff", "--name-only", diffBase, "--", planDirName);
   const untracked = gitSync(
     worktreeRoot,
@@ -66,7 +72,7 @@ export function runValidate(opts: ValidateOptions): ValidateResult {
   const planDirName = relative(opts.worktreeRoot, opts.planDir);
   const scoped = opts.diffBase === undefined
     ? null
-    : changedPlanFiles(opts.worktreeRoot, planDirName, opts.diffBase);
+    : changedPlanFiles({ worktreeRoot: opts.worktreeRoot, planDirName, diffBase: opts.diffBase });
   const scope: GateScope = scoped === null
     ? {}
     : {
@@ -75,7 +81,7 @@ export function runValidate(opts: ValidateOptions): ValidateResult {
     };
 
   for (const gate of gates.filter((g): g is ConcreteGate => g !== "all")) {
-    results.push(runGate(gate, opts, scope));
+    results.push(runGate({ gate, opts, scope }));
   }
 
   const issueCount = results.reduce(

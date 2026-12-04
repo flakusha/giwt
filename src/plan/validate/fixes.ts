@@ -23,18 +23,34 @@ export function fixBacklogGate(backlogDir: string, indexFiles: string[]): string
 }
 
 /** Regenerate code-map.json from scratch. */
-export function fixCodeMapGate(
-  projectRoot: string,
-  mapPath: string,
-  sources: Array<{ dir: string; kind: string; }>,
-): string[] {
+interface FixCodeMapGateOpts {
+  projectRoot: string;
+  mapPath: string;
+  sources: Array<{ dir: string; kind: string; }>;
+}
+
+export function fixCodeMapGate({
+  projectRoot,
+  mapPath,
+  sources,
+}: FixCodeMapGateOpts): string[] {
   const map = buildMap(projectRoot, sources);
   writeMap(mapPath, map);
   return [`regenerated code-map.json (${Object.keys(map).length} src paths)`];
 }
 
 /** Regenerate epics-index.md from scratch. */
-export function fixEpicsDocGate(epicsDir: string, outPath: string, backlogPath: string): string[] {
+interface FixEpicsDocGateOpts {
+  epicsDir: string;
+  outPath: string;
+  backlogPath: string;
+}
+
+export function fixEpicsDocGate({
+  epicsDir,
+  outPath,
+  backlogPath,
+}: FixEpicsDocGateOpts): string[] {
   const { output } = genDocs({ epicsDir, outPath, backlogPath });
   return [`regenerated epics-index.md (${output.length} bytes)`];
 }
@@ -71,12 +87,19 @@ export function fixStatusVocabGate(
 }
 
 /** Run ticket index sync with fix=true. */
-export function fixTicketIndexGate(
-  worktreeRoot: string,
-  ticketsPath: string,
-  runSyncFn: TicketSyncFn,
-  diffBase?: string,
-): string[] {
+interface FixTicketIndexGateOpts {
+  worktreeRoot: string;
+  ticketsPath: string;
+  runSyncFn: TicketSyncFn;
+  diffBase?: string;
+}
+
+export function fixTicketIndexGate({
+  worktreeRoot,
+  ticketsPath,
+  runSyncFn,
+  diffBase,
+}: FixTicketIndexGateOpts): string[] {
   runSyncFn(worktreeRoot, {
     fix: true,
     verbose: false,

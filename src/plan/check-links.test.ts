@@ -39,7 +39,13 @@ function makeFixture(): Fixture {
   };
 }
 
-function writePath(root: string, rel: string, content: string): void {
+interface WritePathOpts {
+  root: string;
+  rel: string;
+  content: string;
+}
+
+function writePath({ root, rel, content }: WritePathOpts): void {
   const dir = join(root, ...rel.split("/").slice(0, -1));
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(root, rel), content);
@@ -160,7 +166,7 @@ describe("resolveTarget", () => {
   test("resolves docs/ from project root", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, "docs/spec.md", "# Spec");
+      writePath({ root: fx.root, rel: "docs/spec.md", content: "# Spec" });
       const result = resolveTarget(
         "docs/spec.md",
         join(fx.root, "docs/other.md"),
@@ -176,7 +182,7 @@ describe("resolveTarget", () => {
   test("resolves .plan/ from project root", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, ".plan/tickets/foo.md", "# Foo");
+      writePath({ root: fx.root, rel: ".plan/tickets/foo.md", content: "# Foo" });
       const result = resolveTarget(
         ".plan/tickets/foo.md",
         join(fx.root, "docs/other.md"),
@@ -192,7 +198,7 @@ describe("resolveTarget", () => {
   test("resolves plan/ as .plan/ shorthand", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, ".plan/tickets/foo.md", "# Foo");
+      writePath({ root: fx.root, rel: ".plan/tickets/foo.md", content: "# Foo" });
       const result = resolveTarget(
         "plan/tickets/foo.md",
         join(fx.root, "docs/other.md"),
@@ -208,7 +214,7 @@ describe("resolveTarget", () => {
   test("resolves bare TASK-xxx.md from tickets dir", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, ".plan/tickets/TASK-foo.md", "# Foo");
+      writePath({ root: fx.root, rel: ".plan/tickets/TASK-foo.md", content: "# Foo" });
       const result = resolveTarget(
         "TASK-foo.md",
         join(fx.root, ".plan/epics/x.md"),
@@ -243,7 +249,7 @@ describe("resolveTarget", () => {
   test("resolves relative paths against containing file", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, "docs/sub/page.md", "# Page");
+      writePath({ root: fx.root, rel: "docs/sub/page.md", content: "# Page" });
       const result = resolveTarget(
         "sub/page.md",
         join(fx.root, "docs/index.md"),
@@ -259,7 +265,7 @@ describe("resolveTarget", () => {
   test("strips #fragment before resolution", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, "docs/spec.md", "# Spec");
+      writePath({ root: fx.root, rel: "docs/spec.md", content: "# Spec" });
       const result = resolveTarget(
         "docs/spec.md#section",
         join(fx.root, "docs/index.md"),
@@ -279,8 +285,8 @@ describe("collectMdFiles", () => {
   test("collects md files recursively", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, "docs/a.md", "# A");
-      writePath(fx.root, "docs/sub/b.md", "# B");
+      writePath({ root: fx.root, rel: "docs/a.md", content: "# A" });
+      writePath({ root: fx.root, rel: "docs/sub/b.md", content: "# B" });
       const files = collectMdFiles({ projectRoot: fx.root, dir: "docs" });
       expect(files).toHaveLength(2);
     } finally {
@@ -302,9 +308,9 @@ describe("collectSrcFiles", () => {
   test("collects .ts and .tsx files", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, "src/a.ts", "export const a = 1;");
-      writePath(fx.root, "src/b.tsx", "export const b = 2;");
-      writePath(fx.root, "src/c.txt", "not code");
+      writePath({ root: fx.root, rel: "src/a.ts", content: "export const a = 1;" });
+      writePath({ root: fx.root, rel: "src/b.tsx", content: "export const b = 2;" });
+      writePath({ root: fx.root, rel: "src/c.txt", content: "not code" });
       const files = collectSrcFiles(fx.root, "src");
       expect(files).toHaveLength(2);
     } finally {
@@ -329,10 +335,10 @@ describe("collectSrcFiles", () => {
   test("skips the test stems the toolchain excludes", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, "src/a.test.ts", "export const a = 1;");
-      writePath(fx.root, "src/b.test-helpers.ts", "export const b = 2;");
-      writePath(fx.root, "src/c.spec.ts", "export const c = 3;");
-      writePath(fx.root, "src/d.ts", "export const d = 4;");
+      writePath({ root: fx.root, rel: "src/a.test.ts", content: "export const a = 1;" });
+      writePath({ root: fx.root, rel: "src/b.test-helpers.ts", content: "export const b = 2;" });
+      writePath({ root: fx.root, rel: "src/c.spec.ts", content: "export const c = 3;" });
+      writePath({ root: fx.root, rel: "src/d.ts", content: "export const d = 4;" });
       expect(collectSrcFiles(fx.root, "src")).toEqual([
         join(fx.root, "src/c.spec.ts"),
         join(fx.root, "src/d.ts"),
@@ -349,7 +355,11 @@ describe("checkFile", () => {
   test("reports broken markdown links", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, "docs/index.md", "# Index\n\n[broken](docs/missing.md)\n");
+      writePath({
+        root: fx.root,
+        rel: "docs/index.md",
+        content: "# Index\n\n[broken](docs/missing.md)\n",
+      });
       const result = checkFile(
         join(fx.root, "docs/index.md"),
         fx.root,
@@ -366,8 +376,8 @@ describe("checkFile", () => {
   test("reports no broken links when valid", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, "docs/target.md", "# Target");
-      writePath(fx.root, "docs/index.md", "[link](docs/target.md)\n");
+      writePath({ root: fx.root, rel: "docs/target.md", content: "# Target" });
+      writePath({ root: fx.root, rel: "docs/index.md", content: "[link](docs/target.md)\n" });
       const result = checkFile(
         join(fx.root, "docs/index.md"),
         fx.root,
@@ -383,11 +393,11 @@ describe("checkFile", () => {
   test("reports orphan TASK refs", () => {
     const fx = makeFixture();
     try {
-      writePath(
-        fx.root,
-        ".plan/epics/epic-test.md",
-        "# TASK-test: Epic\n\nTASK-nonexistent is here\n",
-      );
+      writePath({
+        root: fx.root,
+        rel: ".plan/epics/epic-test.md",
+        content: "# TASK-test: Epic\n\nTASK-nonexistent is here\n",
+      });
       const result = checkFile(
         join(fx.root, ".plan/epics/epic-test.md"),
         fx.root,
@@ -404,11 +414,12 @@ describe("checkFile", () => {
   test("ignores backticked TASK refs but still flags bare ones", () => {
     const fx = makeFixture();
     try {
-      writePath(
-        fx.root,
-        ".plan/epics/epic-test.md",
-        "# TASK-test: Epic\n\nMention `TASK-mentioned-example` in prose, bare TASK-bare-ref here.\n",
-      );
+      writePath({
+        root: fx.root,
+        rel: ".plan/epics/epic-test.md",
+        content:
+          "# TASK-test: Epic\n\nMention `TASK-mentioned-example` in prose, bare TASK-bare-ref here.\n",
+      });
       const result = checkFile(
         join(fx.root, ".plan/epics/epic-test.md"),
         fx.root,
@@ -425,8 +436,12 @@ describe("checkFile", () => {
   test("resolves TASK refs with prefix matching", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, ".plan/tickets/task-foo-bar.md", "# Foo Bar");
-      writePath(fx.root, ".plan/epics/epic.md", "# Epic\n\nTASK-foo is here\n");
+      writePath({ root: fx.root, rel: ".plan/tickets/task-foo-bar.md", content: "# Foo Bar" });
+      writePath({
+        root: fx.root,
+        rel: ".plan/epics/epic.md",
+        content: "# Epic\n\nTASK-foo is here\n",
+      });
       const result = checkFile(
         join(fx.root, ".plan/epics/epic.md"),
         fx.root,
@@ -443,7 +458,11 @@ describe("checkFile", () => {
   test("skips self-ref in H1 title", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, ".plan/tickets/TASK-self-ref.md", "# TASK-self-ref\n\nSome content\n");
+      writePath({
+        root: fx.root,
+        rel: ".plan/tickets/TASK-self-ref.md",
+        content: "# TASK-self-ref\n\nSome content\n",
+      });
       const result = checkFile(
         join(fx.root, ".plan/tickets/TASK-self-ref.md"),
         fx.root,
@@ -475,12 +494,16 @@ describe("checkSrcComments", () => {
   test("reports broken doc refs in comments", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, "src/a.ts", "// see docs/spec/missing.md\nexport const x = 1;");
-      const result = checkSrcComments(
-        join(fx.root, "src/a.ts"),
-        fx.root,
-        ".plan/tickets",
-      );
+      writePath({
+        root: fx.root,
+        rel: "src/a.ts",
+        content: "// see docs/spec/missing.md\nexport const x = 1;",
+      });
+      const result = checkSrcComments({
+        file: join(fx.root, "src/a.ts"),
+        projectRoot: fx.root,
+        ticketsDir: ".plan/tickets",
+      });
       expect(result).toHaveLength(1);
       expect(result[0]!.path).toBe("docs/spec/missing.md");
     } finally {
@@ -491,13 +514,17 @@ describe("checkSrcComments", () => {
   test("reports no broken refs when valid", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, "docs/spec/real.md", "# Real");
-      writePath(fx.root, "src/a.ts", "// see docs/spec/real.md\nexport const x = 1;");
-      const result = checkSrcComments(
-        join(fx.root, "src/a.ts"),
-        fx.root,
-        ".plan/tickets",
-      );
+      writePath({ root: fx.root, rel: "docs/spec/real.md", content: "# Real" });
+      writePath({
+        root: fx.root,
+        rel: "src/a.ts",
+        content: "// see docs/spec/real.md\nexport const x = 1;",
+      });
+      const result = checkSrcComments({
+        file: join(fx.root, "src/a.ts"),
+        projectRoot: fx.root,
+        ticketsDir: ".plan/tickets",
+      });
       expect(result).toHaveLength(0);
     } finally {
       fx.cleanup();
@@ -505,7 +532,13 @@ describe("checkSrcComments", () => {
   });
 
   test("handles non-existent file gracefully", () => {
-    expect(checkSrcComments("/nonexistent.ts", "/root", ".plan/tickets")).toEqual([]);
+    expect(
+      checkSrcComments({
+        file: "/nonexistent.ts",
+        projectRoot: "/root",
+        ticketsDir: ".plan/tickets",
+      }),
+    ).toEqual([]);
   });
 });
 
@@ -515,9 +548,9 @@ describe("runLinkCheck", () => {
   test("aggregates results across files", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, "docs/a.md", "[broken](docs/missing.md)\n");
-      writePath(fx.root, "docs/b.md", "[ok](docs/target.md)\n");
-      writePath(fx.root, "docs/target.md", "# Target");
+      writePath({ root: fx.root, rel: "docs/a.md", content: "[broken](docs/missing.md)\n" });
+      writePath({ root: fx.root, rel: "docs/b.md", content: "[ok](docs/target.md)\n" });
+      writePath({ root: fx.root, rel: "docs/target.md", content: "# Target" });
       const result = runLinkCheck(fx.root, ["docs"], ".plan/tickets", "src");
       expect(result.fileCount).toBe(3);
       expect(result.broken).toHaveLength(1);
@@ -529,7 +562,11 @@ describe("runLinkCheck", () => {
   test("scans source comments", () => {
     const fx = makeFixture();
     try {
-      writePath(fx.root, "src/a.ts", "// see docs/spec/missing.md\nexport const x = 1;");
+      writePath({
+        root: fx.root,
+        rel: "src/a.ts",
+        content: "// see docs/spec/missing.md\nexport const x = 1;",
+      });
       const result = runLinkCheck(fx.root, ["docs"], ".plan/tickets", "src");
       expect(result.srcFileCount).toBe(1);
       expect(result.brokenComments).toHaveLength(1);

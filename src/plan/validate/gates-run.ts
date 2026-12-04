@@ -48,11 +48,13 @@ export interface GateScope {
 }
 
 /** Run one concrete gate; "all" is expanded by the caller, never passed. */
-export function runGate(
-  gate: ConcreteGate,
-  opts: ValidateOptions,
-  scope: GateScope,
-): GateResult {
+interface RunGateOpts {
+  gate: ConcreteGate;
+  opts: ValidateOptions;
+  scope: GateScope;
+}
+
+export function runGate({ gate, opts, scope }: RunGateOpts): GateResult {
   switch (gate) {
     case "format": {
       const findings = [
@@ -70,12 +72,12 @@ export function runGate(
       return { gate, pass: findings.filter((f) => f.level === "error").length === 0, findings };
     }
     case "linkage": {
-      const findings = checkLinkage(
-        opts.ticketsDir,
-        opts.epicsDir,
-        scope.includeTicket,
-        scope.includeEpic,
-      );
+      const findings = checkLinkage({
+        ticketsDir: opts.ticketsDir,
+        epicsDir: opts.epicsDir,
+        ...(scope.includeTicket !== undefined ? { includeTicket: scope.includeTicket } : {}),
+        ...(scope.includeEpic !== undefined ? { includeEpic: scope.includeEpic } : {}),
+      });
       return { gate, pass: findings.filter((f) => f.level === "error").length === 0, findings };
     }
     case "backlog": {
@@ -112,36 +114,48 @@ export function runGate(
       if (opts.fix && !pass) {
         // Don't re-check — runSync is expensive (calls git issue CLI).
         // Trust the fix; user can re-run validate to confirm.
-        fixMsgs = fixTicketIndexGate(
-          opts.worktreeRoot,
-          opts.ticketsDir,
-          opts.runSync,
-          opts.diffBase,
-        );
+        fixMsgs = fixTicketIndexGate({
+          worktreeRoot: opts.worktreeRoot,
+          ticketsPath: opts.ticketsDir,
+          runSyncFn: opts.runSync,
+          ...(opts.diffBase !== undefined ? { diffBase: opts.diffBase } : {}),
+        });
         if (fixMsgs.length > 0) pass = true;
       }
       return { gate, pass, findings, ...(fixMsgs.length > 0 ? { fixes: fixMsgs } : {}) };
     }
     case "code-map": {
-      const findings = checkCodeMap(opts.projectRoot, opts.codeMapPath, opts.mapSources);
+      const findings = checkCodeMap({
+        projectRoot: opts.projectRoot,
+        mapPath: opts.codeMapPath,
+        scanDirs: opts.mapSources,
+      });
       let pass = findings.length === 0;
       let fixMsgs: string[] = [];
       if (opts.fix && !pass) {
-        fixMsgs = fixCodeMapGate(opts.projectRoot, opts.codeMapPath, opts.mapSources);
+        fixMsgs = fixCodeMapGate({
+          projectRoot: opts.projectRoot,
+          mapPath: opts.codeMapPath,
+          sources: opts.mapSources,
+        });
         if (fixMsgs.length > 0) {
-          const rechecked = checkCodeMap(opts.projectRoot, opts.codeMapPath, opts.mapSources);
+          const rechecked = checkCodeMap({
+            projectRoot: opts.projectRoot,
+            mapPath: opts.codeMapPath,
+            scanDirs: opts.mapSources,
+          });
           pass = rechecked.length === 0;
         }
       }
       return { gate, pass, findings, ...(fixMsgs.length > 0 ? { fixes: fixMsgs } : {}) };
     }
     case "links": {
-      const findings = checkLinks(
-        opts.projectRoot,
-        opts.linkScanDirs,
-        opts.ticketsDir,
-        opts.srcDir,
-      );
+      const findings = checkLinks({
+        projectRoot: opts.projectRoot,
+        scanDirs: opts.linkScanDirs,
+        ticketsDir: opts.ticketsDir,
+        srcDir: opts.srcDir,
+      });
       return { gate, pass: findings.length === 0, findings };
     }
     case "spdx": {
@@ -154,13 +168,25 @@ export function runGate(
     }
     case "epics-doc": {
       const backlogPath = join(opts.planDir, "backlog", "open.md");
-      const findings = checkEpicsDoc(opts.epicsDir, opts.epicsIndexPath, backlogPath);
+      const findings = checkEpicsDoc({
+        epicsDir: opts.epicsDir,
+        outPath: opts.epicsIndexPath,
+        backlogPath,
+      });
       let pass = findings.length === 0;
       let fixMsgs: string[] = [];
       if (opts.fix && !pass) {
-        fixMsgs = fixEpicsDocGate(opts.epicsDir, opts.epicsIndexPath, backlogPath);
+        fixMsgs = fixEpicsDocGate({
+          epicsDir: opts.epicsDir,
+          outPath: opts.epicsIndexPath,
+          backlogPath,
+        });
         if (fixMsgs.length > 0) {
-          const rechecked = checkEpicsDoc(opts.epicsDir, opts.epicsIndexPath, backlogPath);
+          const rechecked = checkEpicsDoc({
+            epicsDir: opts.epicsDir,
+            outPath: opts.epicsIndexPath,
+            backlogPath,
+          });
           pass = rechecked.length === 0;
         }
       }
@@ -172,7 +198,11 @@ export function runGate(
     }
     case "status-vocab": {
       const statusAliases = opts.statusAliases ?? {};
-      const findings = checkStatusVocab(opts.ticketsDir, statusAliases, scope.includeTicket);
+      const findings = checkStatusVocab({
+        ticketsDir: opts.ticketsDir,
+        statusAliases,
+        ...(scope.includeTicket !== undefined ? { include: scope.includeTicket } : {}),
+      });
       let pass = findings.length === 0;
       let fixMsgs: string[] = [];
       if (opts.fix && !pass) {
@@ -181,7 +211,11 @@ export function runGate(
           // Rewriting is a cheap in-place file edit, so re-check like the
           // code-map gate: the post-fix findings are exactly the values
           // --fix could not resolve (green only when none remain).
-          const rechecked = checkStatusVocab(opts.ticketsDir, statusAliases, scope.includeTicket);
+          const rechecked = checkStatusVocab({
+            ticketsDir: opts.ticketsDir,
+            statusAliases,
+            ...(scope.includeTicket !== undefined ? { include: scope.includeTicket } : {}),
+          });
           findings.length = 0;
           findings.push(...rechecked);
           pass = rechecked.length === 0;

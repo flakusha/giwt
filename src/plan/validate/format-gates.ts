@@ -130,12 +130,19 @@ export function checkEpicFormat(epicsDir: string, include?: (f: string) => boole
   return findings;
 }
 
-export function checkLinkage(
-  ticketsDir: string,
-  epicsDir: string,
-  includeTicket?: (f: string) => boolean,
-  includeEpic?: (f: string) => boolean,
-): Finding[] {
+interface CheckLinkageOpts {
+  ticketsDir: string;
+  epicsDir: string;
+  includeTicket?: (f: string) => boolean;
+  includeEpic?: (f: string) => boolean;
+}
+
+export function checkLinkage({
+  ticketsDir,
+  epicsDir,
+  includeTicket,
+  includeEpic,
+}: CheckLinkageOpts): Finding[] {
   const findings: Finding[] = [];
 
   if (!existsSync(ticketsDir) || !existsSync(epicsDir)) {

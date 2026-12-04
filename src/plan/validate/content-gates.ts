@@ -52,11 +52,17 @@ export function checkBacklog(backlogDir: string, indexFiles: string[]): Finding[
   return findings;
 }
 
-export function checkCodeMap(
-  projectRoot: string,
-  mapPath: string,
-  scanDirs: Array<{ dir: string; kind: string; }>,
-): Finding[] {
+interface CheckCodeMapOpts {
+  projectRoot: string;
+  mapPath: string;
+  scanDirs: Array<{ dir: string; kind: string; }>;
+}
+
+export function checkCodeMap({
+  projectRoot,
+  mapPath,
+  scanDirs,
+}: CheckCodeMapOpts): Finding[] {
   const findings: Finding[] = [];
   const fresh = buildMap(projectRoot, scanDirs);
   if (!existsSync(mapPath)) {
@@ -77,12 +83,19 @@ export function checkCodeMap(
   return findings;
 }
 
-export function checkLinks(
-  projectRoot: string,
-  scanDirs: string[],
-  ticketsDir: string,
-  srcDir: string,
-): Finding[] {
+interface CheckLinksOpts {
+  projectRoot: string;
+  scanDirs: string[];
+  ticketsDir: string;
+  srcDir: string;
+}
+
+export function checkLinks({
+  projectRoot,
+  scanDirs,
+  ticketsDir,
+  srcDir,
+}: CheckLinksOpts): Finding[] {
   const findings: Finding[] = [];
   const result = runLinkCheck(projectRoot, scanDirs, ticketsDir, srcDir);
   for (const b of result.broken) {
@@ -161,11 +174,17 @@ export function checkNaming(ticketsDir: string): Finding[] {
   return findings;
 }
 
-export function checkStatusVocab(
-  ticketsDir: string,
-  statusAliases: Record<string, string>,
-  include?: (f: string) => boolean,
-): Finding[] {
+interface CheckStatusVocabOpts {
+  ticketsDir: string;
+  statusAliases: Record<string, string>;
+  include?: (f: string) => boolean;
+}
+
+export function checkStatusVocab({
+  ticketsDir,
+  statusAliases,
+  include,
+}: CheckStatusVocabOpts): Finding[] {
   const findings: Finding[] = [];
   if (!existsSync(ticketsDir)) return findings;
 
@@ -188,7 +207,17 @@ export function checkStatusVocab(
   return findings;
 }
 
-export function checkEpicsDoc(epicsDir: string, outPath: string, backlogPath: string): Finding[] {
+interface CheckEpicsDocOpts {
+  epicsDir: string;
+  outPath: string;
+  backlogPath: string;
+}
+
+export function checkEpicsDoc({
+  epicsDir,
+  outPath,
+  backlogPath,
+}: CheckEpicsDocOpts): Finding[] {
   const findings: Finding[] = [];
   if (!existsSync(outPath)) {
     findings.push({
@@ -213,6 +242,7 @@ export function checkEpicsDoc(epicsDir: string, outPath: string, backlogPath: st
   return findings;
 }
 
+// oxlint-disable-next-line giwt-style/options-object-params -- AGENTS.md grandfathered positional API
 export function checkTicketIndex(
   worktreeRoot: string,
   ticketsPath: string,
