@@ -1333,7 +1333,7 @@
       "plan"
     ],
     "source": ".plan/epics/epic-1-0-release-readiness.md",
-    "status": "open",
+    "status": "done",
     "git_issue": "f5d2642"
   },
   "EPIC-BACKUP-ANNEX-AND-API": {
@@ -1926,92 +1926,6 @@
     "source": ".plan/tickets/FEAT-export-a-reusable-cold-cache-gpg-warm-helper-so-consumers-st.md",
     "status": "done"
   },
-  "FEAT-INTERCOM-DURABLE-COORDINATION-STORE": {
-    "hash": "ff9cdc4",
-    "extid": "FEAT-INTERCOM-DURABLE-COORDINATION-STORE",
-    "type": "FEAT",
-    "title": "intercom durable coordination store",
-    "label": "feat",
-    "priority": "Medium",
-    "epic": "epic-intercom-next.md",
-    "project": "",
-    "tags": [
-      "feat",
-      "intercom"
-    ],
-    "source": ".plan/tickets/FEAT-intercom-durable-coordination-store.md",
-    "status": "done",
-    "git_issue": "ff9cdc4"
-  },
-  "FEAT-JJ-JUJUTSU-VCS-SUPPORT": {
-    "hash": "62e0fef",
-    "git_issue": "62e0fef",
-    "extid": "FEAT-JJ-JUJUTSU-VCS-SUPPORT",
-    "type": "FEAT",
-    "title": "jj (Jujutsu) VCS support",
-    "label": "feat",
-    "priority": "Medium",
-    "epic": "epic-git-rerouting-safety.md",
-    "project": "",
-    "tags": [
-      "feat",
-      "jj"
-    ],
-    "source": ".plan/tickets/FEAT-jj-jujutsu-vcs-support.md",
-    "status": "done"
-  },
-  "FEAT-PIJUL-VCS-SUPPORT": {
-    "hash": "f229639",
-    "git_issue": "f229639",
-    "extid": "FEAT-PIJUL-VCS-SUPPORT",
-    "type": "FEAT",
-    "title": "pijul VCS support",
-    "label": "feat",
-    "priority": "Medium",
-    "epic": "epic-git-rerouting-safety.md",
-    "project": "",
-    "tags": [
-      "feat",
-      "pijul"
-    ],
-    "source": ".plan/tickets/FEAT-pijul-vcs-support.md",
-    "status": "done"
-  },
-  "FEAT-VCS-BACKEND-SEAM-AND-BACKEND-SETTING": {
-    "hash": "0a1c942",
-    "extid": "FEAT-VCS-BACKEND-SEAM-AND-BACKEND-SETTING",
-    "type": "FEAT",
-    "title": "vcs backend seam and backend setting",
-    "label": "feat",
-    "priority": "Medium",
-    "epic": "epic-git-rerouting-safety.md",
-    "project": "",
-    "tags": [
-      "feat",
-      "vcs",
-      "seam"
-    ],
-    "source": ".plan/tickets/FEAT-vcs-backend-seam-and-backend-setting.md",
-    "status": "done",
-    "git_issue": "0a1c942"
-  },
-  "FEAT-MATRIX-GENERATION-FROM-TICKET-INDEX": {
-    "hash": "8e9078f",
-    "git_issue": "8e9078f",
-    "extid": "FEAT-MATRIX-GENERATION-FROM-TICKET-INDEX",
-    "type": "FEAT",
-    "title": "matrix generation from ticket index",
-    "label": "feat",
-    "priority": "medium",
-    "epic": "epic-plan-tooling.md",
-    "tags": [
-      "plan",
-      "matrix",
-      "research"
-    ],
-    "source": ".plan/tickets/FEAT-matrix-generation-from-ticket-index.md",
-    "status": "done"
-  },
   "FEAT-FINALIZE-DRY-RUN-SCOPE-DECISION-TRUE-DRY-RUN-OR-RENAME": {
     "hash": "b022985",
     "git_issue": "b022985",
@@ -2285,6 +2199,23 @@
     "status": "done",
     "git_issue": "c789da2"
   },
+  "FEAT-INTERCOM-DURABLE-COORDINATION-STORE": {
+    "hash": "ff9cdc4",
+    "extid": "FEAT-INTERCOM-DURABLE-COORDINATION-STORE",
+    "type": "FEAT",
+    "title": "intercom durable coordination store",
+    "label": "feat",
+    "priority": "Medium",
+    "epic": "epic-intercom-next.md",
+    "project": "",
+    "tags": [
+      "feat",
+      "intercom"
+    ],
+    "source": ".plan/tickets/FEAT-intercom-durable-coordination-store.md",
+    "status": "done",
+    "git_issue": "ff9cdc4"
+  },
   "FEAT-INTERCOM-WATCH-PUSH-AWARENESS": {
     "hash": "a14706d",
     "extid": "FEAT-INTERCOM-WATCH-PUSH-AWARENESS",
@@ -2349,6 +2280,23 @@
       "jj"
     ],
     "source": ".plan/tickets/FEAT-jj-colocated-history-detectors-on-change-ids-and-evolog.md",
+    "status": "done"
+  },
+  "FEAT-JJ-JUJUTSU-VCS-SUPPORT": {
+    "hash": "62e0fef",
+    "git_issue": "62e0fef",
+    "extid": "FEAT-JJ-JUJUTSU-VCS-SUPPORT",
+    "type": "FEAT",
+    "title": "jj (Jujutsu) VCS support",
+    "label": "feat",
+    "priority": "Medium",
+    "epic": "epic-git-rerouting-safety.md",
+    "project": "",
+    "tags": [
+      "feat",
+      "jj"
+    ],
+    "source": ".plan/tickets/FEAT-jj-jujutsu-vcs-support.md",
     "status": "done"
   },
   "FEAT-JJ-WORKSPACE-LIFECYCLE-RENAME-PINNING-AND-SIGNING-IDENTITY-M": {
@@ -2449,6 +2397,23 @@
     "source": ".plan/tickets/FEAT-logger-internals-run-correlation-fields-warnonce-raw-hygiene.md",
     "status": "done"
   },
+  "FEAT-MATRIX-GENERATION-FROM-TICKET-INDEX": {
+    "hash": "8e9078f",
+    "git_issue": "8e9078f",
+    "extid": "FEAT-MATRIX-GENERATION-FROM-TICKET-INDEX",
+    "type": "FEAT",
+    "title": "matrix generation from ticket index",
+    "label": "feat",
+    "priority": "medium",
+    "epic": "epic-plan-tooling.md",
+    "tags": [
+      "plan",
+      "matrix",
+      "research"
+    ],
+    "source": ".plan/tickets/FEAT-matrix-generation-from-ticket-index.md",
+    "status": "done"
+  },
   "FEAT-MERGE-IN-STAGING-WORKTREE-WITH-REF-MOVE": {
     "hash": "1098041",
     "git_issue": "1098041",
@@ -2544,6 +2509,23 @@
       "pijul"
     ],
     "source": ".plan/tickets/FEAT-pijul-ticket-substrate-and-backup-consistency.md",
+    "status": "done"
+  },
+  "FEAT-PIJUL-VCS-SUPPORT": {
+    "hash": "f229639",
+    "git_issue": "f229639",
+    "extid": "FEAT-PIJUL-VCS-SUPPORT",
+    "type": "FEAT",
+    "title": "pijul VCS support",
+    "label": "feat",
+    "priority": "Medium",
+    "epic": "epic-git-rerouting-safety.md",
+    "project": "",
+    "tags": [
+      "feat",
+      "pijul"
+    ],
+    "source": ".plan/tickets/FEAT-pijul-vcs-support.md",
     "status": "done"
   },
   "FEAT-PLAN-CHECK-LINKS-FIX-TO-AUTO-REPAIR-STALE-MARKDOWN-LINKS-AND": {
@@ -3042,6 +3024,24 @@
     "source": ".plan/tickets/FEAT-validate-skip-gates-flag.md",
     "status": "done"
   },
+  "FEAT-VCS-BACKEND-SEAM-AND-BACKEND-SETTING": {
+    "hash": "0a1c942",
+    "extid": "FEAT-VCS-BACKEND-SEAM-AND-BACKEND-SETTING",
+    "type": "FEAT",
+    "title": "vcs backend seam and backend setting",
+    "label": "feat",
+    "priority": "Medium",
+    "epic": "epic-git-rerouting-safety.md",
+    "project": "",
+    "tags": [
+      "feat",
+      "vcs",
+      "seam"
+    ],
+    "source": ".plan/tickets/FEAT-vcs-backend-seam-and-backend-setting.md",
+    "status": "done",
+    "git_issue": "0a1c942"
+  },
   "FEAT-WEAVE-DAMAGE-SCAN-DUPLICATED-AND-ORPHANED-BLOCKS-ARE-STRUCTU": {
     "hash": "a03ba30",
     "git_issue": "a03ba30",
@@ -3309,7 +3309,7 @@
       "release"
     ],
     "source": ".plan/tickets/FIX-reconcile-unticked-acceptance-criteria-in-done-tickets.md",
-    "status": "open"
+    "status": "done"
   },
   "FIX-REFERENCED-ARTIFACTS-MUST-OUTLIVE-THE-CONSOLE": {
     "hash": "680afe6",
@@ -3485,7 +3485,7 @@
       "cli"
     ],
     "source": ".plan/tickets/TASK-close-cli-help-coverage-gaps-before-1-0-0.md",
-    "status": "open"
+    "status": "done"
   },
   "TASK-COLOCATION-SWEEP-STRANDED-TESTS-GPG-UNLOCK-SPLIT-TESTKIT": {
     "hash": "e2ad352",
@@ -3549,7 +3549,7 @@
       "docs"
     ],
     "source": ".plan/tickets/TASK-define-1-0-0-release-scope-and-changelog.md",
-    "status": "open"
+    "status": "done"
   },
   "TASK-DETECT-TITLE-DRIFT-BETWEEN-TICKET-FILENAME-SLUG-AND-H1": {
     "hash": "ae73e94",
@@ -3615,7 +3615,7 @@
       "stability"
     ],
     "source": ".plan/tickets/TASK-document-public-api-and-cli-stability-guarantees.md",
-    "status": "open"
+    "status": "done"
   },
   "TASK-EXPOSE-FILE-SIZE-CHECK-VIA-PUBLIC-API": {
     "hash": "ac01204",

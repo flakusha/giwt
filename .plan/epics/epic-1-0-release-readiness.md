@@ -3,7 +3,7 @@
 
 # EPIC: 1.0.0 release readiness
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** high
 **Effort:** Medium
 **Type:** epic
@@ -25,9 +25,13 @@ ingestion, dependency-graph queries) stay skipped.
 
 ## Linked Tasks
 
-- [ ] TASK-define-1-0-0-release-scope-and-changelog.md — declare the release contract, bump version, add changelog/README
-- [ ] TASK-document-public-api-and-cli-stability-guarantees.md — define what 1.0.0 promises for exports, stdout, and exit codes
-- [ ] TASK-close-cli-help-coverage-gaps-before-1-0-0.md — fill empty help bodies and missing subcommand synopses
-- [ ] FIX-reconcile-unticked-acceptance-criteria-in-done-tickets.md — make Done tickets, epics, and index keys tell the truth
+- [x] TASK-define-1-0-0-release-scope-and-changelog.md — declare the release contract, bump version, add changelog/README
+- [x] TASK-document-public-api-and-cli-stability-guarantees.md — define what 1.0.0 promises for exports, stdout, and exit codes
+- [x] TASK-close-cli-help-coverage-gaps-before-1-0-0.md — fill empty help bodies and missing subcommand synopses
+- [x] FIX-reconcile-unticked-acceptance-criteria-in-done-tickets.md — make Done tickets, epics, and index keys tell the truth
 
 git issue: f5d2642
+
+## Verification (2026-12-05)
+
+All four linked tasks are Done with acceptance boxes ticked and per-ticket evidence recorded. Code/docs shipped in `b11e80c`; plan truth reconciled in `440f4a7` (from worktree commit `dc381f1bb`); this closeout is `.plan/`-only.

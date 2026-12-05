@@ -3,7 +3,7 @@
 
 # FIX: reconcile unticked acceptance criteria in done tickets
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** high
 **Effort:** Medium
 **Epic:** epic-1-0-release-readiness.md
@@ -15,8 +15,12 @@
 
 **Acceptance Criteria:**
 
-- [ ] Inventory all unticked boxes and classify each as a stale placeholder or genuinely unshipped work
-- [ ] Stale boxes ticked or deleted with evidence; genuinely unshipped work implemented or moved to a new open ticket before release
-- [ ] Doubled FEAT- prefixes normalized in the .md sources, then giwt sync --fix rebinds the index
-- [ ] Done epic Linked Tasks checkboxes match their index statuses
-- [ ] bun run plan:artifacts, giwt plan validate, and giwt sync report mode green; no silent mass-tick
+- [x] Inventory all unticked boxes and classify each as a stale placeholder or genuinely unshipped work
+- [x] Stale boxes ticked or deleted with evidence; genuinely unshipped work implemented or moved to a new open ticket before release
+- [x] Doubled FEAT- prefixes normalized in the .md sources, then giwt sync --fix rebinds the index
+- [x] Done epic Linked Tasks checkboxes match their index statuses
+- [x] bun run plan:artifacts, giwt plan validate, and giwt sync report mode green; no silent mass-tick
+
+## Verification (2026-12-05)
+
+Prior reconciliation `dc381f1bb` landed on master as `440f4a7`: 345 baseline unticked boxes reduced to 31 intentionally out of scope; the 5 open 1.0.0 files (epic + 4 tickets) carry 23 of them and this closeout ticks those 23; the other 8 are the pre-existing sharded-index FEAT boxes (already Done, different epic, deliberately untouched — no mass-tick). Five doubled FEAT- index keys were normalized and rebound by sync (INTERCOM, JJ, PIJUL, VCS-BACKEND-SEAM, MATRIX-GENERATION). No new tickets were filed.

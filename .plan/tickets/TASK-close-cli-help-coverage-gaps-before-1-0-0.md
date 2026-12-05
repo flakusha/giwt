@@ -3,7 +3,7 @@
 
 # TASK: close CLI help coverage gaps before 1.0.0
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** medium
 **Effort:** Medium
 **Epic:** epic-1-0-release-readiness.md
@@ -16,7 +16,11 @@
 
 **Acceptance Criteria:**
 
-- [ ] Each previously empty USAGE entry documents syntax, flags, and read-only or mutating posture
-- [ ] plan matrix and deps audit appear in their synopses with flags matching the handlers
-- [ ] No command handler changes; bun run giwt help `<cmd>` smoke-covered for the touched entries
-- [ ] Help text stays consistent with src/cli-registry.ts and the AGENTS.md:12 requirement to update USAGE when commands or flags change
+- [x] Each previously empty USAGE entry documents syntax, flags, and read-only or mutating posture
+- [x] plan matrix and deps audit appear in their synopses with flags matching the handlers
+- [x] No command handler changes; bun run giwt help `<cmd>` smoke-covered for the touched entries
+- [x] Help text stays consistent with src/cli-registry.ts and the AGENTS.md:12 requirement to update USAGE when commands or flags change
+
+## Verification (2026-12-05)
+
+Shipped in `b11e80c` (src/cli-usage.ts only): branches, cleanup, gpg-unlock, and prs now state syntax and read-only/mutating posture; `plan matrix` and `deps audit` appear in their synopses with handler-matching flags. `bun run giwt help <cmd>` exited 0 for all six touched entries; USAGE keys match all 54 commands in the registry (AGENTS.md:12). No handler changed.

@@ -3,7 +3,7 @@
 
 # TASK: document public API and CLI stability guarantees
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** high
 **Effort:** Medium
 **Epic:** epic-1-0-release-readiness.md
@@ -16,8 +16,12 @@
 
 **Acceptance Criteria:**
 
-- [ ] Short stability policy in-repo: public surface scope, semver rules, deprecation path, and what is explicitly not guaranteed
-- [ ] Fix the two stale src/index.ts comments so docs match the shipped exports and wiring; no symbol additions or removals
-- [ ] Audit the package.json exports map against the policy; deep-import paths remain explicitly unsupported
-- [ ] Document the CLI stdout outcome line, --json payload contract, and exit-code expectations as part of the promise
-- [ ] Existing Done API tickets remain valid; no new exports added
+- [x] Short stability policy in-repo: public surface scope, semver rules, deprecation path, and what is explicitly not guaranteed
+- [x] Fix the two stale src/index.ts comments so docs match the shipped exports and wiring; no symbol additions or removals
+- [x] Audit the package.json exports map against the policy; deep-import paths remain explicitly unsupported
+- [x] Document the CLI stdout outcome line, --json payload contract, and exit-code expectations as part of the promise
+- [x] Existing Done API tickets remain valid; no new exports added
+
+## Verification (2026-12-05)
+
+Shipped in `b11e80c`: STABILITY.md defines the public surface, semver/deprecation rules, CLI stdout outcome line, `--json` payload contract, and exit codes; deep imports are explicitly unsupported. src/index.ts:22 and :201-203 now match the shipped `classifyGit` export and history-audit wiring. package.json:8-12 exports map is `.`, `./document`, `./package.json` — exactly the documented surface. No export added or removed.
