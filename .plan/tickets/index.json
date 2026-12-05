@@ -1318,6 +1318,24 @@
     "source": ".plan/tickets/BUG-ticket-template-emits-empty-context-acceptance-placeholders-.md",
     "status": "done"
   },
+  "EPIC-1-0-RELEASE-READINESS": {
+    "hash": "f5d2642",
+    "extid": "EPIC-1-0-RELEASE-READINESS",
+    "type": "EPIC",
+    "title": "1.0.0 release readiness",
+    "label": "epic",
+    "priority": "high",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "release",
+      "stability",
+      "plan"
+    ],
+    "source": ".plan/epics/epic-1-0-release-readiness.md",
+    "status": "open",
+    "git_issue": "f5d2642"
+  },
   "EPIC-BACKUP-ANNEX-AND-API": {
     "hash": "091616f",
     "extid": "EPIC-BACKUP-ANNEX-AND-API",
@@ -3275,6 +3293,24 @@
     "source": ".plan/tickets/FIX-plan-validate-path-doubling-in-worktrees-and-unbounded-outpu.md",
     "status": "done"
   },
+  "FIX-RECONCILE-UNTICKED-ACCEPTANCE-CRITERIA-IN-DONE-TICKETS": {
+    "hash": "02f87d0",
+    "git_issue": "02f87d0",
+    "extid": "FIX-RECONCILE-UNTICKED-ACCEPTANCE-CRITERIA-IN-DONE-TICKETS",
+    "type": "FIX",
+    "title": "reconcile unticked acceptance criteria in done tickets",
+    "label": "fix",
+    "priority": "high",
+    "epic": "epic-1-0-release-readiness.md",
+    "project": "",
+    "tags": [
+      "plan",
+      "quality",
+      "release"
+    ],
+    "source": ".plan/tickets/FIX-reconcile-unticked-acceptance-criteria-in-done-tickets.md",
+    "status": "open"
+  },
   "FIX-REFERENCED-ARTIFACTS-MUST-OUTLIVE-THE-CONSOLE": {
     "hash": "680afe6",
     "git_issue": "680afe6",
@@ -3434,6 +3470,23 @@
     "source": ".plan/tickets/TASK-caveats-coverage-metric-for-the-ticket-corpus.md",
     "status": "done"
   },
+  "TASK-CLOSE-CLI-HELP-COVERAGE-GAPS-BEFORE-1-0-0": {
+    "hash": "47778e9",
+    "git_issue": "47778e9",
+    "extid": "TASK-CLOSE-CLI-HELP-COVERAGE-GAPS-BEFORE-1-0-0",
+    "type": "TASK",
+    "title": "close CLI help coverage gaps before 1.0.0",
+    "label": "task",
+    "priority": "medium",
+    "epic": "epic-1-0-release-readiness.md",
+    "project": "",
+    "tags": [
+      "help",
+      "cli"
+    ],
+    "source": ".plan/tickets/TASK-close-cli-help-coverage-gaps-before-1-0-0.md",
+    "status": "open"
+  },
   "TASK-COLOCATION-SWEEP-STRANDED-TESTS-GPG-UNLOCK-SPLIT-TESTKIT": {
     "hash": "e2ad352",
     "git_issue": "e2ad352",
@@ -3480,6 +3533,23 @@
     ],
     "source": ".plan/tickets/TASK-consolidation-worktree-bootstrap-scanflags-stale-size-allow.md",
     "status": "done"
+  },
+  "TASK-DEFINE-1-0-0-RELEASE-SCOPE-AND-CHANGELOG": {
+    "hash": "4890925",
+    "git_issue": "4890925",
+    "extid": "TASK-DEFINE-1-0-0-RELEASE-SCOPE-AND-CHANGELOG",
+    "type": "TASK",
+    "title": "define 1.0.0 release scope and changelog",
+    "label": "task",
+    "priority": "high",
+    "epic": "epic-1-0-release-readiness.md",
+    "project": "",
+    "tags": [
+      "release",
+      "docs"
+    ],
+    "source": ".plan/tickets/TASK-define-1-0-0-release-scope-and-changelog.md",
+    "status": "open"
   },
   "TASK-DETECT-TITLE-DRIFT-BETWEEN-TICKET-FILENAME-SLUG-AND-H1": {
     "hash": "ae73e94",
@@ -3529,6 +3599,23 @@
     ],
     "source": ".plan/tickets/TASK-document-jj-installer-path-and-version-churn-policy.md",
     "status": "done"
+  },
+  "TASK-DOCUMENT-PUBLIC-API-AND-CLI-STABILITY-GUARANTEES": {
+    "hash": "78cc6c8",
+    "git_issue": "78cc6c8",
+    "extid": "TASK-DOCUMENT-PUBLIC-API-AND-CLI-STABILITY-GUARANTEES",
+    "type": "TASK",
+    "title": "document public API and CLI stability guarantees",
+    "label": "task",
+    "priority": "high",
+    "epic": "epic-1-0-release-readiness.md",
+    "project": "",
+    "tags": [
+      "api",
+      "stability"
+    ],
+    "source": ".plan/tickets/TASK-document-public-api-and-cli-stability-guarantees.md",
+    "status": "open"
   },
   "TASK-EXPOSE-FILE-SIZE-CHECK-VIA-PUBLIC-API": {
     "hash": "ac01204",
