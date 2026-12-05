@@ -6,7 +6,7 @@
 **Status:** Not Started
 **Priority:** low
 **Effort:** Medium
-**Epic:** epic-foreign-task-registries.md
+**Epic:** epic-linear-integrations.md
 **Tags:** task, linear, research, sync
 **Related:** FEAT-linearid-provenance-in-ticket-index-and-sync-report.md, TASK-linear-token-storage-and-scope-threat-model.md
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability

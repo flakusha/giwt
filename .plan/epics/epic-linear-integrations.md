@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: 2026 giwt Contributors -->
 
-# EPIC: foreign task-management registries (Linear first)
+# EPIC: Linear integrations (foreign registries)
 
 **Status:** Not Started
 **Priority:** low

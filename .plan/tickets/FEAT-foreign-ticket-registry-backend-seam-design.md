@@ -6,7 +6,7 @@
 **Status:** Not Started
 **Priority:** low
 **Effort:** Medium
-**Epic:** epic-foreign-task-registries.md
+**Epic:** epic-linear-integrations.md
 **Tags:** feat, seam, tickets, linear
 **Related:** TASK-spike-one-way-linear-link-and-status-push.md
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability
