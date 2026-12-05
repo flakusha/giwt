@@ -1409,6 +1409,25 @@
     "source": ".plan/tickets/epic-finalize-worktree-lifecycle.md",
     "status": "done"
   },
+  "EPIC-FOREIGN-TASK-REGISTRIES": {
+    "hash": "c90566e",
+    "git_issue": "c90566e",
+    "extid": "EPIC-FOREIGN-TASK-REGISTRIES",
+    "type": "EPIC",
+    "title": "foreign task-management registries (Linear first)",
+    "label": "epic",
+    "priority": "low",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "linear",
+      "tickets",
+      "sync",
+      "integrations"
+    ],
+    "source": ".plan/tickets/epic-foreign-task-registries.md",
+    "status": "open"
+  },
   "EPIC-GIT-REROUTING-SAFETY": {
     "hash": "b789ad0",
     "git_issue": "b789ad0",
@@ -1956,6 +1975,25 @@
     "source": ".plan/tickets/FEAT-finalize-gates-plan-integration.md",
     "status": "done"
   },
+  "FEAT-FOREIGN-TICKET-REGISTRY-BACKEND-SEAM-DESIGN": {
+    "hash": "e381404",
+    "git_issue": "e381404",
+    "extid": "FEAT-FOREIGN-TICKET-REGISTRY-BACKEND-SEAM-DESIGN",
+    "type": "FEAT",
+    "title": "foreign ticket registry backend seam design",
+    "label": "feat",
+    "priority": "low",
+    "epic": "epic-foreign-task-registries.md",
+    "project": "",
+    "tags": [
+      "feat",
+      "seam",
+      "tickets",
+      "linear"
+    ],
+    "source": ".plan/tickets/FEAT-foreign-ticket-registry-backend-seam-design.md",
+    "status": "open"
+  },
   "FEAT-GEN-DOCS-CHECK-FRESHNESS-GATE": {
     "hash": "cddc823",
     "git_issue": "cddc823",
@@ -2379,6 +2417,25 @@
     "source": ".plan/tickets/FEAT-ledger-schema-v2-writer.md",
     "status": "done",
     "git_issue": "2491db8"
+  },
+  "FEAT-LINEARID-PROVENANCE-IN-TICKET-INDEX-AND-SYNC-REPORT": {
+    "hash": "915f7ab",
+    "git_issue": "915f7ab",
+    "extid": "FEAT-LINEARID-PROVENANCE-IN-TICKET-INDEX-AND-SYNC-REPORT",
+    "type": "FEAT",
+    "title": "linearId provenance in ticket index and sync report",
+    "label": "feat",
+    "priority": "low",
+    "epic": "epic-foreign-task-registries.md",
+    "project": "",
+    "tags": [
+      "feat",
+      "linear",
+      "sync",
+      "provenance"
+    ],
+    "source": ".plan/tickets/FEAT-linearid-provenance-in-ticket-index-and-sync-report.md",
+    "status": "open"
   },
   "FEAT-LOGGER-INTERNALS-RUN-CORRELATION-FIELDS-WARNONCE-RAW-HYGIENE": {
     "hash": "5ffdc06",
@@ -3704,6 +3761,25 @@
     "source": ".plan/tickets/TASK-giwt-ticket-create-tickets-from-inside-a-worktree.md",
     "status": "done"
   },
+  "TASK-LINEAR-TOKEN-STORAGE-AND-SCOPE-THREAT-MODEL": {
+    "hash": "21ff89e",
+    "git_issue": "21ff89e",
+    "extid": "TASK-LINEAR-TOKEN-STORAGE-AND-SCOPE-THREAT-MODEL",
+    "type": "TASK",
+    "title": "Linear token storage and scope threat model",
+    "label": "task",
+    "priority": "low",
+    "epic": "epic-foreign-task-registries.md",
+    "project": "",
+    "tags": [
+      "task",
+      "linear",
+      "security",
+      "threat-model"
+    ],
+    "source": ".plan/tickets/TASK-linear-token-storage-and-scope-threat-model.md",
+    "status": "open"
+  },
   "TASK-METADATA-PROBE": {
     "hash": "7d6ae9b",
     "git_issue": "7d6ae9b",
@@ -3934,6 +4010,25 @@
     ],
     "source": ".plan/tickets/TASK-show-state-resolve-plan-tickets-filename-slugs.md",
     "status": "done"
+  },
+  "TASK-SPIKE-ONE-WAY-LINEAR-LINK-AND-STATUS-PUSH": {
+    "hash": "c5e22b4",
+    "git_issue": "c5e22b4",
+    "extid": "TASK-SPIKE-ONE-WAY-LINEAR-LINK-AND-STATUS-PUSH",
+    "type": "TASK",
+    "title": "spike one-way Linear link and status push",
+    "label": "task",
+    "priority": "low",
+    "epic": "epic-foreign-task-registries.md",
+    "project": "",
+    "tags": [
+      "task",
+      "linear",
+      "research",
+      "sync"
+    ],
+    "source": ".plan/tickets/TASK-spike-one-way-linear-link-and-status-push.md",
+    "status": "open"
   },
   "TASK-TICKET-INDEX-SYNC-SPENDS-3074-SUBPROCESS-SPAWNS-ON-A-SINGLE-": {
     "hash": "3c279da",
