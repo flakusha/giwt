@@ -42,10 +42,10 @@ An agent that spells the rebase exec as `-ix` (or attaches the payload) runs an 
 
 **Acceptance Criteria:**
 
-- [ ] `giwt git rebase -ix '<identity payload>' main` and `-ix'<payload>'` are BLOCKED
-- [ ] `-x 'git -c commit.gpgsign=0|no|off …'`, `-x '… --reset-author'`, `-x 'git config user.name …'`, `-x "git -c user.name Evil …"`, `-x "git -c 'user.name=Evil' …"` are BLOCKED
-- [ ] benign payloads (`make test`, `echo hi`, `git log --pretty=%an`) still pass
-- [ ] Tests cover the cluster form and each regex gap
+- [x] `giwt git rebase -ix '<identity payload>' main` and `-ix'<payload>'` are BLOCKED
+- [x] `-x 'git -c commit.gpgsign=0|no|off …'`, `-x '… --reset-author'`, `-x 'git config user.name …'`, `-x "git -c user.name Evil …"`, `-x "git -c 'user.name=Evil' …"` are BLOCKED
+- [x] benign payloads (`make test`, `echo hi`, `git log --pretty=%an`) still pass
+- [x] Tests cover the cluster form and each regex gap
 
 **Not a duplicate:**
 

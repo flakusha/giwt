@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later -->
 <!-- SPDX-FileCopyrightText: 2026 giwt Contributors -->
 
-# FEAT: feature matrix generation from ticket index
+# FEAT: matrix generation from ticket index
 
 **Status:** Done (v1 landed: pure generator + `giwt plan matrix` + default-on `matrix` validate gate; §4 defaults: counts only, closed issues included, co-occurrence = tag×tag opt-in, --check/--json exclusive)
 **Priority:** medium

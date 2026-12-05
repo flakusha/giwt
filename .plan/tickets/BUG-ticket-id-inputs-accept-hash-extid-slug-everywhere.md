@@ -21,9 +21,9 @@ Alternative considered: document per-command forms in USAGE — rejected, agents
 
 **Acceptance Criteria:**
 
-- [ ] `new --tickets e325a4e` (raw hash) resolves the scoped ticket instead of `unknown ticket id`
-- [ ] `ticket close` / `ticket copy` accept a hex hash alongside extid/slug/slug.md
-- [ ] One shared resolution path (scoped + lookup delegate to `resolveExtid` fallback, not a fourth copy)
-- [ ] Tests: hash-form cases on the scoped and close/copy paths; `bun run check` green
-- [ ] `show 40464b1.md` resolves: strip `.md` before the hash passthrough, not just before the extid match (today the suffix leaks into `hash`)
-- [ ] USAGE table (`cli-usage.ts`) + `ticket close`/`copy` usage lines updated to the accepted `<hash|extid|slug|slug.md>` forms
+- [x] `new --tickets e325a4e` (raw hash) resolves the scoped ticket instead of `unknown ticket id`
+- [x] `ticket close` / `ticket copy` accept a hex hash alongside extid/slug/slug.md
+- [x] One shared resolution path (scoped + lookup delegate to `resolveExtid` fallback, not a fourth copy)
+- [x] Tests: hash-form cases on the scoped and close/copy paths; `bun run check` green
+- [x] `show 40464b1.md` resolves: strip `.md` before the hash passthrough, not just before the extid match (today the suffix leaks into `hash`)
+- [x] USAGE table (`cli-usage.ts`) + `ticket close`/`copy` usage lines updated to the accepted `<hash|extid|slug|slug.md>` forms

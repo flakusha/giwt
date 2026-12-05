@@ -53,10 +53,10 @@ In `registrationFor` or in `remove.ts`, skip the main worktree registration: if 
 
 **Acceptance Criteria:**
 
-- [ ] `giwt remove <repoRoot>` produces a clear error (not raw git "main working tree")
-- [ ] `git worktree remove <repoRoot>` is never spawned
-- [ ] Path-targeted removal of non-main worktrees unchanged
-- [ ] Test covers the main-worktree-as-path case
+- [x] `giwt remove <repoRoot>` produces a clear error (not raw git "main working tree")
+- [x] `git worktree remove <repoRoot>` is never spawned
+- [x] Path-targeted removal of non-main worktrees unchanged
+- [x] Test covers the main-worktree-as-path case
 
 **Not a duplicate:**
 

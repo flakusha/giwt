@@ -21,16 +21,16 @@ Ticket parsing and templates, index projection, status/naming/caveats gates, che
 - [x] BUG-finalize-leaves-dev-worktree-stale-after-merging.md — finalize leaves dev worktree stale after merging
 - [x] BUG-finalize-step-5-5-rebuilds-code-map-from-2-sources-stripping.md — finalize Step 5.5 rebuilds code-map from 2 sources, stripping docs/spec and docs/frontend entries
 - [x] BUG-giwt-ticket-drops-flags-that-follow-the-positional-body.md — giwt ticket drops flags that follow the positional body
-- [ ] BUG-giwt-ticket-extid-double-prefix-resolved.md — giwt-ticket-extid-double-prefix-resolved
+- [x] BUG-giwt-ticket-extid-double-prefix-resolved.md — giwt-ticket-extid-double-prefix-resolved
 - [x] BUG-giwt-ticket-generates-a-status-the-status-vocab-gate-then-re.md — giwt ticket generates a Status the status-vocab gate then rejects
 - [x] BUG-issues-all-still-hides-closed-issues-and-has-no-machine-form.md — issues --all still hides closed issues and has no machine formats
 - [x] BUG-issues-format-full-discards-listing-on-nonzero-exit.md — issues --format full discards listing on nonzero exit
-- [ ] BUG-linked-worktree-sync-defers-canonical-index-write-but-sync-a.md — linked-worktree sync defers canonical index write but sync and plan validate treat stale index as actionable
+- [x] BUG-linked-worktree-sync-defers-canonical-index-write-but-sync-a.md — linked-worktree sync defers canonical index write but sync and plan validate treat stale index as actionable
 - [x] BUG-list-emoji-fabricates-sync-state-when-ahead-behind-are-unkno.md — list --emoji fabricates sync state when ahead/behind are unknown
 - [x] BUG-missing-git-issue-subcommand-is-reported-as-a-corrupt-regist.md — missing git-issue subcommand is reported as a corrupt registry
 - [x] BUG-normalizestatus-leaves-not-started-entries-in-other-bucket-u.md — normalizeStatus leaves 'Not Started' entries in 'other' bucket, undercounting open workstack
-- [ ] BUG-parseticketfile-vs-omp-roster-divergence-on-dual-status-tick.md — parseTicketFile vs omp-roster: divergence on dual-status tickets
-- [ ] BUG-rebase-lacks-already-contained-guard-compounding-an-empty-di.md — rebase lacks already-contained guard, compounding an empty-diff rewrite loop
+- [x] BUG-parseticketfile-vs-omp-roster-divergence-on-dual-status-tick.md — parseTicketFile vs omp-roster: divergence on dual-status tickets
+- [x] BUG-rebase-lacks-already-contained-guard-compounding-an-empty-di.md — rebase lacks already-contained guard, compounding an empty-diff rewrite loop
 - [x] BUG-resolvediffbase-returns-merge-base-instead-of-the-requested-.md — resolveDiffBase returns merge-base instead of the requested target, silently mis-scoping diff-base gates
 - [x] BUG-shell-injection-via-extid-in-auto-close-git-issue-messages.md — shell injection via extid in auto-close git issue messages
 - [x] BUG-show-search-drop-issues-with-hyphenated-or-spaced-states.md — show/search drop issues with hyphenated or spaced states
@@ -47,9 +47,9 @@ Ticket parsing and templates, index projection, status/naming/caveats gates, che
 - [x] BUG-ticket-id-inputs-accept-hash-extid-slug-everywhere.md — ticket-id-inputs-accept-hash-extid-slug-everywhere
 - [x] BUG-ticket-status-parses-inside-fenced-code-blocks.md — ticket Status parses inside fenced code blocks
 - [x] BUG-ticket-template-emits-empty-context-acceptance-placeholders-.md — ticket template emits empty Context/Acceptance placeholders alongside user-supplied body fields
-- [ ] FEAT-bound-doctor-check-subprocesses-with-a-configurable-timeout.md — bound doctor check subprocesses with a configurable timeout
+- [x] FEAT-bound-doctor-check-subprocesses-with-a-configurable-timeout.md — bound doctor check subprocesses with a configurable timeout
 - [x] FEAT-copy-ticket-files-between-worktrees.md — copy ticket files between worktrees
-- [ ] FEAT-feature-matrix-generation-from-ticket-index.md — feature matrix generation from ticket index
+- [x] FEAT-matrix-generation-from-ticket-index.md — feature matrix generation from ticket index
 - [x] FEAT-finalize-gates-plan-integration.md — finalize gates plan integration
 - [x] FEAT-giwt-code-map-scan-path-support-for-packages-monorepo.md — giwt code-map: scan-path support for packages/ (monorepo)
 - [x] FEAT-giwt-feature-matrix-project-dimension-upstream-seam.md — giwt feature-matrix: project dimension (upstream seam)

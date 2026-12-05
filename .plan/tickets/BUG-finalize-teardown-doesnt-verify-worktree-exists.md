@@ -31,9 +31,9 @@ The teardown should verify the worktree path exists before attempting removal, a
 
 **Acceptance Criteria:**
 
-- [ ] Teardown checks if the worktree path exists before attempting removal
-- [ ] If the worktree is already gone, a clear message is printed
-- [ ] The branch deletion step handles the missing-worktree case correctly
-- [ ] A regression test covers the externally-removed case
+- [x] Teardown checks if the worktree path exists before attempting removal
+- [x] If the worktree is already gone, a clear message is printed
+- [x] The branch deletion step handles the missing-worktree case correctly
+- [x] A regression test covers the externally-removed case
 
 git issue: e59a82b

@@ -36,10 +36,10 @@ Scope:
 
 ## Acceptance Criteria
 
-- [ ] two-token policy matching in classifier + policy-tables (tested matrix)
-- [ ] annex RO/RW/allowable/default-deny tables shipped with docs
-- [ ] refusal reasons print policy source (default table vs repo giwt.toml)
-- [ ] loop-lore/others can mount the L1 annex layer through policy config alone
+- [x] two-token policy matching in classifier + policy-tables (tested matrix)
+- [x] annex RO/RW/allowable/default-deny tables shipped with docs
+- [x] refusal reasons print policy source (default table vs repo giwt.toml)
+- [x] loop-lore/others can mount the L1 annex layer through policy config alone
 
 **Context:**
 
@@ -47,6 +47,6 @@ Scope:
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated

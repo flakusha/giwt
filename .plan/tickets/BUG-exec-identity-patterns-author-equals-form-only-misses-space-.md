@@ -59,10 +59,10 @@ Defence-in-depth gap in giwt's own layer. The omp harness guard catches the spac
 
 **Acceptance Criteria:**
 
-- [ ] `git rebase --exec 'git commit --amend --author "Evil <e@x>"'` blocked
-- [ ] `git rebase --exec 'git -c commit.gpgsign=false commit --amend'` blocked
-- [ ] `git rebase --exec 'make test'` still passes (benign payload)
-- [ ] Tests cover space-form --author and gpg-bypass payloads
+- [x] `git rebase --exec 'git commit --amend --author "Evil <e@x>"'` blocked
+- [x] `git rebase --exec 'git -c commit.gpgsign=false commit --amend'` blocked
+- [x] `git rebase --exec 'make test'` still passes (benign payload)
+- [x] Tests cover space-form --author and gpg-bypass payloads
 
 **Not a duplicate:**
 

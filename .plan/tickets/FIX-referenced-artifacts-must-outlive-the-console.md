@@ -68,8 +68,8 @@ finalize-scoped module state — the field stays optional for generic commands.
 
 **Acceptance Criteria:**
 
-- [ ] `formatOutcome` renders a scratch summary when `outcome.scratch` is set (unit test with a fixture outcome)
-- [ ] `giwt runs --emoji` lines include the dir and outcome summary, not just `✅|❌ cmd <dur>`
-- [ ] After a finalize run (success or failure), `<run-dir>/check-report.json` exists and the printed path resolves to it
-- [ ] A finalize run with failed gates produces a ledger line whose `error.gates` names the failing gates; a run with no failed gates has no `gates` key
-- [ ] `bunx tsc --noEmit` clean; `bun test` green
+- [x] `formatOutcome` renders a scratch summary when `outcome.scratch` is set (unit test with a fixture outcome)
+- [x] `giwt runs --emoji` lines include the dir and outcome summary, not just `✅|❌ cmd <dur>`
+- [x] After a finalize run (success or failure), `<run-dir>/check-report.json` exists and the printed path resolves to it
+- [x] A finalize run with failed gates produces a ledger line whose `error.gates` names the failing gates; a run with no failed gates has no `gates` key
+- [x] `bunx tsc --noEmit` clean; `bun test` green

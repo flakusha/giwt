@@ -39,16 +39,16 @@ same single token, so it is not a substitute.
 
 **Acceptance Criteria:**
 
-- [ ] A gate scans every git-tracked file in the consuming repo, not just
+- [x] A gate scans every git-tracked file in the consuming repo, not just
       `.plan/` markdown
-- [ ] Both `SPDX-License-Identifier` and `SPDX-FileCopyrightText` are required
+- [x] Both `SPDX-License-Identifier` and `SPDX-FileCopyrightText` are required
       in the header region (first lines, after shebang / frontmatter), not
       merely present somewhere in the file
-- [ ] Per-path expected license + copyright are configurable (REUSE.toml
+- [x] Per-path expected license + copyright are configurable (REUSE.toml
       `[[annotations]]` or an equivalent shape)
-- [ ] A `--fix` mode applies/replaces headers in place, preserving shebangs and
+- [x] A `--fix` mode applies/replaces headers in place, preserving shebangs and
       YAML frontmatter
-- [ ] The existing `.plan/` `spdx` gate keeps working (either delegated to or
+- [x] The existing `.plan/` `spdx` gate keeps working (either delegated to or
       reconciled with the new one)
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Tests passing
+- [x] Documentation updated

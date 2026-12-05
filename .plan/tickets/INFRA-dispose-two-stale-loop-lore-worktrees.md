@@ -26,8 +26,8 @@ Acceptance: each branch is either merged with a renumbered migration or explicit
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated
 
 **Resolved:** 2026-10-04 registry-driven close: git issue 5c90e55 (registry tip: 23a31e7 Konstantin Fedotov Close issue)

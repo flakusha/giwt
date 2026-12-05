@@ -25,9 +25,9 @@ Verified live via `resolveStatus`: `Done (landed on master: x)` → valid, but `
 
 **Acceptance Criteria:**
 
-- [ ] Balanced nested parens resolve (annotation = outermost trailing group; core still classified)
-- [ ] Single-level annotations and the `open (planning)` alias behavior unchanged
-- [ ] The leaks ticket validates without editing its Status line
-- [ ] Test pins a nested-paren annotation case
+- [x] Balanced nested parens resolve (annotation = outermost trailing group; core still classified)
+- [x] Single-level annotations and the `open (planning)` alias behavior unchanged
+- [x] The leaks ticket validates without editing its Status line
+- [x] Test pins a nested-paren annotation case
 
 git issue: a250526

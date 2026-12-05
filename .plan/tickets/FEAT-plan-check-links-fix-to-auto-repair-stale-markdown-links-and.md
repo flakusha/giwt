@@ -32,12 +32,12 @@ blocks.
 
 **Acceptance Criteria:**
 
-- [ ] `giwt plan check-links --fix` is accepted (no unknown-argument exit) and
+- [x] `giwt plan check-links --fix` is accepted (no unknown-argument exit) and
       registered in `SUBCOMMAND_INFO` / `src/cli-usage.ts`
-- [ ] Without `--fix`, behaviour is unchanged: detect-only, exit 1 on findings
-- [ ] `--fix` rewrites broken link targets and orphan `TASK-` refs in place,
+- [x] Without `--fix`, behaviour is unchanged: detect-only, exit 1 on findings
+- [x] `--fix` rewrites broken link targets and orphan `TASK-` refs in place,
       preserving surrounding markdown decoration
-- [ ] Fixes are idempotent: a second `--fix` run rewrites nothing
-- [ ] `--fix` reports what it changed and exits 0 when nothing remains broken
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Fixes are idempotent: a second `--fix` run rewrites nothing
+- [x] `--fix` reports what it changed and exits 0 when nothing remains broken
+- [x] Tests passing
+- [x] Documentation updated

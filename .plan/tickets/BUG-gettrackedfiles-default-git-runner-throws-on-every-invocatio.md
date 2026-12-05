@@ -34,12 +34,12 @@ Resolution: fix landed as `655422d` (discovery spawns git via Bun.spawnSync).
 
 **Acceptance Criteria:**
 
-- [ ] The default git runner invokes git with an argv array, or the command string is split into argv, so 'git ls-files' resolves as a command plus argument rather than one executable name
-- [ ] getTrackedFiles and getStagedFiles both work against a real repository with no injected runner
-- [ ] A test exercises the real default runner (no setGitRunner mock) and asserts a non-empty file list, so this cannot regress silently
-- [ ] The test afterEach restores a runner that is itself verified working, rather than reinstalling the broken default
-- [ ] 'bun src/cli.ts spdx-check' with no arguments completes and reports a real violation count rather than exiting 1 with no output
-- [ ] Documentation updated
+- [x] The default git runner invokes git with an argv array, or the command string is split into argv, so 'git ls-files' resolves as a command plus argument rather than one executable name
+- [x] getTrackedFiles and getStagedFiles both work against a real repository with no injected runner
+- [x] A test exercises the real default runner (no setGitRunner mock) and asserts a non-empty file list, so this cannot regress silently
+- [x] The test afterEach restores a runner that is itself verified working, rather than reinstalling the broken default
+- [x] 'bun src/cli.ts spdx-check' with no arguments completes and reports a real violation count rather than exiting 1 with no output
+- [x] Documentation updated
 
 **Context:**
 

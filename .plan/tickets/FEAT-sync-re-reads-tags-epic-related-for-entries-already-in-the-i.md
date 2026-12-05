@@ -20,9 +20,9 @@ Constraints: must respect the linked-worktree index-write guard in src/tickets/s
 
 Acceptance criteria:
 
-- [ ] Changing Tags/Epic/Related frontmatter in a ticket md and running giwt sync updates the existing index entry
-- [ ] Inside a linked worktree the write is skipped and reported deferred
-- [ ] Tests added in the sync-index test family following sync-index-run.test.ts conventions
+- [x] Changing Tags/Epic/Related frontmatter in a ticket md and running giwt sync updates the existing index entry
+- [x] Inside a linked worktree the write is skipped and reported deferred
+- [x] Tests added in the sync-index test family following sync-index-run.test.ts conventions
 
 **Context:**
 
@@ -30,6 +30,6 @@ Acceptance criteria:
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated

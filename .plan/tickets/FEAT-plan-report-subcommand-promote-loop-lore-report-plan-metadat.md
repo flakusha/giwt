@@ -18,10 +18,10 @@ Scope: add a giwt plan report subcommand with subactions: aggregate (default), t
 
 Acceptance criteria:
 
-- [ ] giwt plan report aggregate|tags `<tag>`|epic `<id>`|orphans works, --json supported, exit codes 0/1
-- [ ] Parsing reuses sync-parse field parsers and status-vocab (no second parser)
-- [ ] Ported tests pass (mirror the 9 loop-lore tests)
-- [ ] loop-lore wrapper/deletion path documented
+- [x] giwt plan report aggregate|tags `<tag>`|epic `<id>`|orphans works, --json supported, exit codes 0/1
+- [x] Parsing reuses sync-parse field parsers and status-vocab (no second parser)
+- [x] Ported tests pass (mirror the 9 loop-lore tests)
+- [x] loop-lore wrapper/deletion path documented
 
 **Context:**
 
@@ -29,6 +29,6 @@ Acceptance criteria:
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated

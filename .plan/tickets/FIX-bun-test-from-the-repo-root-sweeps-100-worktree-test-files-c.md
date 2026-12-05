@@ -32,6 +32,6 @@ Regression check: 'bun test' from the repo root must report 49 files, not 148. '
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated

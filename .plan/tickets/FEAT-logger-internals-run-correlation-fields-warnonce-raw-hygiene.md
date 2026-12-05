@@ -68,9 +68,9 @@ sweep (~25 raw sites), each a channel/level change, not logic.
 
 **Acceptance Criteria:**
 
-- [ ] json/jsonl/toml log events carry a `run` field matching the active run id; absent (not null) when no run is active; simple/pretty output unchanged
-- [ ] `log("warn", "x", { key: 1 })` serializes `key` in machine formats and prints nothing extra in simple/pretty
-- [ ] `warnOnce(key, msg)` warns exactly once per key per process; the GIWT_LOG/GIWT_OUTPUT/settings sites use it
-- [ ] No `raw("  Usage` remains in src/commands/ (grep count 0); usage-after-error goes through log("error", ...)
-- [ ] A `--json` invocation's stdout still parses as clean JSON (no usage contamination) — e2e-style test
-- [ ] `bunx tsc --noEmit` clean; `bun test` green (moved usage assertions updated)
+- [x] json/jsonl/toml log events carry a `run` field matching the active run id; absent (not null) when no run is active; simple/pretty output unchanged
+- [x] `log("warn", "x", { key: 1 })` serializes `key` in machine formats and prints nothing extra in simple/pretty
+- [x] `warnOnce(key, msg)` warns exactly once per key per process; the GIWT_LOG/GIWT_OUTPUT/settings sites use it
+- [x] No `raw("  Usage` remains in src/commands/ (grep count 0); usage-after-error goes through log("error", ...)
+- [x] A `--json` invocation's stdout still parses as clean JSON (no usage contamination) — e2e-style test
+- [x] `bunx tsc --noEmit` clean; `bun test` green (moved usage assertions updated)

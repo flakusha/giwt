@@ -92,7 +92,7 @@ then `buildMap(config.repoRoot, mapSourcesFor(config.settings.paths.planDir))`. 
 
 **Acceptance Criteria:**
 
-- [ ] Step 5.5 builds the map from `mapSourcesFor(config.settings.paths.planDir)`; the inline 2-source array is gone
-- [ ] After a finalize that regenerated the map, `giwt plan code-map --check` passes on a repo that has spec/frontend docs referencing src paths
-- [ ] Step 5.5 stays idempotent (no commit) on a repo with no spec/frontend docs
-- [ ] Regression test: a fixture with a `docs/spec` doc referencing a `src` path asserts the map written by `reconcilePlanPostMerge` retains the `spec` entry
+- [x] Step 5.5 builds the map from `mapSourcesFor(config.settings.paths.planDir)`; the inline 2-source array is gone
+- [x] After a finalize that regenerated the map, `giwt plan code-map --check` passes on a repo that has spec/frontend docs referencing src paths
+- [x] Step 5.5 stays idempotent (no commit) on a repo with no spec/frontend docs
+- [x] Regression test: a fixture with a `docs/spec` doc referencing a `src` path asserts the map written by `reconcilePlanPostMerge` retains the `spec` entry

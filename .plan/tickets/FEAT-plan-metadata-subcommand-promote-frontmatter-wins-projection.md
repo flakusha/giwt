@@ -27,11 +27,11 @@ loop-lore keeps its package.json alias plan:metadata pointing at the pinned giwt
 
 Acceptance criteria:
 
-- [ ] All four projection behaviors ported with the retention semantic preserved
-- [ ] Retention test ported alongside the loop-lore version
-- [ ] --dry-run makes no writes
-- [ ] Worktree index-write guard honored
-- [ ] loop-lore plan:metadata alias migration documented
+- [x] All four projection behaviors ported with the retention semantic preserved
+- [x] Retention test ported alongside the loop-lore version
+- [x] --dry-run makes no writes
+- [x] Worktree index-write guard honored
+- [x] loop-lore plan:metadata alias migration documented
 
 **Context:**
 
@@ -39,6 +39,6 @@ Acceptance criteria:
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated

@@ -32,12 +32,12 @@ Resolution: fix landed as `655422d` (checkHeader strips the comment terminator o
 
 **Acceptance Criteria:**
 
-- [ ] checkHeader strips the trailing comment delimiter per the extension's commentStyleFor() (html terminator for html/md/mdx, css terminator for css) before comparing against the rule, for both the license and the copyright token
-- [ ] The delimiter is only stripped when it is actually the file's closing delimiter, so an id that legitimately ends in a dash is not mangled
-- [ ] The .md failure count over giwt's own tree drops from 149 to 0
-- [ ] src/cli-registry.ts and src/cli-usage.ts gain the missing copyright header token (or are otherwise brought into compliance)
-- [ ] Tests covering a slash comment, a hash comment, an html comment and a css comment
-- [ ] Documentation updated
+- [x] checkHeader strips the trailing comment delimiter per the extension's commentStyleFor() (html terminator for html/md/mdx, css terminator for css) before comparing against the rule, for both the license and the copyright token
+- [x] The delimiter is only stripped when it is actually the file's closing delimiter, so an id that legitimately ends in a dash is not mangled
+- [x] The .md failure count over giwt's own tree drops from 149 to 0
+- [x] src/cli-registry.ts and src/cli-usage.ts gain the missing copyright header token (or are otherwise brought into compliance)
+- [x] Tests covering a slash comment, a hash comment, an html comment and a css comment
+- [x] Documentation updated
 
 **Context:**
 

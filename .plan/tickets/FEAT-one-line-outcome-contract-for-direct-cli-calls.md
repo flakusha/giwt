@@ -68,9 +68,9 @@ GIWT_LOG=debug (gate exists, output.ts:96-98).
 
 **Acceptance Criteria:**
 
-- [ ] `outcomeLine()` exists in src/utils/output.ts and emits `ok|fail <cmd> <summary> · run <id-prefix>`; the id-prefix resolves via `giwt runs`/`resolveRunDir`
-- [ ] Every mutating command (commit, commit-wt, finalize, create, new-branch, sync, clean, tmp, doctor apply, rebase, abort) ends stdout with exactly one outcome line
-- [ ] Commit `Author/Committer/GPG Key/Message` lines are debug-gated; success line carries short-sha + subject
-- [ ] Finalize stdout no longer prints the 10-record ledger preamble without `--show-ledger` or GIWT_LOG=debug; `giwt ledger --last 10` output is unchanged
-- [ ] AGENTS.md "Logging" section states the stdout contract
-- [ ] `bunx tsc --noEmit` clean; `bun test` green (moved `Author:` assertions updated)
+- [x] `outcomeLine()` exists in src/utils/output.ts and emits `ok|fail <cmd> <summary> · run <id-prefix>`; the id-prefix resolves via `giwt runs`/`resolveRunDir`
+- [x] Every mutating command (commit, commit-wt, finalize, create, new-branch, sync, clean, tmp, doctor apply, rebase, abort) ends stdout with exactly one outcome line
+- [x] Commit `Author/Committer/GPG Key/Message` lines are debug-gated; success line carries short-sha + subject
+- [x] Finalize stdout no longer prints the 10-record ledger preamble without `--show-ledger` or GIWT_LOG=debug; `giwt ledger --last 10` output is unchanged
+- [x] AGENTS.md "Logging" section states the stdout contract
+- [x] `bunx tsc --noEmit` clean; `bun test` green (moved `Author:` assertions updated)

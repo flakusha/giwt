@@ -45,14 +45,14 @@ why loop-lore's copy reached into `node_modules/giwt/src/...` by path.
 
 **Acceptance Criteria:**
 
-- [ ] `giwt plan normalize-statuses [--check]` exists as a plan subcommand and
+- [x] `giwt plan normalize-statuses [--check]` exists as a plan subcommand and
       is registered in `SUBCOMMAND_INFO` / `src/cli-usage.ts`
-- [ ] Off-enum epic/epic-header status values rewrite to the canonical enum via
+- [x] Off-enum epic/epic-header status values rewrite to the canonical enum via
       `[status.aliases]`; values in neither vocabulary are reported, not guessed
-- [ ] Index statuses that `normalizeStatus` already classifies natively are a
+- [x] Index statuses that `normalizeStatus` already classifies natively are a
       fixed point and left alone; only its pass-through leftovers are rewritten
-- [ ] Second run rewrites nothing (idempotent); `--check` writes nothing and
+- [x] Second run rewrites nothing (idempotent); `--check` writes nothing and
       exits 1 when drift remains
-- [ ] `resolveStatus` and `normalizeStatus` are exported from `src/index.ts`
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] `resolveStatus` and `normalizeStatus` are exported from `src/index.ts`
+- [x] Tests passing
+- [x] Documentation updated

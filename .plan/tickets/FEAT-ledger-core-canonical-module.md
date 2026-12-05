@@ -20,9 +20,9 @@ Scope is the single-repo subset of ledger-redesign.md: §§2.1-2.4 (record shape
 
 **Acceptance Criteria:**
 
-- [ ] `ledger-core.ts` exports `LEDGER_SCHEMA_VERSION`, `LEDGER_FILENAME`, `LEDGER_MAX_RECORDS`, `LEDGER_MAX_MSG`, `LedgerState`/`LedgerReadState`/`LedgerError`/`LedgerRecordV2`/`LedgerRecordAny`/`LedgerRecord`, `normalizeRecord` (v2 as-is; v1 → v2 with state "observed", agent `pid:<pid>`, seq 0, NO repo key; garbage → null), `parseLedgerTail` (offset = start of first incomplete trailing line), `formatRecord`, `newRecord`
-- [ ] `ledger-core.ts` has no fs/process/imports (pure)
-- [ ] `readLedger` uses `normalizeRecord` (v1 output byte-identical); writer still emits v1
-- [ ] Phase-0-before-Phase-1 gate: FEAT-ledger-schema-v2-writer MUST NOT land before this ticket
+- [x] `ledger-core.ts` exports `LEDGER_SCHEMA_VERSION`, `LEDGER_FILENAME`, `LEDGER_MAX_RECORDS`, `LEDGER_MAX_MSG`, `LedgerState`/`LedgerReadState`/`LedgerError`/`LedgerRecordV2`/`LedgerRecordAny`/`LedgerRecord`, `normalizeRecord` (v2 as-is; v1 → v2 with state "observed", agent `pid:<pid>`, seq 0, NO repo key; garbage → null), `parseLedgerTail` (offset = start of first incomplete trailing line), `formatRecord`, `newRecord`
+- [x] `ledger-core.ts` has no fs/process/imports (pure)
+- [x] `readLedger` uses `normalizeRecord` (v1 output byte-identical); writer still emits v1
+- [x] Phase-0-before-Phase-1 gate: FEAT-ledger-schema-v2-writer MUST NOT land before this ticket
 
 git issue: 4a5b9ba

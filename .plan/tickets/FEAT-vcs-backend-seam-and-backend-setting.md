@@ -1,14 +1,14 @@
 <!-- SPDX-License-Identifier: AGPL-3.0-or-later-->
 <!-- SPDX-FileCopyrightText: 2026 giwt Contributors-->
 
-# FEAT: feat vcs backend seam and backend setting
+# FEAT: vcs backend seam and backend setting
 
 **Status:** Done
 **Priority:** Medium
 **Effort:** Medium
 **Epic:** epic-git-rerouting-safety.md
 **Tags:** feat, vcs, seam
-**Related:** FEAT-feat-jj-jujutsu-vcs-support.md FEAT-feat-pijul-vcs-support.md
+**Related:** FEAT-jj-jujutsu-vcs-support.md FEAT-pijul-vcs-support.md
 **Caveats:** TOCTOU, security, authorization, parallelism, lock/unlock lifecycle, partial failure, rollback, stale state, data races, idempotency, observability, silent-backend-fallback, dead-code-gate
 
 **Summary:**
@@ -102,7 +102,7 @@ never leave the ~134 legacy git call sites running on git behind the user's back
 - Migrating the remaining git call sites onto the seam - that is a follow-up slice
   (one command at a time, read-only first). This ticket lands the seam, the
   registry, the setting, and the first read-only adoption.
-- The jj backend implementation (lands in `FEAT-feat-jj-jujutsu-vcs-support.md`).
+- The jj backend implementation (lands in `FEAT-jj-jujutsu-vcs-support.md`).
 - The jj/pijul backend implementations (their own FEAT tickets); this ticket only
   registers both names and makes settings load refuse them.
 

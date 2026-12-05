@@ -61,9 +61,9 @@ document that it gates nothing.
 
 **Acceptance Criteria:**
 
-- [ ] `giwt lock` prints ≤6 key:value lines: finalize held/free, holder pid + alive + age when held, queue depth, check slots used/capacity
-- [ ] `giwt lock --json` renders the same facts via renderRecords
-- [ ] With no lock and no slots used it exits 0 reporting free/idle; with a fixture lock file held by a live PID it reports held + holder + age (tests reuse the lock-report test fixtures)
-- [ ] Read-only: the command creates/mutates no lock or slot state (test asserts no new files under a fixture tree dir or `GIWT_CHECK_SLOT_DIR`)
-- [ ] Help text documents the advisory, gates-nothing nature (src/cli-usage.ts USAGE entry)
-- [ ] `bunx tsc --noEmit` clean; `bun test` green
+- [x] `giwt lock` prints ≤6 key:value lines: finalize held/free, holder pid + alive + age when held, queue depth, check slots used/capacity
+- [x] `giwt lock --json` renders the same facts via renderRecords
+- [x] With no lock and no slots used it exits 0 reporting free/idle; with a fixture lock file held by a live PID it reports held + holder + age (tests reuse the lock-report test fixtures)
+- [x] Read-only: the command creates/mutates no lock or slot state (test asserts no new files under a fixture tree dir or `GIWT_CHECK_SLOT_DIR`)
+- [x] Help text documents the advisory, gates-nothing nature (src/cli-usage.ts USAGE entry)
+- [x] `bunx tsc --noEmit` clean; `bun test` green

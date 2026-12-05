@@ -55,7 +55,7 @@ Decision to make:
 
 **Acceptance Criteria:**
 
-- [ ] A decision is recorded in this ticket (comment or status note) with rationale
-- [ ] If Option A: a REUSE.toml with two matching rules (aggregate + override) resolves the header from the override rule; covered by a unit test in reuse-toml.test.ts
-- [ ] If Option B: `generatedHeader`'s doc comment states first-match-is-final; `precedence` parsing is either removed or annotated as inert; test asserts the documented behavior
-- [ ] Either way: `bunx tsc --noEmit` clean; `bun test src/utils/reuse-toml.test.ts` green; validate spdx gate unaffected
+- [x] Decision recorded: Option B — first matching REUSE.toml rule wins; precedence inert (commit ed61c68; src/utils/reuse-toml.ts:140)
+- [x] If Option A: a REUSE.toml with two matching rules (aggregate + override) resolves the header from the override rule; covered by a unit test in reuse-toml.test.ts
+- [x] If Option B: `generatedHeader`'s doc comment states first-match-is-final; `precedence` parsing is either removed or annotated as inert; test asserts the documented behavior
+- [x] Either way: `bunx tsc --noEmit` clean; `bun test src/utils/reuse-toml.test.ts` green; validate spdx gate unaffected

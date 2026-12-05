@@ -40,8 +40,8 @@ Compare with `stashDevForMerge` in `src/commands/finalize/merge.ts:68-76` which 
 
 **Acceptance Criteria:**
 
-- [ ] Step 1 checks for untracked files via `git ls-files --others --exclude-standard`
-- [ ] Untracked files are reported in the error message
-- [ ] A regression test covers the untracked-files case
+- [x] Step 1 checks for untracked files via `git ls-files --others --exclude-standard`
+- [x] Untracked files are reported in the error message
+- [x] A regression test covers the untracked-files case
 
 git issue: 7aaa984

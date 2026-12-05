@@ -55,9 +55,9 @@ restores byte-parity for old consumers. `--json` consumers wanting events pass
 
 **Acceptance Criteria:**
 
-- [ ] `giwt runs --last 5 --json` records contain no `events` array and no full `args`; they carry `argsSummary` (+ `argsTruncated` when args were cut) and `dir`
-- [ ] `giwt runs --last 5 --json` total output is ≤ ~400 B/run on a typical repo (verify by measuring against the 3,234 B / 2 runs baseline)
-- [ ] `--events` re-adds `events`; `--full` restores the pre-change byte shape for a fixture run
-- [ ] `--cmd finalize`, `--branch <b>`, `--failed` each filter correctly and compose with `--last` (unit tests in src/commands/runs.test.ts)
-- [ ] `giwt runs` human output and `triage|diff|stats` are unchanged
-- [ ] `bunx tsc --noEmit` clean; `bun test src/commands/runs.test.ts` green
+- [x] `giwt runs --last 5 --json` records contain no `events` array and no full `args`; they carry `argsSummary` (+ `argsTruncated` when args were cut) and `dir`
+- [x] `giwt runs --last 5 --json` total output is ≤ ~400 B/run on a typical repo (verify by measuring against the 3,234 B / 2 runs baseline)
+- [x] `--events` re-adds `events`; `--full` restores the pre-change byte shape for a fixture run
+- [x] `--cmd finalize`, `--branch <b>`, `--failed` each filter correctly and compose with `--last` (unit tests in src/commands/runs.test.ts)
+- [x] `giwt runs` human output and `triage|diff|stats` are unchanged
+- [x] `bunx tsc --noEmit` clean; `bun test src/commands/runs.test.ts` green

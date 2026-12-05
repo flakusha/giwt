@@ -20,7 +20,7 @@ The lock spans the gate storm: finalize.ts:138-179 acquires before runFinalize a
 
 **Acceptance Criteria:**
 
-- [ ] Lock acquired just before executeMergeStep, released after teardown; gates run unlocked
-- [ ] Signal handlers + publishActiveLockRelease move with the lock; gates-phase signal path documented in a comment
-- [ ] checkDevMergeable re-run under lock before merge
-- [ ] Queue waits drop from minutes to seconds; regression test covers a gates-phase signal with no lock held
+- [x] Lock acquired just before executeMergeStep, released after teardown; gates run unlocked
+- [x] Signal handlers + publishActiveLockRelease move with the lock; gates-phase signal path documented in a comment
+- [x] checkDevMergeable re-run under lock before merge
+- [x] Queue waits drop from minutes to seconds; regression test covers a gates-phase signal with no lock held

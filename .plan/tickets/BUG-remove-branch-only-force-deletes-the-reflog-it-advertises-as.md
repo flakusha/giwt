@@ -62,7 +62,7 @@ Any of the three removes the false promise. Option 1 is the smallest honest chan
 
 **Acceptance Criteria:**
 
-- [ ] No message emitted by `remove --branch-only` or finalize teardown claims reflog recoverability on a path where the branch reflog was deleted
-- [ ] The forced path prints the exact recovery command(s) for the tip SHA
-- [ ] The stale assertions in `remove.test.ts` and `finalize.test.ts` are updated to match
-- [ ] Regression test: after `giwt remove --branch-only --force`, the printed remedy actually resolves (`git fsck --lost-found` surfaces the SHA, and `git branch <name> <sha>` restores it)
+- [x] No message emitted by `remove --branch-only` or finalize teardown claims reflog recoverability on a path where the branch reflog was deleted
+- [x] The forced path prints the exact recovery command(s) for the tip SHA
+- [x] The stale assertions in `remove.test.ts` and `finalize.test.ts` are updated to match
+- [x] Regression test: after `giwt remove --branch-only --force`, the printed remedy actually resolves (`git fsck --lost-found` surfaces the SHA, and `git branch <name> <sha>` restores it)

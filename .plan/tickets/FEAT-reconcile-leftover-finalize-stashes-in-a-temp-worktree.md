@@ -19,9 +19,6 @@ Feasible design if built: the stash ref is repo-global, so a temp worktree spawn
 
 **Acceptance Criteria:**
 
-- [ ] New command applies a named finalize stash entry inside a temp worktree at its base commit
-- [ ] Success drops the entry exactly once; both existing prefix consumers coordinate via the same claim marker
-- [ ] Conflict path leaves the worktree conflicted, root untouched, entry preserved
-- [ ] USAGE + docs updated; tests cover success, conflict, and double-invocation cases
+None — original criteria deleted 2026-12-05: superseded by the staging-merge architecture (see Resolved); not shipped by design.
 
 **Resolved:** 2026-10-04 registry-driven close: git issue 54ac3d7 (registry tip: b395de0 Konstantin Fedotov Superseded by staging-merge architecture (see comment). Reopen only if le)

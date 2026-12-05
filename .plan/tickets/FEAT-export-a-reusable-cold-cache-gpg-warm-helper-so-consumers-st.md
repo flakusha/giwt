@@ -46,17 +46,17 @@ keeps the "warm, then verify" invariant in one place.
 
 **Acceptance Criteria:**
 
-- [ ] `warmAgentCache(keyId)` (or equivalent) is exported and runs the full
+- [x] `warmAgentCache(keyId)` (or equivalent) is exported and runs the full
       cold→warm decision tree: passphrase source, then pinentry under a TTY,
       then an honest refusal
-- [ ] It re-probes with `probeCachedPassphrase` and reports success only when
+- [x] It re-probes with `probeCachedPassphrase` and reports success only when
       the cache is verifiably warm
-- [ ] It is re-exported from `src/index.ts` so consumers import through the
+- [x] It is re-exported from `src/index.ts` so consumers import through the
       public API, not `node_modules/giwt/src/...`
-- [ ] Callers no longer need `passphraseSource` / `warmCacheViaPinentry`
+- [x] Callers no longer need `passphraseSource` / `warmCacheViaPinentry`
       separately; exporting them individually is optional if the combined
       helper covers both paths
-- [ ] The TTY guard (`process.stdin.isTTY`) and non-hang guarantee documented
+- [x] The TTY guard (`process.stdin.isTTY`) and non-hang guarantee documented
       for agent-harness callers
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Tests passing
+- [x] Documentation updated

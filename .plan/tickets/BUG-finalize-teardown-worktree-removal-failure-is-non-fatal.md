@@ -37,9 +37,9 @@ Compare with `src/commands/remove.ts:82-87` which exits 1 on worktree removal fa
 
 **Acceptance Criteria:**
 
-- [ ] `teardownFinalizedWorktree` exits non-zero when `git worktree remove` fails
-- [ ] The failure is recorded in the run record outcome and ledger gripe
-- [ ] The branch deletion step is skipped when worktree removal fails (or at least warned about)
-- [ ] A regression test asserts the non-fatal path
+- [x] `teardownFinalizedWorktree` exits non-zero when `git worktree remove` fails
+- [x] The failure is recorded in the run record outcome and ledger gripe
+- [x] The branch deletion step is skipped when worktree removal fails (or at least warned about)
+- [x] A regression test asserts the non-fatal path
 
 git issue: 854662b

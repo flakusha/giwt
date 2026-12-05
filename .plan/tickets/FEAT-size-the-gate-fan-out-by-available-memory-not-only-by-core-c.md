@@ -36,9 +36,9 @@ Fix: derive the effective job count from a memory budget at dispatch time, and e
 
 **Acceptance Criteria:**
 
-- [ ] Effective job count is capped by available memory, not only by the fixed constant; the cap is computed at dispatch time, not at module load
-- [ ] The memory budget is configurable via settings (e.g. `[doctor] memory_budget_mb`) with a sane default, and exposed on the existing `doctor check` surface
-- [ ] A low-memory condition is reported, not silently swallowed — the run record / report names that the pool was clamped and to what
-- [ ] `finalize` participates: the check fan-out accounts for other live `giwt` instances rather than assuming it is alone on the box
-- [ ] Pool sizing is pure and injectable so tests can drive a low-memory case without allocating real memory
-- [ ] A test asserts the pool clamps to the memory budget, and that the clamp reason appears in the report
+- [x] Effective job count is capped by available memory, not only by the fixed constant; the cap is computed at dispatch time, not at module load
+- [x] The memory budget is configurable via settings (e.g. `[doctor] memory_budget_mb`) with a sane default, and exposed on the existing `doctor check` surface
+- [x] A low-memory condition is reported, not silently swallowed — the run record / report names that the pool was clamped and to what
+- [x] `finalize` participates: the check fan-out accounts for other live `giwt` instances rather than assuming it is alone on the box
+- [x] Pool sizing is pure and injectable so tests can drive a low-memory case without allocating real memory
+- [x] A test asserts the pool clamps to the memory budget, and that the clamp reason appears in the report

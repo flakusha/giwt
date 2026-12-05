@@ -38,11 +38,11 @@ Scope:
 
 ## Acceptance Criteria
 
-- [ ] backup.jsonl state + status rendering + staleness exit semantics
-- [ ] schedule dry-run emits systemd+cron units; run records land per backup invocation
-- [ ] off-site targets implemented for rclone/rsync/ssh with delete-refusal default
-- [ ] tailscale MagicDNS discovery best-effort behind --discover
-- [ ] interconnect with dump engine (promoted offsiteAt only after downstream verify)
+- [x] backup.jsonl state + status rendering + staleness exit semantics
+- [x] schedule dry-run emits systemd+cron units; run records land per backup invocation
+- [x] off-site targets implemented for rclone/rsync/ssh with delete-refusal default
+- [x] tailscale MagicDNS discovery best-effort behind --discover
+- [x] interconnect with dump engine (promoted offsiteAt only after downstream verify)
 
 **Context:**
 
@@ -50,6 +50,6 @@ Scope:
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated

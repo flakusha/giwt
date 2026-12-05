@@ -86,8 +86,8 @@ map); testkit is a new directory — one knip config line.
 
 **Acceptance Criteria:**
 
-- [ ] `gpg-unlock` command module lives at src/commands/gpg-unlock.ts; the three gpg primitives live in src/utils/gpg.ts; no src-root gpg-unlock.ts remains; importers updated
-- [ ] gripe/report/finalize-args/resolve-diff-base/worktree-root test files sit next to their subjects; src/report.test.ts merged without losing the corrupt-report case
-- [ ] src/testkit/finalize-lock-fixture.ts exists; both FIXTURE_PATH sites and AGENTS.md updated; finalize-lock-cleanup and finalize-lock-queue tests pass
-- [ ] src/testkit/capture.ts provides captureOutput/withCapture + makeGitRepo with the documented parallel-safe resource contract; at least the worst-duplication file (commit-protected.test.ts) migrated
-- [ ] knip config lists src/testkit; `bun run check` green (deadcode/duplication/size gates included); `bun test` green
+- [x] `gpg-unlock` command module lives at src/commands/gpg-unlock.ts; the three gpg primitives live in src/utils/gpg.ts; no src-root gpg-unlock.ts remains; importers updated
+- [x] gripe/report/finalize-args/resolve-diff-base/worktree-root test files sit next to their subjects; src/report.test.ts merged without losing the corrupt-report case
+- [x] src/testkit/finalize-lock-fixture.ts exists; both FIXTURE_PATH sites and AGENTS.md updated; finalize-lock-cleanup and finalize-lock-queue tests pass
+- [x] src/testkit/capture.ts provides captureOutput/withCapture + makeGitRepo with the documented parallel-safe resource contract; at least the worst-duplication file (commit-protected.test.ts) migrated
+- [x] knip config lists src/testkit; `bun run check` green (deadcode/duplication/size gates included); `bun test` green

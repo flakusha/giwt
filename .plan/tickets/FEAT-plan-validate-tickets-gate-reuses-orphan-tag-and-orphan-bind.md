@@ -20,10 +20,10 @@ Evidence of scale: the current loop-lore report shows 13 orphan tags and 149 orp
 
 Acceptance criteria:
 
-- [ ] Detection ported to src/plan/ with semantics matching the loop-lore implementation
-- [ ] Tickets gate reports orphan tags and orphan bindings
-- [ ] Advisory/blocking decision implemented and documented
-- [ ] Tests cover detection and gate integration
+- [x] Detection ported to src/plan/ with semantics matching the loop-lore implementation
+- [x] Tickets gate reports orphan tags and orphan bindings
+- [x] Advisory/blocking decision implemented and documented
+- [x] Tests cover detection and gate integration
 
 **Context:**
 
@@ -31,6 +31,6 @@ Acceptance criteria:
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated

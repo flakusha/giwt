@@ -26,8 +26,8 @@ Verified: `loadSettings` with a malformed global file throws `invalid TOML (TOML
 
 **Acceptance Criteria:**
 
-- [ ] Malformed global/local TOML degrades to warn + defaults (or a one-line error naming the file)
-- [ ] `ledger`, `runs`, `plan` work with a broken config file
-- [ ] Test pins malformed-TOML behavior
+- [x] Malformed global/local TOML degrades to warn + defaults (or a one-line error naming the file)
+- [x] `ledger`, `runs`, `plan` work with a broken config file
+- [x] Test pins malformed-TOML behavior
 
 git issue: 4813397

@@ -22,6 +22,6 @@ The omp-plugins reroute hook (`plugins/oh-my-pi-integration/hooks/pre/git-giwt-r
 
 **Acceptance Criteria:**
 
-- [ ] Either (a) `giwt remove` accepts a worktree PATH (auto-detected: if the positional matches a registered worktree path, remove it; else treat as branch), or (b) a documented `--path` flag is added
-- [ ] The usage string reflects the accepted input (branch and path)
-- [ ] Tests cover both branch and path inputs
+- [x] Either (a) `giwt remove` accepts a worktree PATH (auto-detected: if the positional matches a registered worktree path, remove it; else treat as branch), or (b) a documented `--path` flag is added
+- [x] The usage string reflects the accepted input (branch and path)
+- [x] Tests cover both branch and path inputs

@@ -52,6 +52,6 @@ In a linked worktree, `giwt sync` (check mode) and the `plan validate` tickets g
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated

@@ -79,10 +79,10 @@ Tradeoffs: one extra read-modify-write pass of `.ledger.jsonl` per run (same
 
 **Acceptance Criteria:**
 
-- [ ] After any non-silent command completes, its ledger line has a terminal state (`finished` on exit 0, `postponed` + `error.{message,code}` otherwise) — no new `in-progress` lines survive a run
-- [ ] A successful `giwt sync` and a failed `giwt commit` both demonstrate the terminal state in `.ledger.jsonl`
-- [ ] New ledger records carry `run: <run-dir basename>` and the run's `meta.json` carries `ledgerSeq: <seq>`; `normalizeRecord` preserves `run` on read (test: write, re-read, assert key survives)
-- [ ] `giwt ledger --state postponed`, `--cmd commit`, `--branch <b>` filter correctly (unit tests)
-- [ ] `formatRecord` output shows a space plus `<state>` for non-finished lines and a space plus `!<msg>` for errored lines
-- [ ] `LEDGER_MAX_RECORDS` is 500; a 600-record file truncates to 500 after an append
-- [ ] `bunx tsc --noEmit` clean; `bun test src/utils/ledger.test.ts` green
+- [x] After any non-silent command completes, its ledger line has a terminal state (`finished` on exit 0, `postponed` + `error.{message,code}` otherwise) — no new `in-progress` lines survive a run
+- [x] A successful `giwt sync` and a failed `giwt commit` both demonstrate the terminal state in `.ledger.jsonl`
+- [x] New ledger records carry `run: <run-dir basename>` and the run's `meta.json` carries `ledgerSeq: <seq>`; `normalizeRecord` preserves `run` on read (test: write, re-read, assert key survives)
+- [x] `giwt ledger --state postponed`, `--cmd commit`, `--branch <b>` filter correctly (unit tests)
+- [x] `formatRecord` output shows a space plus `<state>` for non-finished lines and a space plus `!<msg>` for errored lines
+- [x] `LEDGER_MAX_RECORDS` is 500; a 600-record file truncates to 500 after an append
+- [x] `bunx tsc --noEmit` clean; `bun test src/utils/ledger.test.ts` green

@@ -1926,11 +1926,11 @@
     "source": ".plan/tickets/FEAT-export-a-reusable-cold-cache-gpg-warm-helper-so-consumers-st.md",
     "status": "done"
   },
-  "FEAT-FEAT-INTERCOM-DURABLE-COORDINATION-STORE": {
+  "FEAT-INTERCOM-DURABLE-COORDINATION-STORE": {
     "hash": "ff9cdc4",
-    "extid": "FEAT-FEAT-INTERCOM-DURABLE-COORDINATION-STORE",
+    "extid": "FEAT-INTERCOM-DURABLE-COORDINATION-STORE",
     "type": "FEAT",
-    "title": "feat intercom durable coordination store",
+    "title": "intercom durable coordination store",
     "label": "feat",
     "priority": "Medium",
     "epic": "epic-intercom-next.md",
@@ -1939,16 +1939,16 @@
       "feat",
       "intercom"
     ],
-    "source": ".plan/tickets/FEAT-feat-intercom-durable-coordination-store.md",
+    "source": ".plan/tickets/FEAT-intercom-durable-coordination-store.md",
     "status": "done",
     "git_issue": "ff9cdc4"
   },
-  "FEAT-FEAT-JJ-JUJUTSU-VCS-SUPPORT": {
+  "FEAT-JJ-JUJUTSU-VCS-SUPPORT": {
     "hash": "62e0fef",
     "git_issue": "62e0fef",
-    "extid": "FEAT-FEAT-JJ-JUJUTSU-VCS-SUPPORT",
+    "extid": "FEAT-JJ-JUJUTSU-VCS-SUPPORT",
     "type": "FEAT",
-    "title": "feat jj (Jujutsu) VCS support",
+    "title": "jj (Jujutsu) VCS support",
     "label": "feat",
     "priority": "Medium",
     "epic": "epic-git-rerouting-safety.md",
@@ -1957,15 +1957,15 @@
       "feat",
       "jj"
     ],
-    "source": ".plan/tickets/FEAT-feat-jj-jujutsu-vcs-support.md",
+    "source": ".plan/tickets/FEAT-jj-jujutsu-vcs-support.md",
     "status": "done"
   },
-  "FEAT-FEAT-PIJUL-VCS-SUPPORT": {
+  "FEAT-PIJUL-VCS-SUPPORT": {
     "hash": "f229639",
     "git_issue": "f229639",
-    "extid": "FEAT-FEAT-PIJUL-VCS-SUPPORT",
+    "extid": "FEAT-PIJUL-VCS-SUPPORT",
     "type": "FEAT",
-    "title": "feat pijul VCS support",
+    "title": "pijul VCS support",
     "label": "feat",
     "priority": "Medium",
     "epic": "epic-git-rerouting-safety.md",
@@ -1974,14 +1974,14 @@
       "feat",
       "pijul"
     ],
-    "source": ".plan/tickets/FEAT-feat-pijul-vcs-support.md",
+    "source": ".plan/tickets/FEAT-pijul-vcs-support.md",
     "status": "done"
   },
-  "FEAT-FEAT-VCS-BACKEND-SEAM-AND-BACKEND-SETTING": {
+  "FEAT-VCS-BACKEND-SEAM-AND-BACKEND-SETTING": {
     "hash": "0a1c942",
-    "extid": "FEAT-FEAT-VCS-BACKEND-SEAM-AND-BACKEND-SETTING",
+    "extid": "FEAT-VCS-BACKEND-SEAM-AND-BACKEND-SETTING",
     "type": "FEAT",
-    "title": "feat vcs backend seam and backend setting",
+    "title": "vcs backend seam and backend setting",
     "label": "feat",
     "priority": "Medium",
     "epic": "epic-git-rerouting-safety.md",
@@ -1991,16 +1991,16 @@
       "vcs",
       "seam"
     ],
-    "source": ".plan/tickets/FEAT-feat-vcs-backend-seam-and-backend-setting.md",
+    "source": ".plan/tickets/FEAT-vcs-backend-seam-and-backend-setting.md",
     "status": "done",
     "git_issue": "0a1c942"
   },
-  "FEAT-FEATURE-MATRIX-GENERATION-FROM-TICKET-INDEX": {
+  "FEAT-MATRIX-GENERATION-FROM-TICKET-INDEX": {
     "hash": "8e9078f",
     "git_issue": "8e9078f",
-    "extid": "FEAT-FEATURE-MATRIX-GENERATION-FROM-TICKET-INDEX",
+    "extid": "FEAT-MATRIX-GENERATION-FROM-TICKET-INDEX",
     "type": "FEAT",
-    "title": "feature matrix generation from ticket index",
+    "title": "matrix generation from ticket index",
     "label": "feat",
     "priority": "medium",
     "epic": "epic-plan-tooling.md",
@@ -2009,7 +2009,7 @@
       "matrix",
       "research"
     ],
-    "source": ".plan/tickets/FEAT-feature-matrix-generation-from-ticket-index.md",
+    "source": ".plan/tickets/FEAT-matrix-generation-from-ticket-index.md",
     "status": "done"
   },
   "FEAT-FINALIZE-DRY-RUN-SCOPE-DECISION-TRUE-DRY-RUN-OR-RENAME": {

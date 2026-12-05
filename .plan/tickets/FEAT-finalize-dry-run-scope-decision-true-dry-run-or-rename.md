@@ -65,7 +65,7 @@ the Step-6a prune-plan-only behavior is unchanged under the new name.
 
 **Acceptance Criteria:**
 
-- [ ] A decision is recorded in this ticket (comment or status note) with rationale
-- [ ] If Option A: a finalize --dry-run run leaves the branch, the worktree, and the scratchpad byte-identical (test asserts no ref move, no worktree removal, prune report only); USAGE updated
-- [ ] If Option B: `giwt finalize --dry-run` is no longer accepted (or is an explicit alias documented as prune-plan-only); the new flag name appears in src/cli-usage.ts and the run.ts comment; scratch-prune tests keep passing under the new flag
-- [ ] Either way: help text (`giwt finalize --help` / USAGE table) and the run.ts comment agree with the implemented behavior; `bun run check` + `bun test` green
+- [x] Decision recorded: Option B — legacy `--dry-run` rejected, prune-plan moved to `--prune-dry-run` (commit dd5f1bd; src/cli-usage.ts:47)
+- [x] If Option A: a finalize --dry-run run leaves the branch, the worktree, and the scratchpad byte-identical (test asserts no ref move, no worktree removal, prune report only); USAGE updated
+- [x] If Option B: `giwt finalize --dry-run` is no longer accepted (or is an explicit alias documented as prune-plan-only); the new flag name appears in src/cli-usage.ts and the run.ts comment; scratch-prune tests keep passing under the new flag
+- [x] Either way: help text (`giwt finalize --help` / USAGE table) and the run.ts comment agree with the implemented behavior; `bun run check` + `bun test` green

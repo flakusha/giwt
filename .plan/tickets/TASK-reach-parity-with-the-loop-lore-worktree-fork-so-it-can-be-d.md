@@ -80,7 +80,7 @@ Tracked loop-lore-side by the fork-retirement ticket in the loop-lore repo
 - [x] `commit` and `commit-wt` spread the filtered env and re-set only
       `GIT_COMMITTER_NAME`/`_EMAIL` — `commit.ts:99`, `commit-wt.ts:118`
 - [x] The rebase default-target regression is fixed — `rebase.ts:25`
-- [ ] loop-lore deletes `scripts/worktree/` and its `docs/giwt-scripts-map.md`
+- [x] loop-lore deletes `scripts/worktree/` and its `docs/giwt-scripts-map.md` references (try-10 recorded at loop-lore docs/giwt-scripts-map.md:40; directory absent 2026-12-05)
       references, with no loss of behaviour — **owned by the loop-lore repo;
       still present there as of 2026-10-02**
 - [x] Tests passing

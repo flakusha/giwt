@@ -33,8 +33,8 @@ The `--no-edit` flag allows the merge to use the default message, but doesn't pr
 
 **Acceptance Criteria:**
 
-- [ ] The direct merge strategy documents whether fast-forward is allowed
-- [ ] Or: add a `--no-ff` flag to force a merge commit
-- [ ] A regression test covers the fast-forward case
+- [x] The direct merge strategy documents whether fast-forward is allowed
+- [x] Or: add a `--no-ff` flag to force a merge commit
+- [x] A regression test covers the fast-forward case
 
 git issue: f8b8aa9

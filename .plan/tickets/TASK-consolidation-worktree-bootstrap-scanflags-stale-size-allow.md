@@ -71,8 +71,8 @@ the two big parsers.
 
 **Acceptance Criteria:**
 
-- [ ] src/commands/worktree-bootstrap.ts exists; create.ts and new-branch.ts call it; no duplicated protected-branch/add/GPG/hooks/identity/links sequence remains between them
-- [ ] config-writes audit trail still records per-caller reason strings ("giwt create" vs "giwt new") — asserted by existing create/new-branch tests or new ones
-- [ ] `scanFlags(args, table)` exists with unit tests covering `--flag`, `--flag=v`, `--flag v`, `--`, unknown tokens; ledger.ts, runs.ts, clean.ts use it with unchanged behavior (existing parse tests pass)
-- [ ] `// size-allow: 300` removed from src/utils/ledger-read.ts; `bun run size` still passes
-- [ ] `bun run check` green (duplication gate included); `bun test` green
+- [x] src/commands/worktree-bootstrap.ts exists; create.ts and new-branch.ts call it; no duplicated protected-branch/add/GPG/hooks/identity/links sequence remains between them
+- [x] config-writes audit trail still records per-caller reason strings ("giwt create" vs "giwt new") — asserted by existing create/new-branch tests or new ones
+- [x] `scanFlags(args, table)` exists with unit tests covering `--flag`, `--flag=v`, `--flag v`, `--`, unknown tokens; ledger.ts, runs.ts, clean.ts use it with unchanged behavior (existing parse tests pass)
+- [x] `// size-allow: 300` removed from src/utils/ledger-read.ts; `bun run size` still passes
+- [x] `bun run check` green (duplication gate included); `bun test` green

@@ -34,11 +34,11 @@ First consumer: loop-lore's export contract publishes checkpointed snapshot + as
 
 ## Acceptance Criteria
 
-- [ ] dump with .snar incremental chain + sha256 + zstd -t verification
-- [ ] GFS/keep-N rotation config + verified rotation following successful verify
-- [ ] transactional: lock, temp+rename, signal-safe rollback, --dry-run
-- [ ] sqlite quiesce path + warning on unquiesceable sources
-- [ ] bun run check green; unit tests for chain/rotate/verify + a real tar fixture
+- [x] dump with .snar incremental chain + sha256 + zstd -t verification
+- [x] GFS/keep-N rotation config + verified rotation following successful verify
+- [x] transactional: lock, temp+rename, signal-safe rollback, --dry-run
+- [x] sqlite quiesce path + warning on unquiesceable sources
+- [x] bun run check green; unit tests for chain/rotate/verify + a real tar fixture
 
 **Context:**
 
@@ -46,6 +46,6 @@ First consumer: loop-lore's export contract publishes checkpointed snapshot + as
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated

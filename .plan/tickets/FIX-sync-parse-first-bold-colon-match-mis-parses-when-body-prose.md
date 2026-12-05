@@ -20,9 +20,9 @@ Scope: tighten field anchoring in src/tickets/sync-parse.ts - anchor on a dedica
 
 Acceptance criteria:
 
-- [ ] A ticket md whose body prose contains a verbatim field re-spelling parses the real header values
-- [ ] Regression test added and passing
-- [ ] Existing sync-parse tests unbroken
+- [x] A ticket md whose body prose contains a verbatim field re-spelling parses the real header values
+- [x] Regression test added and passing
+- [x] Existing sync-parse tests unbroken
 
 **Context:**
 
@@ -30,6 +30,6 @@ Acceptance criteria:
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated

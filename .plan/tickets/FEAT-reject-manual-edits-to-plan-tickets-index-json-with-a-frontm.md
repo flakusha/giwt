@@ -20,9 +20,9 @@ Scope: detect out-of-band index writes/edits and refuse them with a message like
 
 Acceptance criteria:
 
-- [ ] Manual edit attempt produces the clear rejection error
-- [ ] giwt sync continues to write the index normally
-- [ ] Unit tests cover both paths
+- [x] Manual edit attempt produces the clear rejection error
+- [x] giwt sync continues to write the index normally
+- [x] Unit tests cover both paths
 
 **Context:**
 
@@ -30,6 +30,6 @@ Acceptance criteria:
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated

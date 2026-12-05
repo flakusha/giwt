@@ -40,6 +40,6 @@ Regression test: 'giwt issues --state closed' must list closed issues; 'giwt iss
 
 **Acceptance Criteria:**
 
-- [ ] Implementation complete
-- [ ] Tests passing
-- [ ] Documentation updated
+- [x] Implementation complete
+- [x] Tests passing
+- [x] Documentation updated

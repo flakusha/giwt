@@ -20,10 +20,10 @@ Source of truth: ledger-redesign.md §2.2 (v2 schema: state/agent/seq/error), §
 
 **Acceptance Criteria:**
 
-- [ ] `appendLedger` builds via `newRecord`: seq = last + 1 (v1 lines normalize to seq 0, so first v2 line is seq 1), state "in-progress", agent filled from `$GIWT_AGENT ?? hostname:pid`
-- [ ] `finishRecord(treeDir, cmd, outcome: LedgerOutcome)` generalizes `enrichOwnRecord` (same pid+cmd match; writes state finished/postponed + error object + human text); `appendCommitOutcome`/`appendGripe` become thin wrappers, call sites untouched
-- [ ] No cli basename argument; NO repo key on the record
-- [ ] `readLedger` normalizes v1+v2 via `normalizeRecord`; keeps existsSync early return + best-effort try/catch
-- [ ] Phase-0-before-Phase-1 gate: MUST NOT land before FEAT-ledger-core-canonical-module
+- [x] `appendLedger` builds via `newRecord`: seq = last + 1 (v1 lines normalize to seq 0, so first v2 line is seq 1), state "in-progress", agent filled from `$GIWT_AGENT ?? hostname:pid`
+- [x] `finishRecord(treeDir, cmd, outcome: LedgerOutcome)` generalizes `enrichOwnRecord` (same pid+cmd match; writes state finished/postponed + error object + human text); `appendCommitOutcome`/`appendGripe` become thin wrappers, call sites untouched
+- [x] No cli basename argument; NO repo key on the record
+- [x] `readLedger` normalizes v1+v2 via `normalizeRecord`; keeps existsSync early return + best-effort try/catch
+- [x] Phase-0-before-Phase-1 gate: MUST NOT land before FEAT-ledger-core-canonical-module
 
 git issue: 2491db8

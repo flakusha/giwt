@@ -22,7 +22,7 @@ Doctor checks, gate reporting, flaky tests, and lint/hygiene fixes that do not b
 - [x] BUG-giwt-new-default-base-dev-does-not-exist-in-this-repo.md — giwt new default base dev does not exist in this repo
 - [x] BUG-sync-index-shadows-imported-raw-oxlint-no-shadow.md — sync-index shadows imported raw (oxlint no-shadow)
 - [x] FEAT-detect-resurrected-files-identical-content-living-under-two-.md — detect resurrected files: identical content living under two paths after a rename
-- [ ] FEAT-isolatedgitenv-also-strips-agent-harness-session-vars.md — isolatedGitEnv also strips agent-harness session vars
+- [x] FEAT-isolatedgitenv-also-strips-agent-harness-session-vars.md — isolatedGitEnv also strips agent-harness session vars
 - [x] FEAT-validate-fix-flag-auto-fix-gates.md — validate fix flag auto-fix gates
 - [x] FEAT-validate-skip-gates-flag.md — validate skip-gates flag
 - [x] FIX-errors-carry-no-remedy.md — errors carry no remedy
