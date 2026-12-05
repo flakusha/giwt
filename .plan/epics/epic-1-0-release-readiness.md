@@ -12,16 +12,19 @@
 
 ## Overview
 
-There is no explicit giwt 1.0.0 target in this repo: `package.json:4` still
-says `0.1.0`, neither `README.md` nor `CHANGELOG.md` exists at the root, and
-the only 1.0.0 strings are loop-lore release prerequisites and the pinned pijul
-beta floor. The 1.0.0 definition below is therefore an inference, not a
-recorded commitment.
+At filing time giwt had no recorded 1.0.0 target: `package.json:4` said
+`0.1.0`, neither `README.md` nor `CHANGELOG.md` existed at the root, and the
+only 1.0.0 strings were loop-lore release prerequisites and the pinned pijul
+beta floor, so the scope was an inference. Commit `b11e80c` recorded the
+outcome: `package.json:4` is 1.0.0 and README.md, STABILITY.md, and CHANGELOG.md
+document the release contract, stability guarantees, and shipped rounds. The
+loop-lore 1.0.0 reference in the sharded-index FEAT ticket is loop-lore's
+release prerequisite, not a giwt target.
 
-All 248 tickets and 12 epics are Done and the 2026-11-30 research round is
-shipped. The remaining release work is documentation and truth-in-planning,
-not more feature surface. Explicit research skips (A2A adapter, PDF/DOCX
-ingestion, dependency-graph queries) stay skipped.
+All 253 index entries (240 tickets and 13 epics) are Done and the 2026-11-30
+research round is shipped. Release documentation and truth-in-planning are
+complete; 1.0.0 added no feature surface. Explicit research skips (A2A adapter,
+PDF/DOCX ingestion, dependency-graph queries) stay skipped.
 
 ## Linked Tasks
 
