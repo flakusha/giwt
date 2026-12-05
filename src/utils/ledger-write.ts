@@ -59,6 +59,7 @@ export function defaultMessage(cmd: string, args: string[]): string {
  * say-flags shape the default message only. `run` is the run-dir
  * basename cross-link. Returns the written record (with seq) or null.
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export function appendLedger(
   treeDir: string,
   cmd: string,
@@ -147,6 +148,7 @@ function appendRecordLine(
  * @param branch - target branch hint ("" when unknown)
  * @param message - gripe text without the emoji prefix
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export function appendGripe(treeDir: string, branch: string, message: string): void {
   // The [branch] arg only shapes the fallback append's default message; the
   // resolved branch is passed explicitly so the field never lies.
@@ -188,6 +190,7 @@ type EnrichResult = "enriched" | "already-done" | "not-found";
  * "already-done" means the line carries a terminal state already and
  * must be left alone.
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export function finishRecord(treeDir: string, cmd: string, outcome: LedgerOutcome): EnrichResult {
   try {
     if (!existsSync(treeDir)) return "not-found";
@@ -239,6 +242,7 @@ export function finishRecord(treeDir: string, cmd: string, outcome: LedgerOutcom
  * @param code - real exit code (process.exitCode included)
  * @param message - error detail for non-zero exits (the thrown message)
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export function finishOwnLedger(
   treeDir: string,
   cmd: string,
@@ -271,6 +275,7 @@ export function finishOwnLedger(
  * @param sha - full commit SHA (shortened to 9 chars)
  * @param subject - commit message (first line only)
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export function appendCommitOutcome(
   treeDir: string,
   cmd: string,

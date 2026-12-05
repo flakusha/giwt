@@ -28,6 +28,7 @@ function listLocalBranches(config: WorktreeConfig): string[] {
  * existing branches to base on, the `[branches] root` giwt.toml override,
  * and the explicit-base escape hatch.
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export function reportMissingBase(
   base: string,
   branch: string,

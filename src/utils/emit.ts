@@ -44,6 +44,7 @@ export function parseOutFlags(args: string[]): { format: OutFormat; rest: string
  *
  * Empty inputs (empty array for emoji/toml) return "".
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export function renderRecords(
   records: unknown[] | unknown,
   format: "json" | "toml" | "emoji",

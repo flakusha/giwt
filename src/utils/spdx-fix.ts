@@ -51,6 +51,7 @@ function applyHeader(content: string, header: string): string {
  * Rule matchers are REUSE.toml-relative globs, so when `repoRoot` is given the
  * match is made against the path relative to it (file I/O still uses the
  * absolute path); without it, paths are matched as passed. */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export async function fixFiles(
   files: string[],
   rules: ReuseRule[],

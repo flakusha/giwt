@@ -86,10 +86,16 @@ export interface HeaderCheck {
   expectedCopyright: string;
 }
 
+interface ParseTagValueOpts {
+  line: string;
+  tag: string;
+  suffix: string;
+}
+
 /** Parse one header line's tag value, stripping the comment style's closing
  * delimiter (e.g. `-->` for markdown) only when the line actually ends with
  * it — `//` and `#` headers have no suffix and parse as-is. */
-function parseTagValue(line: string, tag: string, suffix: string): string | null {
+function parseTagValue({ line, tag, suffix }: ParseTagValueOpts): string | null {
   const value = line.split(tag)[1];
   if (value === undefined) return null;
   const trimmed = value.trim();
@@ -130,6 +136,7 @@ export function headerRegion(content: string): string {
   return lines.slice(start, start + HEADER_SCAN_LINES).join("\n");
 }
 
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export function checkHeader(content: string, rule: ReuseRule, ext = ""): HeaderCheck {
   const lines = headerRegion(content).split("\n");
   const licenseLine = lines.find((l) => l.includes("SPDX-License-Identifier:"));
@@ -137,10 +144,10 @@ export function checkHeader(content: string, rule: ReuseRule, ext = ""): HeaderC
   const { suffix } = commentStyleFor(ext);
   const license = licenseLine === undefined
     ? null
-    : parseTagValue(licenseLine, "SPDX-License-Identifier:", suffix);
+    : parseTagValue({ line: licenseLine, tag: "SPDX-License-Identifier:", suffix });
   const copyright = copyrightLine === undefined
     ? null
-    : parseTagValue(copyrightLine, "SPDX-FileCopyrightText:", suffix);
+    : parseTagValue({ line: copyrightLine, tag: "SPDX-FileCopyrightText:", suffix });
   const expectedLicense = parseLicenses(rule.license)[0] ?? rule.license;
   const valid = license === expectedLicense && copyright?.includes(rule.copyright) === true;
   return { valid, license, copyright, expectedLicense, expectedCopyright: rule.copyright };

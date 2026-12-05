@@ -174,13 +174,15 @@ export function checkEnumSettings(settings: GiwtSettings): void {
   }
 }
 
-export function checkType(
-  section: keyof GiwtSettings,
-  key: string,
-  displayKey: string,
-  value: TomlValue,
-  source: string,
-): void {
+export interface CheckTypeOpts {
+  section: keyof GiwtSettings;
+  key: string;
+  displayKey: string;
+  value: TomlValue;
+  source: string;
+}
+
+export function checkType({ section, key, displayKey, value, source }: CheckTypeOpts): void {
   const expect = EXPECTED[section][key];
   const ok = expect === "string[]"
     ? Array.isArray(value) && value.every((v) => typeof v === "string")

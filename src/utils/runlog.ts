@@ -105,6 +105,7 @@ export function activeRun(): RunRecorder | null {
  * Start a run record: create the dir, write meta.json, announce the
  * location. Returns null when the scratchpad is not creatable.
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export function beginRun(
   config: WorktreeConfig,
   cmd: string,

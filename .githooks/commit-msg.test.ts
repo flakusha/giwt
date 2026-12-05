@@ -41,7 +41,13 @@ function makeRepo(): string {
 
 /** Run the hook against a message; HOME points at the fixture dir so a
  *  test-private .credentials.env (if any) is the one the hook sees. */
-function runHook(repo: string, name: string, body: string): {
+interface RunHookOpts {
+  repo: string;
+  name: string;
+  body: string;
+}
+
+function runHook({ repo, name, body }: RunHookOpts): {
   exitCode: number;
   stderr: string;
   msg: () => string;
@@ -68,7 +74,7 @@ function writeCreds(body: string): void {
 describe("commit-msg LLM trailer gate", () => {
   test("strips the canonical LLM trailer, keeps the rest", () => {
     const repo = makeRepo();
-    const r = runHook(repo, "msg.txt", `feat: x\n\n${LLM_TRAILER}\n`);
+    const r = runHook({ repo, name: "msg.txt", body: `feat: x\n\n${LLM_TRAILER}\n` });
     expect(r.exitCode).toBe(0);
     expect(r.msg()).toBe("feat: x\n\n");
     expect(r.stderr).toContain("stripped 1 LLM Co-Authored-By trailer");
@@ -77,14 +83,14 @@ describe("commit-msg LLM trailer gate", () => {
 
   test("strips each vendor on the denylist (case-insensitive)", () => {
     const repo = makeRepo();
-    const r = runHook(
+    const r = runHook({
       repo,
-      "msg.txt",
-      "s\n\n"
+      name: "msg.txt",
+      body: "s\n\n"
         + "Co-Authored-By: GPT-5 <noreply@openai.com>\n"
         + "CO-AUTHORED-BY: gemini-pro <noreply@google.com>\n"
         + "Co-Authored-By: copilot <noreply@github.com>\n",
-    );
+    });
     expect(r.exitCode).toBe(0);
     expect(r.msg()).toBe("s\n\n");
     expect(r.stderr).toContain("stripped 3");
@@ -93,7 +99,7 @@ describe("commit-msg LLM trailer gate", () => {
   test("leaves non-placeholder human trailers untouched (WARNs with no canonical)", () => {
     const repo = makeRepo();
     const body = "feat: x\n\nCo-Authored-By: Alice <alice@human.dev>\n";
-    const r = runHook(repo, "msg.txt", body);
+    const r = runHook({ repo, name: "msg.txt", body });
     expect(r.exitCode).toBe(0);
     expect(r.msg()).toBe(body);
     // No canonical user.email in the fixture: the identity gate WARNs, never fails.
@@ -103,7 +109,7 @@ describe("commit-msg LLM trailer gate", () => {
   test("refuses a placeholder Co-authored-by even without a canonical", () => {
     const repo = makeRepo();
     const body = "feat: x\n\nCo-Authored-By: Alice <alice@example.com>\n";
-    const r = runHook(repo, "msg.txt", body);
+    const r = runHook({ repo, name: "msg.txt", body });
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain("placeholder identity");
   });
@@ -112,7 +118,7 @@ describe("commit-msg LLM trailer gate", () => {
     const repo = makeRepo();
     writeCreds("ALLOWED_TRAILERS=\"alice@example.com\"\n");
     const body = "feat: x\n\nCo-Authored-By: Alice <alice@example.com>\n";
-    const r = runHook(repo, "msg.txt", body);
+    const r = runHook({ repo, name: "msg.txt", body });
     expect(r.exitCode).toBe(0);
     expect(r.msg()).toBe(body);
     expect(r.stderr).toContain("kept consented trailer");
@@ -127,7 +133,7 @@ describe("commit-msg LLM trailer gate", () => {
       "[user]\n\temail = canonical@human.dev\n\tname = Human\n",
     );
     const body = "feat: x\n\nCo-Authored-By: Mallory <mallory@human.dev>\n";
-    const r = runHook(repo, "msg.txt", body);
+    const r = runHook({ repo, name: "msg.txt", body });
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain("does not match the repo-canonical identity");
   });
@@ -139,7 +145,7 @@ describe("commit-msg LLM trailer gate", () => {
       "[user]\n\temail = canonical@human.dev\n\tname = Human\n",
     );
     const body = "feat: x\n\nCo-Authored-By: Human <canonical@human.dev>\n";
-    const r = runHook(repo, "msg.txt", body);
+    const r = runHook({ repo, name: "msg.txt", body });
     expect(r.exitCode).toBe(0);
     expect(r.msg()).toBe(body);
   });
@@ -147,7 +153,7 @@ describe("commit-msg LLM trailer gate", () => {
   test("messages without trailers pass through unchanged", () => {
     const repo = makeRepo();
     const body = "feat: x\n\nbody text\n";
-    const r = runHook(repo, "msg.txt", body);
+    const r = runHook({ repo, name: "msg.txt", body });
     expect(r.exitCode).toBe(0);
     expect(r.msg()).toBe(body);
     expect(r.stderr).toBe("");
@@ -156,13 +162,13 @@ describe("commit-msg LLM trailer gate", () => {
   test("ALLOWED_TRAILERS in .credentials.env exempts a matched trailer", () => {
     const repo = makeRepo();
     writeCreds("ALLOWED_TRAILERS=\"agent@z.ai, team-bot@anthropic.example\"\n");
-    const r = runHook(
+    const r = runHook({
       repo,
-      "msg.txt",
-      "feat: x\n\n"
+      name: "msg.txt",
+      body: "feat: x\n\n"
         + "Co-Authored-By: Z.ai Agent <agent@z.ai>\n"
         + `${LLM_TRAILER}\n`,
-    );
+    });
     expect(r.exitCode).toBe(0);
     expect(r.msg()).toBe("feat: x\n\nCo-Authored-By: Z.ai Agent <agent@z.ai>\n");
     expect(r.stderr).toContain("stripped 1");
@@ -172,28 +178,28 @@ describe("commit-msg LLM trailer gate", () => {
   test("allowlist only exempts matching lines, not the whole vendor", () => {
     const repo = makeRepo();
     writeCreds("ALLOWED_TRAILERS=\"agent@z.ai\"\n");
-    const r = runHook(repo, "msg.txt", `feat: x\n\n${LLM_TRAILER}\n`);
+    const r = runHook({ repo, name: "msg.txt", body: `feat: x\n\n${LLM_TRAILER}\n` });
     expect(r.exitCode).toBe(0);
     expect(r.msg()).toBe("feat: x\n\n");
   });
 
   test("rejects a literal backslash-n sequence", () => {
     const repo = makeRepo();
-    const r = runHook(repo, "msg.txt", "feat: x\\n\\nbody\n");
+    const r = runHook({ repo, name: "msg.txt", body: "feat: x\\n\\nbody\n" });
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain("escape sequence");
   });
 
   test("rejects a subject wider than 72 chars", () => {
     const repo = makeRepo();
-    const r = runHook(repo, "msg.txt", `${"x".repeat(73)}\n\nbody\n`);
+    const r = runHook({ repo, name: "msg.txt", body: `${"x".repeat(73)}\n\nbody\n` });
     expect(r.exitCode).toBe(1);
     expect(r.stderr).toContain("subject is 73 chars");
   });
 
   test("accepts a subject at exactly 72 chars", () => {
     const repo = makeRepo();
-    const r = runHook(repo, "msg.txt", `${"x".repeat(72)}\n`);
+    const r = runHook({ repo, name: "msg.txt", body: `${"x".repeat(72)}\n` });
     expect(r.exitCode).toBe(0);
   });
 });

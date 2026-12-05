@@ -71,13 +71,9 @@ export function resolveLogLevel(rawValue: string | undefined): LogLevel | null {
   return null;
 }
 
-/**
- * Resolve the minimum level from the GIWT_LOG environment variable.
- * Invalid or unset values fall back to "info". One-time setup: the env
- * var is read at module load; call setLogLevel to change at runtime.
- * Exported for tests (the load-time warn branch is unreachable
- * in-process otherwise).
- */
+/** Resolve minimum level from GIWT_LOG (invalid/unset → "info", warn once).
+ *  Env is read at module load; setLogLevel changes it at runtime. Exported
+ *  for tests (the load-time warn branch is unreachable in-process). */
 export function resolveMinLevel(): number {
   const level = resolveLogLevel(Bun.env.GIWT_LOG);
   if (level === null) {
@@ -132,12 +128,9 @@ const LEVEL_STYLES: Record<EmitLevel, Array<keyof typeof colors>> = {
 
 let activeFormat: OutputFormat = resolveFormat();
 
-/**
- * Parse a GIWT_OUTPUT-style format name. Empty/unset → "simple";
- * invalid → null (caller warns with its own message). Exported for
- * tests — the module-load warn branch is otherwise unexecutable
- * in-process.
- */
+/** Parse a GIWT_OUTPUT-style format name; empty/unset → "simple", invalid
+ *  → null (caller warns). Exported for tests — the load-time warn branch
+ *  is otherwise unexecutable in-process. */
 export function resolveOutputFormat(rawValue: string | undefined): OutputFormat | null {
   const v = rawValue?.trim().toLowerCase() ?? "";
   if (v === "") return "simple";
@@ -145,9 +138,8 @@ export function resolveOutputFormat(rawValue: string | undefined): OutputFormat 
   return null;
 }
 
-/** Resolve the format from GIWT_OUTPUT; invalid values warn once and fall
- *  back to simple — mirrors the GIWT_LOG precedent. Exported for tests
- *  (the load-time warn branch is unreachable in-process otherwise). */
+/** Resolve the format from GIWT_OUTPUT; invalid values warn and fall back
+ *  to simple — mirrors GIWT_LOG. Exported for tests (load-time warn branch). */
 export function resolveFormat(): OutputFormat {
   const format = resolveOutputFormat(Bun.env.GIWT_OUTPUT);
   if (format === null) {
@@ -182,14 +174,16 @@ export function isMachineFormat(): boolean {
   return activeFormat === "json" || activeFormat === "jsonl" || activeFormat === "toml";
 }
 
-// Perf note (deliberate): log()/section() are the per-message hot path.
-// Per-event work is
-// deliberately O(1): memoized format resolution, one Record lookup, one
-// stream write; JSON.stringify only on machine formats. Precompiled/native
-// hooks (N-API, child process, precompiled regex) rejected: per-event cost
-// is ~µs while a compiled boundary costs more than it saves; revisit only if
-// per-run event volume grows ~1000× or a format needs per-event parsing.
-function render(level: EmitLevel, message: string, fields?: LogFields): string {
+// Perf note (deliberate): log()/section() are per-message hot paths; per-event
+// work is O(1) (memoized format, one lookup, one write). Revisit only if run
+// event volume grows ~1000× or a format needs per-event parsing.
+interface RenderOpts {
+  level: EmitLevel;
+  message: string;
+  fields?: LogFields | undefined;
+}
+
+function render({ level, message, fields }: RenderOpts): string {
   // Styles go through colorize() in every format: it no-ops when color is
   // off (NO_COLOR / non-TTY / [output].color=never), so `simple` gets
   // colored levels on a real terminal and stays byte-clean when piped.
@@ -245,6 +239,7 @@ function emit(stream: NodeJS.WriteStream, message: string): void {
  * level (GIWT_LOG env or setLogLevel). `fields` ride machine formats only
  * (json/jsonl/toml); simple/pretty never print them.
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export function log(
   level: "info" | "success" | "warn" | "error" | "debug",
   message: string,
@@ -255,7 +250,7 @@ export function log(
     level === "warn" || level === "error" || isMachineFormat()
       ? process.stderr
       : process.stdout,
-    render(level, message, fields),
+    render({ level, message, fields }),
   );
 }
 
@@ -303,6 +298,7 @@ export function logLevelAtLeast(level: LogLevel): boolean {
  * human formats, stderr under machine formats so stdout stays clean
  * payload. The id is the run-dir basename; `giwt runs` resolves its prefix.
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export function outcomeLine(ok: boolean, summary: string, runId?: string): void {
   const id = runId ?? (runContext === null ? undefined : runContext.id);
   const cmd = runContext === null ? "?" : runContext.cmd;
@@ -331,5 +327,8 @@ export function section(title: string): void {
     emit(process.stdout, `-- ${title}`);
     return;
   }
-  emit(isMachineFormat() ? process.stderr : process.stdout, render("info", title));
+  emit(
+    isMachineFormat() ? process.stderr : process.stdout,
+    render({ level: "info", message: title }),
+  );
 }

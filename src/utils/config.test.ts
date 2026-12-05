@@ -240,8 +240,14 @@ function makeWorktreeRepo(): { repoRoot: string; treeDir: string; } {
   return { repoRoot, treeDir };
 }
 
+interface AddWorktreeOpts {
+  repoRoot: string;
+  branch: string;
+  path: string;
+}
+
 /** Add a linked worktree for `branch` at `path`, creating the branch. */
-function addWorktree(repoRoot: string, branch: string, path: string): void {
+function addWorktree({ repoRoot, branch, path }: AddWorktreeOpts): void {
   mkdirSync(dirname(path), { recursive: true });
   git(["worktree", "add", "-b", branch, path], repoRoot);
 }
@@ -267,7 +273,7 @@ describe("findWorktree", () => {
     const { repoRoot, treeDir } = makeWorktreeRepo();
     try {
       const wtPath = resolve(treeDir, "feat-x");
-      addWorktree(repoRoot, "feat/x", wtPath);
+      addWorktree({ repoRoot, branch: "feat/x", path: wtPath });
       expect(findWorktree("feat/x", { ...BASE_CONFIG, repoRoot, treeDir })).toBe(wtPath);
     } finally {
       rmSync(repoRoot, { recursive: true, force: true });
@@ -298,7 +304,7 @@ describe("findWorktree", () => {
     const { repoRoot, treeDir } = makeWorktreeRepo();
     try {
       const customPath = resolve(repoRoot, "elsewhere", "feat-x");
-      addWorktree(repoRoot, "feat/x", customPath);
+      addWorktree({ repoRoot, branch: "feat/x", path: customPath });
       // Old behavior: only treeDir/feat-x was checked → null.
       expect(findWorktree("feat/x", { ...BASE_CONFIG, repoRoot, treeDir })).toBe(customPath);
     } finally {
@@ -309,9 +315,9 @@ describe("findWorktree", () => {
   it("reports a collision and returns the other branch's custom-path worktree", () => {
     const { repoRoot, treeDir } = makeWorktreeRepo();
     try {
-      addWorktree(repoRoot, "feature-foo", resolve(treeDir, "feature-foo"));
+      addWorktree({ repoRoot, branch: "feature-foo", path: resolve(treeDir, "feature-foo") });
       const customPath = resolve(repoRoot, "elsewhere", "feature-foo");
-      addWorktree(repoRoot, "feature/foo", customPath);
+      addWorktree({ repoRoot, branch: "feature/foo", path: customPath });
       const stderr = captureStderr(() => {
         const found = findWorktree("feature/foo", { ...BASE_CONFIG, repoRoot, treeDir });
         expect(found).toBe(customPath);
@@ -327,7 +333,7 @@ describe("findWorktree", () => {
   it("reports a collision and returns null when the branch has no other worktree", () => {
     const { repoRoot, treeDir } = makeWorktreeRepo();
     try {
-      addWorktree(repoRoot, "feature-foo", resolve(treeDir, "feature-foo"));
+      addWorktree({ repoRoot, branch: "feature-foo", path: resolve(treeDir, "feature-foo") });
       const stderr = captureStderr(() => {
         expect(findWorktree("feature/foo", { ...BASE_CONFIG, repoRoot, treeDir })).toBeNull();
       });

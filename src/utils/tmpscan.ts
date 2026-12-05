@@ -135,6 +135,7 @@ function walkBytes(abs: string, st: Stats): WalkNode {
 /** Scan root (already validated) and split top-level entries into
  *  candidates and skips per the gates in the module doc. Unreadable
  *  roots report totals only, never throw. */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export function scanTmp(
   root: string,
   opts: TmpScanOptions,

@@ -105,6 +105,7 @@ export interface SizeFinding {
  * @param readFile - read one file's full text
  * @returns over-budget findings
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export async function findOverBudget(
   limit: number,
   files: AsyncIterable<string> | Iterable<string>,
@@ -170,6 +171,7 @@ export function formatSizeReport(
  * @param emit - sink for report lines (console in production)
  * @returns process exit code
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export async function runSizeGate(
   limit: number,
   strict: boolean,

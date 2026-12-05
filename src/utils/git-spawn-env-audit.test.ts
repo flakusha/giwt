@@ -103,8 +103,14 @@ function matchDelim(src: string, open: number): number {
   return stack.length === 0 ? j : -1; // -1: unbalanced — not a well-formed call site
 }
 
+interface HasTopLevelEnvKeyOpts {
+  src: string;
+  open: number;
+  close: number;
+}
+
 /** True when the object literal spanning `[open, close)` declares top-level `env`. */
-function hasTopLevelEnvKey(src: string, open: number, close: number): boolean {
+function hasTopLevelEnvKey({ src, open, close }: HasTopLevelEnvKeyOpts): boolean {
   let depth = 0; // 0 = directly inside the options object
   let j = open + 1;
   while (j < close) {
@@ -169,7 +175,10 @@ export function findUnisolatedGitSpawns(): Offender[] {
             });
           } else {
             const optsEnd = matchDelim(src, optsOpen);
-            if (optsEnd === -1 || !hasTopLevelEnvKey(src, optsOpen, optsEnd)) {
+            if (
+              optsEnd === -1
+              || !hasTopLevelEnvKey({ src, open: optsOpen, close: optsEnd })
+            ) {
               offenders.push({
                 location: relative(SRC_ROOT, file),
                 line: src.slice(0, i).split("\n").length,

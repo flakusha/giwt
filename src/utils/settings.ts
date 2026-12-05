@@ -114,13 +114,15 @@ export { DEFAULT_SETTINGS } from "./settings-types";
 
 import { checkEnumSettings, checkType, EXPECTED, SCHEMA, type TomlValue } from "./settings-schema";
 
+interface MergeLayerOpts {
+  base: GiwtSettings;
+  doc: Record<string, TomlValue>;
+  source: string;
+}
+
 /** Merge one parsed TOML document into `base`; unknown keys warn once per
  *  section/key/source, wrong types throw. */
-function mergeLayer(
-  base: GiwtSettings,
-  doc: Record<string, TomlValue>,
-  source: string,
-): GiwtSettings {
+function mergeLayer({ base, doc, source }: MergeLayerOpts): GiwtSettings {
   const merged: GiwtSettings = { ...base };
   for (const sectionRaw of Object.keys(doc)) {
     const section = sectionRaw as keyof GiwtSettings;
@@ -147,7 +149,7 @@ function mergeLayer(
         );
         continue;
       }
-      checkType(section, camel, key, v, source);
+      checkType({ section, key: camel, displayKey: key, value: v, source });
       // Map-typed values merge per key across layers (global < local),
       // mirroring how scalar keys override per key.
       const expect = EXPECTED[section][camel];
@@ -211,9 +213,9 @@ export function loadSettings(repoRoot: string, paths: SettingsPaths = {}): GiwtS
 
   let settings = DEFAULT_SETTINGS;
   const globalDoc = paths.skipGlobal === true ? null : parseFile(globalPath);
-  if (globalDoc) settings = mergeLayer(settings, globalDoc, globalPath);
+  if (globalDoc) settings = mergeLayer({ base: settings, doc: globalDoc, source: globalPath });
   const localDoc = parseFile(localPath);
-  if (localDoc) settings = mergeLayer(settings, localDoc, localPath);
+  if (localDoc) settings = mergeLayer({ base: settings, doc: localDoc, source: localPath });
   checkEnumSettings(settings);
   return settings;
 }

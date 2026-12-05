@@ -999,7 +999,13 @@ describe("ledger lifecycle truthfulness (dispatcher finish + run link)", () => {
   }
 
   /** Run the real CLI binary against a throwaway repo, as a subprocess. */
-  function runCli(tree: string, root: string, args: string[]): number {
+  interface RunCliOpts {
+    tree: string;
+    root: string;
+    args: string[];
+  }
+
+  function runCli({ tree, root, args }: RunCliOpts): number {
     const proc = Bun.spawnSync(["bun", join(import.meta.dir, "..", "cli.ts"), ...args], {
       cwd: root,
       env: { ...isolatedGitEnv(), REPO_ROOT: root, TREE_DIR: tree },
@@ -1017,7 +1023,7 @@ describe("ledger lifecycle truthfulness (dispatcher finish + run link)", () => {
   // line, which would make two records and hide the state under test.)
   it("a handler that calls process.exit(1) leaves a postponed line, never in-progress", () => {
     const { root, tree } = makeRepo();
-    expect(runCli(tree, root, ["create"])).toBe(1);
+    expect(runCli({ tree, root, args: ["create"] })).toBe(1);
     const records = readLedger(tree, 10);
     expect(records).toHaveLength(1);
     expect(records[0]!.state).toBe("postponed");
@@ -1028,7 +1034,7 @@ describe("ledger lifecycle truthfulness (dispatcher finish + run link)", () => {
   // dispatcher already closed the line, so the hook must add nothing.
   it("a normally-finished command still gets exactly one finished line", () => {
     const { root, tree } = makeRepo();
-    expect(runCli(tree, root, ["spdx-check"])).toBe(0);
+    expect(runCli({ tree, root, args: ["spdx-check"] })).toBe(0);
     const records = readLedger(tree, 10);
     expect(records).toHaveLength(1);
     expect(records[0]!.state).toBe("finished");

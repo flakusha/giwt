@@ -138,7 +138,13 @@ interface WalkNode {
  *  DESIGN §4). Only the depth-1 dir at the scratch root is protected. */
 const INTERCOM_DIR = "intercom";
 
-function walk(absDir: string, rel: string, out: WalkNode[]): number {
+interface WalkOpts {
+  absDir: string;
+  rel: string;
+  out: WalkNode[];
+}
+
+function walk({ absDir, rel, out }: WalkOpts): number {
   let names: string[];
   try {
     names = readdirSync(absDir);
@@ -158,7 +164,7 @@ function walk(absDir: string, rel: string, out: WalkNode[]): number {
     }
     if (st.isSymbolicLink()) continue; // never follow, never count
     if (st.isDirectory()) {
-      const sub = walk(abs, childRel, out);
+      const sub = walk({ absDir: abs, rel: childRel, out });
       bytes += sub;
       out.push({ rel: childRel, name, isDir: true, bytes: sub, mtimeMs: st.mtimeMs });
     } else if (st.isFile()) {
@@ -183,13 +189,14 @@ function byNewest(a: ScratchEntry, b: ScratchEntry): number {
   return b.mtimeMs - a.mtimeMs || a.path.localeCompare(b.path);
 }
 
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export function scanScratch(
   root: string,
   cfg: ScratchConfig,
   nowMs: number = Date.now(),
 ): ScratchScan {
   const nodes: WalkNode[] = [];
-  const totalBytes = walk(root, "", nodes);
+  const totalBytes = walk({ absDir: root, rel: "", out: nodes });
   const oldestMtimeMs = oldestOf(nodes);
 
   const toEntry = (n: WalkNode): ScratchEntry => ({
@@ -293,7 +300,7 @@ export function largestDirs(
   n: number,
 ): Array<{ path: string; bytes: number; }> {
   const nodes: WalkNode[] = [];
-  walk(root, "", nodes);
+  walk({ absDir: root, rel: "", out: nodes });
   const cap = Math.max(0, Math.floor(n));
   return nodes
     .filter((x) => x.isDir && !x.rel.includes(sep))
