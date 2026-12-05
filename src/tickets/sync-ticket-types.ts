@@ -15,6 +15,7 @@ export interface TicketFile {
   priority: string;
   epic: string;
   project: string;
+  linearId: string;
   tags: string[];
   upstream: string;
   hash: string | null;
@@ -41,6 +42,8 @@ export interface IndexEntry {
   epic: string;
   /** Owning project slug from the `**Project:**` header ("" when absent). */
   project: string;
+  /** External Linear id from the `**Linear-Id:**` header, when present. */
+  linearId?: string;
   tags: string[];
   source: string;
   git_issue?: string;
@@ -79,6 +82,11 @@ export interface SyncReport {
     extid: string;
     suggestedGitIssue: string;
     gitTitle: string;
+  }>;
+  /** Linear ids from ticket headers — external provenance, not git issue refs. */
+  linearIdLinks?: Array<{
+    extid: string;
+    linearId: string;
   }>;
   /** Index entries marked done but linked git issue still open. */
   staleOpenGitIssues: Array<{

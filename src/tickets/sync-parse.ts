@@ -81,6 +81,7 @@ export function parseTicketText(
     const epic = parseEpicField(header);
     const project = parseProjectField(header);
     const tags = parseTagsField(header);
+    const linearId = fieldLine(lines, "Linear-Id")?.trim() ?? "";
 
     // Extract type from heading
     const typeMatch = titleMatch?.match(
@@ -117,6 +118,7 @@ export function parseTicketText(
       epic,
       project,
       tags,
+      linearId,
       upstream: upstream?.trim() ?? "",
       hash: gitIssueMatch?.[1] ?? null,
       gitIssue: gitIssueMatch?.[1] ?? null,

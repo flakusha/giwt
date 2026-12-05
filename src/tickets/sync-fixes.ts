@@ -28,6 +28,7 @@ import {
   fixMdStatusStale,
   fixStatusMismatches,
 } from "./sync-fix-status";
+import { refreshLinearIdField } from "./sync-linear";
 import type { SyncOptions } from "./sync-options";
 import type { GitIssue, IndexEntry, SyncReport, TicketFile } from "./sync-ticket-types";
 
@@ -78,6 +79,12 @@ export function applyFixes({
   fixPhantomSources({ fixed, report, ctx });
   addOrphanFiles({ fixed, report, fileByExtid, gitIssues, ticketsPrefix: ctx.ticketsPrefix });
   refreshFrontmatterFields({
+    fixed,
+    report,
+    fileByExtid,
+    ...(ctx.scope !== undefined ? { scope: ctx.scope } : {}),
+  });
+  refreshLinearIdField({
     fixed,
     report,
     fileByExtid,

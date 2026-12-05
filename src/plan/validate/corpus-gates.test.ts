@@ -57,6 +57,20 @@ describe("checkUnknownHeaders", () => {
     }
   });
 
+  test("Linear-Id is known ticket header vocabulary", () => {
+    const tickets = fixture({
+      "TASK-linear.md": KNOWN_TICKET.replace(
+        "**Tags:** validate",
+        "**Tags:** validate\n**Linear-Id**: ENG-123",
+      ),
+    });
+    try {
+      expect(checkUnknownHeaders(tickets)).toEqual([]);
+    } finally {
+      rmSync(join(tickets, ".."), { recursive: true, force: true });
+    }
+  });
+
   test("unknown headers warn (never error), one finding per header per file", () => {
     const tickets = fixture({
       "TASK-odd.md":

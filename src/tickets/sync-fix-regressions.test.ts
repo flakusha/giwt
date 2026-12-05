@@ -49,6 +49,7 @@ function ticketFile(path: string, status: string): TicketFile {
     priority: "medium",
     epic: "",
     project: "",
+    linearId: "",
     tags: [],
     upstream: "",
     hash: "1234567",

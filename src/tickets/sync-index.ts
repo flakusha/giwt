@@ -45,6 +45,7 @@ import { log, raw } from "../utils/output";
 import { isLinkedWorktree } from "../utils/worktree-probe";
 import { applyFixes } from "./sync-fixes";
 import { persistIndexCanonical } from "./sync-index-write";
+import { hasFrontmatterDrift, linearIdLinksFor } from "./sync-linear";
 import { acquireFixLock, releaseFixLock } from "./sync-lock";
 import { type SyncOptions } from "./sync-options";
 import { parseTicketFile } from "./sync-parse";
@@ -171,6 +172,8 @@ export function runSync(repoRoot: string, opts: SyncOptions = {}): number {
   // (single filtering point: renderReport/countIssueTotals see the filtered
   // report directly).
   const report = reconcile(ticketFiles, gitIssues, index, verbose, repoRoot, scope);
+  const linearIdLinks = linearIdLinksFor({ ticketFiles, scope });
+  report.linearIdLinks = linearIdLinks;
 
   // Importable is the one category that INVERTS on an unreadable registry:
   // an empty map is indistinguishable from a missing tool, so plan-only
@@ -212,18 +215,8 @@ export function runSync(repoRoot: string, opts: SyncOptions = {}): number {
     if (scope && !scope.has(extid)) return false;
     return index[extid]?.status === undefined;
   });
-  // Frontmatter is the source of truth: a Tags/Epic/Project drift between an
-  // existing index entry and its .md alone must trigger the fix branch
-  // (FEAT-sync-re-reads-tags-epic-related), even with no other category.
-  const frontmatterDrift = ticketFiles.some((tf) => {
-    const extid = tf.filename.replace(/\.md$/, "").toUpperCase();
-    if (scope && !scope.has(extid)) return false;
-    const entry = index[extid];
-    if (!entry) return false;
-    return entry.epic !== tf.epic
-      || (entry.project ?? "") !== tf.project
-      || JSON.stringify(entry.tags) !== JSON.stringify(tf.tags);
-  });
+  // Frontmatter drift alone must trigger --fix, even with no other category.
+  const frontmatterDrift = hasFrontmatterDrift({ index, ticketFiles, scope });
   if (fixMode && (totalIssues > 0 || advisoryCount > 0 || backfillPending || frontmatterDrift)) {
     // Unreadable registry: every non-commit hash looks like a placeholder — refuse --fix.
     if (!gitIssuesAvailable) {
@@ -304,6 +297,7 @@ export function runSync(repoRoot: string, opts: SyncOptions = {}): number {
       issuesRemaining: postTotal,
       advisoryRemaining: postAdvisory,
       ...(postDeferred > 0 ? { deferredRemaining: postDeferred } : {}),
+      ...(linearIdLinks.length ? { linearIds: linearIdLinks.map((l) => l.linearId) } : {}),
     });
     return postTotal > 0 ? 1 : 0;
   }
@@ -321,6 +315,7 @@ export function runSync(repoRoot: string, opts: SyncOptions = {}): number {
     issuesRemaining: totalIssues,
     advisoryRemaining: advisoryCount,
     ...(deferred.count > 0 ? { deferredRemaining: deferred.count } : {}),
+    ...(linearIdLinks.length ? { linearIds: linearIdLinks.map((l) => l.linearId) } : {}),
   });
 
   // Exit code

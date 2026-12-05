@@ -55,6 +55,24 @@ describe("field anchoring — body prose re-spelling", () => {
     expect(tf!.priority).toBe("high");
   });
 
+  test("Linear-Id parses from the header region only, never from body prose", () => {
+    const lines = [
+      "# TASK-LINEAR: Linear provenance",
+      "",
+      "**Status:** open",
+      "**Linear-Id**: ENG-123",
+      "",
+      "**Context:**",
+      "Prose re-spelling **Linear-Id:** ENG-999 is not provenance.",
+    ];
+    while (lines.length < 31) lines.push("filler prose line");
+    lines.push("**Linear-Id:** ENG-BEYOND");
+    const tf = parseTicketText({ ticketText: lines.join("\n"), filePath: "TASK-LINEAR.md" });
+    expect(tf?.linearId).toBe("ENG-123");
+    expect(parseTicketText({ ticketText: "# TASK-NONE: none\n", filePath: "x.md" })?.linearId)
+      .toBe("");
+  });
+
   test("re-spelling embedded mid-sentence is not line-anchored and is ignored", () => {
     const md = [
       "# TASK-INLINE: Inline mention",

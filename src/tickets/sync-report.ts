@@ -9,6 +9,7 @@
  */
 
 import { raw } from "../utils/output";
+import { renderLinearIdProvenance } from "./sync-linear";
 import type { SyncReport } from "./sync-ticket-types";
 
 /**
@@ -195,6 +196,8 @@ export function renderReport(report: SyncReport, verbose: boolean): void {
   } else {
     raw(`\n🟢 No missing git_issue links`);
   }
+
+  renderLinearIdProvenance(report);
 
   if (report.staleOpenGitIssues.length > 0) {
     raw(`\n🔴 Stale open git issues (index=done, git=open): ${report.staleOpenGitIssues.length}`);

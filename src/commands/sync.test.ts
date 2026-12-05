@@ -164,6 +164,33 @@ describe("sync: machine output flags (mismatch fixture)", () => {
     expect(rec.issuesRemaining).toBe(1);
   });
 
+  test("--json adds linearIds without changing the summary counters", () => {
+    makeRepo("json-linear");
+    seedMismatch(root);
+    const ticket = join(root, ".plan/tickets/TASK-orphan.md");
+    writeFileSync(
+      ticket,
+      readFileSync(ticket, "utf8").replace(
+        "**Priority:** medium",
+        "**Priority:** medium\n**Linear-Id:** ENG-77",
+      ),
+    );
+    const result = runCli(["--json"]);
+    expect(result.exitCode).toBe(1);
+    const rec = JSON.parse(result.stdout) as { tickets: number; linearIds?: string[]; };
+    expect(rec.tickets).toBe(1);
+    expect(rec.linearIds).toEqual(["ENG-77"]);
+  });
+
+  test("--json stays byte-stable when no ticket has a Linear-Id", () => {
+    makeRepo("json-no-linear");
+    seedMismatch(root);
+    const result = runCli(["--json"]);
+    expect(result.exitCode).toBe(1);
+    const rec = JSON.parse(result.stdout) as Record<string, unknown>;
+    expect(Object.keys(rec)).not.toContain("linearIds");
+  });
+
   test("--toml round-trips through Bun.TOML.parse", () => {
     makeRepo("toml");
     seedMismatch(root);

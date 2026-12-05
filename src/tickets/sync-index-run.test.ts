@@ -134,6 +134,7 @@ interface TicketSpec {
   epic?: string;
   project?: string;
   tags?: string;
+  linearId?: string;
   /** Explicit `git issue: <hash>` reference appended to the file. */
   issue?: string;
   body?: string;
@@ -164,6 +165,7 @@ function writeTicket({
   if (spec.epic) lines.push(`**Epic:** ${spec.epic}`);
   if (spec.project) lines.push(`**Project:** ${spec.project}`);
   if (spec.tags) lines.push(`**Tags:** ${spec.tags}`);
+  if (spec.linearId) lines.push(`**Linear-Id:** ${spec.linearId}`);
   lines.push("", spec.body ?? "Fixture body.");
   if (spec.issue) lines.push("", `git issue: ${spec.issue}`);
   writeFileSync(join(dir, filename), `${lines.join("\n")}\n`);
@@ -1499,6 +1501,56 @@ describe.skipIf(!GIT_ISSUE_AVAILABLE)("runSync with a real git issue registry", 
       const full = runCaptured(() => runSync(root, { fix: true }));
       expect(full.exit).toBe(0);
       expect(full.out).toContain("TASK-GHOST: backfilled status");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("runSync Linear-Id provenance", () => {
+  test("Linear-Id is reported, adopted, and preserved on --fix", () => {
+    const dir = tempDir();
+    try {
+      const root = makeRepo(dir);
+      const issue = createIssue(root, "TASK-LINPROV: linear provenance");
+      writeTicket({
+        root,
+        filename: "TASK-LINPROV.md",
+        title: "linear provenance",
+        spec: { issue, linearId: "ENG-1" },
+      });
+      writeIndex({ root, entries: {} });
+
+      const dry = runCaptured(() => runSync(root));
+      expect(dry.out).toContain("TASK-LINPROV: Linear-Id ENG-1");
+      expect(dry.out).toContain("not a git issue ref");
+
+      const adopt = runCaptured(() => runSync(root, { fix: true }));
+      expect(adopt.exit).toBe(0);
+      expect(readIndex(root)["TASK-LINPROV"]?.linearId).toBe("ENG-1");
+
+      writeTicket({
+        root,
+        filename: "TASK-LINPROV.md",
+        title: "linear provenance",
+        spec: { issue, linearId: "ENG-2" },
+      });
+      const fix = runCaptured(() => runSync(root, { fix: true }));
+      expect(fix.out).toContain("TASK-LINPROV: linearId updated from frontmatter");
+      expect(readIndex(root)["TASK-LINPROV"]?.linearId).toBe("ENG-2");
+      const again = runCaptured(() => runSync(root, { fix: true }));
+      expect(again.out).not.toContain("linearId updated from frontmatter");
+
+      writeTicket({
+        root,
+        filename: "TASK-LINPROV.md",
+        title: "linear provenance",
+        spec: { issue },
+      });
+      expect(runCaptured(() => runSync(root, { fix: true })).exit).toBe(0);
+      expect(readIndex(root)["TASK-LINPROV"]?.linearId).toBeUndefined();
+      const absent = runCaptured(() => runSync(root));
+      expect(absent.out).not.toContain("Linear-Id provenance");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

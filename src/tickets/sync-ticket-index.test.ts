@@ -267,6 +267,7 @@ describe("reconcile orphan detection", () => {
       priority: "medium",
       epic: "",
       project: "",
+      linearId: "",
       tags: [],
       upstream: "",
       hash: null,

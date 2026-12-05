@@ -259,6 +259,34 @@ describe("runSync worktree isolation", () => {
 });
 
 describe("runSync linked-worktree deferred index classes", () => {
+  test("verbose check lists deferred orphan paths", () => {
+    const dir = mkdtempSync(join(scratchRoot(), "sync-deferred-verbose-"));
+    const silencer = quiet();
+    const chunks: string[] = [];
+    const out = spyOn(process.stdout, "write").mockImplementation(
+      ((chunk: unknown) => {
+        chunks.push(String(chunk));
+        return true;
+      }) as never,
+    );
+    try {
+      const { wts } = initRepoWithWorktrees(dir, 1);
+      const wt = wts[0]!;
+      writeTicket({
+        root: wt,
+        filename: "TASK-wt-verbose-deferred.md",
+        title: "wt verbose deferred",
+      });
+      const exit = runSync(wt, { ticketsPath: ".plan/tickets", verbose: true });
+      expect(exit).toBe(0);
+      expect(chunks.join("")).toContain("TASK-wt-verbose-deferred.md");
+    } finally {
+      out.mockRestore();
+      silencer.restore();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("worktree ticket → --fix deferred → check exit 0 pre-merge → post-merge regenerates", () => {
     const dir = mkdtempSync(join(scratchRoot(), "sync-deferred-"));
     const silencer = quiet();

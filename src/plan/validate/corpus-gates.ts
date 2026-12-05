@@ -47,11 +47,12 @@ const KNOWN_TICKET_HEADERS: ReadonlySet<string> = new Set(
     "Overview",
     "Resolved",
     "Project",
+    "Linear-Id",
   ].map((h) => h.toLowerCase()),
 );
 
 /** One line-anchored `**Name:**` / `**Name**:` header, colon either side. */
-const HEADER_LINE_RE = /^\s*(?:[-*>]\s*)?\*\*\s*([A-Za-z][\w ]*?)\s*:?\s*\*\*\s*:?\s*/;
+const HEADER_LINE_RE = /^\s*(?:[-*>]\s*)?\*\*\s*([A-Za-z][\w -]*?)\s*:?\s*\*\*\s*:?\s*/;
 
 /** Header-region depth the ticket parser reads (sync-parse slices 30). */
 const HEADER_WINDOW_LINES = 30;
