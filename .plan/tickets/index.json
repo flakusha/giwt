@@ -1409,25 +1409,6 @@
     "source": ".plan/tickets/epic-finalize-worktree-lifecycle.md",
     "status": "done"
   },
-  "EPIC-FOREIGN-TASK-REGISTRIES": {
-    "hash": "c90566e",
-    "git_issue": "c90566e",
-    "extid": "EPIC-FOREIGN-TASK-REGISTRIES",
-    "type": "EPIC",
-    "title": "foreign task-management registries (Linear first)",
-    "label": "epic",
-    "priority": "low",
-    "epic": "",
-    "project": "",
-    "tags": [
-      "linear",
-      "tickets",
-      "sync",
-      "integrations"
-    ],
-    "source": ".plan/tickets/epic-foreign-task-registries.md",
-    "status": "open"
-  },
   "EPIC-GIT-REROUTING-SAFETY": {
     "hash": "b789ad0",
     "git_issue": "b789ad0",
