@@ -3,7 +3,7 @@
 
 # EPIC: git rerouting safety
 
-**Status:** In Progress
+**Status:** Done
 **Priority:** medium
 **Effort:** Medium
 **Type:** epic

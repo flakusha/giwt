@@ -3,7 +3,7 @@
 
 # EPIC: ledger redesign
 
-**Status:** In Progress
+**Status:** Done
 **Priority:** medium
 **Effort:** Medium
 **Type:** epic

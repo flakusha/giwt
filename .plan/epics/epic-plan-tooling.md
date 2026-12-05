@@ -3,7 +3,7 @@
 
 # EPIC: plan tooling (tickets, sync, validation)
 
-**Status:** In Progress
+**Status:** Done
 **Priority:** medium
 **Effort:** Medium
 **Type:** epic

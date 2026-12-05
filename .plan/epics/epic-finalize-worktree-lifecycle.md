@@ -3,7 +3,7 @@
 
 # EPIC: finalize and worktree lifecycle
 
-**Status:** In Progress
+**Status:** Done
 **Priority:** medium
 **Effort:** Medium
 **Type:** epic

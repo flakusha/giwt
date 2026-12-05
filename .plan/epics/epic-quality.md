@@ -3,7 +3,7 @@
 
 # EPIC: quality (checks, tests, diagnostics)
 
-**Status:** In Progress
+**Status:** Done
 **Priority:** medium
 **Effort:** Medium
 **Type:** epic
