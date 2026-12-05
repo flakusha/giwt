@@ -3,7 +3,7 @@
 
 # EPIC: Linear integrations (foreign registries)
 
-**Status:** Not Started
+**Status:** Done
 **Priority:** low
 **Effort:** Medium
 **Type:** epic
@@ -16,10 +16,10 @@
 
 ## Linked Tasks
 
-- [ ] FEAT-linearid-provenance-in-ticket-index-and-sync-report.md — record a foreign issue id locally, no network
-- [ ] TASK-spike-one-way-linear-link-and-status-push.md — feasibility of dry-run link + one-way status push via extid
-- [ ] FEAT-foreign-ticket-registry-backend-seam-design.md — design-only seam and giwt→Linear mapping table
-- [ ] TASK-linear-token-storage-and-scope-threat-model.md — credential storage, scope and revocation decisions before any write path
+- [x] FEAT-linearid-provenance-in-ticket-index-and-sync-report.md — record a foreign issue id locally, no network
+- [x] TASK-spike-one-way-linear-link-and-status-push.md — feasibility of dry-run link + one-way status push via extid
+- [x] FEAT-foreign-ticket-registry-backend-seam-design.md — design-only seam and giwt→Linear mapping table
+- [x] TASK-linear-token-storage-and-scope-threat-model.md — credential storage, scope and revocation decisions before any write path
 
 ## Explicitly skipped (2026-12-05)
 
@@ -33,3 +33,9 @@ git issue: c90566e
 ## Boundaries
 
 `.plan/*.md` stays authoritative and git-native; git issues remain the ticket substrate. No Linear as source of truth, no two-way auto-sync, no network calls in `plan validate`/doctor, and no tokens in the repo or config.
+
+## Verification (2026-12-05)
+
+- All four linked tickets are `**Status:** Done` with acceptance boxes ticked; the provenance field landed in `7241e17` (`src/tickets/sync-parse.ts:84`, `src/tickets/sync-ticket-types.ts:45-46`, `src/tickets/sync-linear.ts`, `src/tickets/sync-report.ts:200`) with green `bun run check` (2766 pass / 0 fail).
+- The other three tickets record their decisions in-file: GraphQL set + dry-run gate, read-only seam adoption via `giwt sync --linear-report`, token storage/scope threat model; no adapter code, dependency, credential or network call added.
+- Explicit skips above are retained unchanged: webhook bridge, projection freshness gate, Jira/Plane comparison, and the 1.0.0 A2A/PDF/deps-graph skips. Git issue c90566e closes with this epic.

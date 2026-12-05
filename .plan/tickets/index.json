@@ -1499,7 +1499,7 @@
       "integrations"
     ],
     "source": ".plan/tickets/epic-linear-integrations.md",
-    "status": "open"
+    "status": "done"
   },
   "EPIC-OUTPUT-TOOLING": {
     "hash": "7671b46",
@@ -1992,7 +1992,7 @@
       "linear"
     ],
     "source": ".plan/tickets/FEAT-foreign-ticket-registry-backend-seam-design.md",
-    "status": "open"
+    "status": "done"
   },
   "FEAT-GEN-DOCS-CHECK-FRESHNESS-GATE": {
     "hash": "cddc823",
@@ -2435,7 +2435,7 @@
       "provenance"
     ],
     "source": ".plan/tickets/FEAT-linearid-provenance-in-ticket-index-and-sync-report.md",
-    "status": "open"
+    "status": "done"
   },
   "FEAT-LOGGER-INTERNALS-RUN-CORRELATION-FIELDS-WARNONCE-RAW-HYGIENE": {
     "hash": "5ffdc06",
@@ -3778,7 +3778,7 @@
       "threat-model"
     ],
     "source": ".plan/tickets/TASK-linear-token-storage-and-scope-threat-model.md",
-    "status": "open"
+    "status": "done"
   },
   "TASK-METADATA-PROBE": {
     "hash": "7d6ae9b",
@@ -4028,7 +4028,7 @@
       "sync"
     ],
     "source": ".plan/tickets/TASK-spike-one-way-linear-link-and-status-push.md",
-    "status": "open"
+    "status": "done"
   },
   "TASK-TICKET-INDEX-SYNC-SPENDS-3074-SUBPROCESS-SPAWNS-ON-A-SINGLE-": {
     "hash": "3c279da",
