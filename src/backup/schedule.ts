@@ -35,12 +35,16 @@ export interface ScheduleInput {
   calendar: string;
 }
 
+interface SystemdTemplateOpts {
+  bin: string;
+  entry: string;
+  staleness: string;
+  calendar: string;
+  envNames: readonly string[];
+}
+
 function systemdTemplate(
-  bin: string,
-  entry: string,
-  staleness: string,
-  calendar: string,
-  envNames: readonly string[],
+  { bin, entry, staleness, calendar, envNames }: SystemdTemplateOpts,
 ): string {
   const envLine = envNames.length > 0
     ? [`# env names required at runtime: ${envNames.join(", ")} (values in /etc/giwt-backup.env)`]
@@ -73,11 +77,15 @@ function systemdTemplate(
   ].join("\n");
 }
 
+interface CronTemplateOpts {
+  bin: string;
+  entry: string;
+  staleness: string;
+  calendar: string;
+}
+
 function cronTemplate(
-  bin: string,
-  entry: string,
-  staleness: string,
-  calendar: string,
+  { bin, entry, staleness, calendar }: CronTemplateOpts,
 ): string {
   return [
     "# giwt backup — cron (giwt backup schedule --dry-run)",
@@ -99,8 +107,19 @@ export function renderSchedule(input: ScheduleInput): RenderedSchedule {
   const entry = giwtEntry();
   const envNames = remoteEnvNames(input.remoteKind);
   return {
-    systemd: systemdTemplate(bin, entry, input.staleness, input.calendar, envNames),
-    cron: cronTemplate(bin, entry, input.staleness, input.calendar),
+    systemd: systemdTemplate({
+      bin: bin,
+      entry: entry,
+      staleness: input.staleness,
+      calendar: input.calendar,
+      envNames: envNames,
+    }),
+    cron: cronTemplate({
+      bin: bin,
+      entry: entry,
+      staleness: input.staleness,
+      calendar: input.calendar,
+    }),
     envNames,
   };
 }

@@ -18,7 +18,13 @@ import {
   utcStamp,
 } from "./plan";
 
-function archive(target: string, level: "full" | "inc", stamp: string): BackupArchive {
+interface ArchiveOpts {
+  target: string;
+  level: "full" | "inc";
+  stamp: string;
+}
+
+function archive({ target, level, stamp }: ArchiveOpts): BackupArchive {
   const name = `${target}.${level}.${stamp}.tar.zst`;
   return { target, level, stamp, archive: name, sidecar: `${name}.sha256` };
 }
@@ -102,12 +108,12 @@ describe("planNextLevel", () => {
 describe("selectChain", () => {
   test("returns the youngest full plus later incrementals in replay order", () => {
     const archives = [
-      archive("docs", "full", "20261001T000000Z"),
-      archive("docs", "inc", "20261002T000000Z"),
-      archive("docs", "inc", "20261003T000000Z"),
-      archive("docs", "full", "20261010T000000Z"),
-      archive("docs", "inc", "20261011T000000Z"),
-      archive("other", "full", "20261001T000000Z"),
+      archive({ target: "docs", level: "full", stamp: "20261001T000000Z" }),
+      archive({ target: "docs", level: "inc", stamp: "20261002T000000Z" }),
+      archive({ target: "docs", level: "inc", stamp: "20261003T000000Z" }),
+      archive({ target: "docs", level: "full", stamp: "20261010T000000Z" }),
+      archive({ target: "docs", level: "inc", stamp: "20261011T000000Z" }),
+      archive({ target: "other", level: "full", stamp: "20261001T000000Z" }),
     ];
     expect(selectChain(archives, "docs").map((a) => a.stamp)).toEqual([
       "20261010T000000Z",
@@ -116,7 +122,7 @@ describe("selectChain", () => {
   });
 
   test("empty when the target has no full archive", () => {
-    const archives = [archive("docs", "inc", "20261011T000000Z")];
+    const archives = [archive({ target: "docs", level: "inc", stamp: "20261011T000000Z" })];
     expect(selectChain(archives, "docs")).toEqual([]);
   });
 });
@@ -124,16 +130,18 @@ describe("selectChain", () => {
 describe("newestFullMs", () => {
   test("picks the youngest full for the target", () => {
     const archives = [
-      archive("docs", "full", "20261001T000000Z"),
-      archive("docs", "inc", "20261002T000000Z"),
-      archive("docs", "full", "20261010T000000Z"),
-      archive("other", "full", "20261020T000000Z"),
+      archive({ target: "docs", level: "full", stamp: "20261001T000000Z" }),
+      archive({ target: "docs", level: "inc", stamp: "20261002T000000Z" }),
+      archive({ target: "docs", level: "full", stamp: "20261010T000000Z" }),
+      archive({ target: "other", level: "full", stamp: "20261020T000000Z" }),
     ];
     expect(newestFullMs(archives, "docs")).toBe(Date.UTC(2026, 9, 10));
   });
 
   test("null when the target has no full", () => {
-    expect(newestFullMs([archive("docs", "inc", "20261011T000000Z")], "docs")).toBeNull();
+    expect(
+      newestFullMs([archive({ target: "docs", level: "inc", stamp: "20261011T000000Z" })], "docs"),
+    ).toBeNull();
   });
 });
 

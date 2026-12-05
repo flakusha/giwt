@@ -107,6 +107,7 @@ export function readState(treeDir: string): BackupEvent[] {
 }
 
 /** Events that count as a completed unit of work for staleness/`status`. */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility
 export function successes(
   events: readonly BackupEvent[],
   kind: BackupKind,
@@ -118,6 +119,7 @@ export function successes(
 }
 
 /** Timestamp of the last success for one kind (+optional remote), or null. */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility
 export function lastSuccessMs(
   events: readonly BackupEvent[],
   kind: BackupKind,
@@ -143,6 +145,7 @@ export interface StalenessVerdict {
 }
 
 /** Pure staleness verdict: null history is stale (never backed up). */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility
 export function stalenessVerdict(
   lastMs: number | null,
   now: number,
@@ -157,6 +160,7 @@ export function stalenessVerdict(
  * Staleness gate for `backup status`: returns the alert note or null. The
  * caller warns on non-null and exits 1 under --strict (cron-visible).
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility
 export function stalenessAlert(
   events: readonly BackupEvent[],
   now: number,
@@ -173,6 +177,7 @@ export function stalenessAlert(
 }
 
 /** One `kind remote → timestamp` row for the status table. */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility
 export function lastSuccessRow(
   events: readonly BackupEvent[],
   kind: BackupKind,

@@ -89,7 +89,12 @@ export async function dumpTarget(
     run: runSqlite,
   });
 
-  const finalName = freeArchiveName(rootAbs, safe, level, stamp);
+  const finalName = freeArchiveName({
+    rootAbs: rootAbs,
+    safe: safe,
+    level: level,
+    stamp: stamp,
+  });
   const stagingSnar = join(staging, `${safe}.snar`);
   if (level === "inc") copyFileSync(stateSnar, stagingSnar);
   const manifest: BackupManifest = { target, level, created };

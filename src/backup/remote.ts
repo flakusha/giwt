@@ -96,6 +96,7 @@ export interface SpawnLike {
 /** Bounded runner over the doctor spawn seam; stdin sourced from a file fd. */
 export function boundedRunner(timeoutMs: number): SpawnLike {
   const bounded = boundedSpawn(defaultSpawn, timeoutMs);
+  // oxlint-disable-next-line giwt-style/options-object-params -- interface-pinned stub
   return async (cmd, cwd, stdinFile) => {
     if (stdinFile === null) {
       const res = await bounded(cmd, cwd);

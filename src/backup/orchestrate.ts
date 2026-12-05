@@ -43,6 +43,7 @@ export interface StatusOptions {
 }
 
 /** `backup status`: last success per kind/remote + staleness gate. */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility
 export function runStatusCommand(
   config: WorktreeConfig,
   options: StatusOptions,
@@ -136,6 +137,7 @@ export interface RemoteOptions {
 }
 
 /** `backup remote`: verify gate → transfer → append sync event with offsiteAt. */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility
 export async function runRemoteCommand(
   config: WorktreeConfig,
   options: RemoteOptions,

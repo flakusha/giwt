@@ -5,7 +5,13 @@ import { describe, expect, test } from "bun:test";
 import type { BackupArchive } from "./plan";
 import { interpretVerify, type MemberListing, parseManifest, parseTarListing } from "./verdict";
 
-function member(archive: string, entries: string[], exitCode = 0): MemberListing {
+interface MemberOpts {
+  archive: string;
+  entries: string[];
+  exitCode?: number;
+}
+
+function member({ archive, entries, exitCode = 0 }: MemberOpts): MemberListing {
   return { archive, exitCode, entries };
 }
 
@@ -27,7 +33,12 @@ function okInputs(
   return {
     chain: CHAIN,
     targetBase: "docs",
-    listings: [member(CHAIN[0]!.archive, ["docs/", "docs/a.txt", "backup-manifest.json"])],
+    listings: [
+      member({
+        archive: CHAIN[0]!.archive,
+        entries: ["docs/", "docs/a.txt", "backup-manifest.json"],
+      }),
+    ],
     extractFailures: [],
     extractedManifest: true,
     manifestUnreadable: false,
@@ -63,7 +74,7 @@ describe("interpretVerify", () => {
 
   test("fails when tar -t exits nonzero, naming the timeout when present", () => {
     const timedOut = interpretVerify(okInputs({
-      listings: [member("x.tar.zst", [], 1)],
+      listings: [member({ archive: "x.tar.zst", entries: [], exitCode: 1 })],
     }));
     expect(timedOut.ok).toBe(false);
     expect(timedOut.reason).toContain("tar -t failed on x.tar.zst");
@@ -80,7 +91,7 @@ describe("interpretVerify", () => {
 
   test("fails on an empty tar table", () => {
     const verdict = interpretVerify(okInputs({
-      listings: [member(CHAIN[0]!.archive, [])],
+      listings: [member({ archive: CHAIN[0]!.archive, entries: [] })],
     }));
     expect(verdict.ok).toBe(false);
     expect(verdict.reason).toContain("tar table is empty");
@@ -88,7 +99,7 @@ describe("interpretVerify", () => {
 
   test("fails when the manifest is absent from the table", () => {
     const verdict = interpretVerify(okInputs({
-      listings: [member(CHAIN[0]!.archive, ["docs/a.txt"])],
+      listings: [member({ archive: CHAIN[0]!.archive, entries: ["docs/a.txt"] })],
     }));
     expect(verdict.ok).toBe(false);
     expect(verdict.reason).toContain("backup-manifest.json missing from the tar table");

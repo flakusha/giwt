@@ -71,7 +71,11 @@ export function runAnnexSync(
     lists: repoPolicyLists(repoRoot),
   });
   if (verdict.verdict === "block") {
-    fail(treeDir, repoRoot, `authorization refused — ${verdict.reason}`);
+    fail({
+      treeDir: treeDir,
+      repoRoot: repoRoot,
+      note: `authorization refused — ${verdict.reason}`,
+    });
     throw new Error(`backup annex-sync: authorization refused — ${verdict.reason}`);
   }
 
@@ -79,11 +83,11 @@ export function runAnnexSync(
   const probe = spawn(["git", "-C", repoRoot, "annex", "whereis"]);
   if (probe.exitCode !== 0) {
     const detail = probe.stderr.trim().split("\n")[0] ?? "no stderr";
-    fail(
-      treeDir,
-      repoRoot,
-      `numcopies unverifiable — git-annex whereis probe failed: ${detail}`,
-    );
+    fail({
+      treeDir: treeDir,
+      repoRoot: repoRoot,
+      note: `numcopies unverifiable — git-annex whereis probe failed: ${detail}`,
+    });
     throw new Error(
       `backup annex-sync: numcopies unverifiable — the read-only git-annex `
         + `probe failed (${detail}); refusing to sync without content assurance`,
@@ -95,7 +99,11 @@ export function runAnnexSync(
   const out = sync.stdout.trim();
   if (sync.exitCode !== 0) {
     const tail = sync.stderr.trim().split("\n").slice(-2).join(" | ") || "no stderr";
-    fail(treeDir, repoRoot, `git annex sync --content exited ${sync.exitCode}: ${tail}`);
+    fail({
+      treeDir: treeDir,
+      repoRoot: repoRoot,
+      note: `git annex sync --content exited ${sync.exitCode}: ${tail}`,
+    });
     throw new Error(`backup annex-sync: git annex sync exited ${sync.exitCode} (${tail})`);
   }
   const copies = /^copy\s+\S+/m.exec(out);
@@ -112,7 +120,13 @@ export function runAnnexSync(
   raw(`  ${out.split("\n").slice(-3).join("\n  ")}`);
 }
 
-function fail(treeDir: string, repoRoot: string, note: string): void {
+interface FailOpts {
+  treeDir: string;
+  repoRoot: string;
+  note: string;
+}
+
+function fail({ treeDir, repoRoot, note }: FailOpts): void {
   appendState(treeDir, {
     ts: new Date().toISOString(),
     kind: "sync",

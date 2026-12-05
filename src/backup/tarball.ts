@@ -132,11 +132,15 @@ export function sha256File(path: string): string {
 
 /** Stamp bumped by whole seconds until the archive name is free — an
  *  existing archive is never overwritten, even by a same-second re-run. */
+interface FreeArchiveNameOpts {
+  rootAbs: string;
+  safe: string;
+  level: DumpLevel;
+  stamp: string;
+}
+
 export function freeArchiveName(
-  rootAbs: string,
-  safe: string,
-  level: DumpLevel,
-  stamp: string,
+  { rootAbs, safe, level, stamp }: FreeArchiveNameOpts,
 ): string {
   let name = `${safe}.${level}.${stamp}.tar.zst`;
   let extraSecs = 0;
