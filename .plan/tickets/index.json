@@ -1501,6 +1501,25 @@
     "source": ".plan/tickets/epic-ledger-redesign.md",
     "status": "done"
   },
+  "EPIC-LINEAR-INTEGRATIONS": {
+    "hash": "c90566e",
+    "git_issue": "c90566e",
+    "extid": "EPIC-LINEAR-INTEGRATIONS",
+    "type": "EPIC",
+    "title": "Linear integrations (foreign registries)",
+    "label": "epic",
+    "priority": "low",
+    "epic": "",
+    "project": "",
+    "tags": [
+      "linear",
+      "tickets",
+      "sync",
+      "integrations"
+    ],
+    "source": ".plan/tickets/epic-linear-integrations.md",
+    "status": "open"
+  },
   "EPIC-OUTPUT-TOOLING": {
     "hash": "7671b46",
     "git_issue": "7671b46",
@@ -1983,7 +2002,7 @@
     "title": "foreign ticket registry backend seam design",
     "label": "feat",
     "priority": "low",
-    "epic": "epic-foreign-task-registries.md",
+    "epic": "epic-linear-integrations.md",
     "project": "",
     "tags": [
       "feat",
@@ -2426,7 +2445,7 @@
     "title": "linearId provenance in ticket index and sync report",
     "label": "feat",
     "priority": "low",
-    "epic": "epic-foreign-task-registries.md",
+    "epic": "epic-linear-integrations.md",
     "project": "",
     "tags": [
       "feat",
@@ -3769,7 +3788,7 @@
     "title": "Linear token storage and scope threat model",
     "label": "task",
     "priority": "low",
-    "epic": "epic-foreign-task-registries.md",
+    "epic": "epic-linear-integrations.md",
     "project": "",
     "tags": [
       "task",
@@ -4019,7 +4038,7 @@
     "title": "spike one-way Linear link and status push",
     "label": "task",
     "priority": "low",
-    "epic": "epic-foreign-task-registries.md",
+    "epic": "epic-linear-integrations.md",
     "project": "",
     "tags": [
       "task",
