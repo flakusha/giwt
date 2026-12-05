@@ -1389,7 +1389,7 @@
       "teardown"
     ],
     "source": ".plan/tickets/epic-finalize-worktree-lifecycle.md",
-    "status": "in_progress"
+    "status": "done"
   },
   "EPIC-GIT-REROUTING-SAFETY": {
     "hash": "b789ad0",
@@ -1408,7 +1408,7 @@
       "passthrough"
     ],
     "source": ".plan/tickets/epic-git-rerouting-safety.md",
-    "status": "in_progress"
+    "status": "done"
   },
   "EPIC-HISTORY-SEARCH": {
     "hash": "f581220",
@@ -1462,7 +1462,7 @@
       "observability"
     ],
     "source": ".plan/tickets/epic-ledger-redesign.md",
-    "status": "in_progress"
+    "status": "done"
   },
   "EPIC-OUTPUT-TOOLING": {
     "hash": "7671b46",
@@ -1481,7 +1481,7 @@
       "reporting"
     ],
     "source": ".plan/tickets/epic-output-tooling.md",
-    "status": "in_progress"
+    "status": "done"
   },
   "EPIC-PLAN-TOOLING": {
     "hash": "e20e580",
@@ -1500,7 +1500,7 @@
       "validation"
     ],
     "source": ".plan/tickets/epic-plan-tooling.md",
-    "status": "in_progress"
+    "status": "done"
   },
   "EPIC-QUALITY": {
     "hash": "865f66d",
@@ -1519,7 +1519,7 @@
       "diagnostics"
     ],
     "source": ".plan/tickets/epic-quality.md",
-    "status": "in_progress"
+    "status": "done"
   },
   "EPIC-SPDX-COMPLIANCE": {
     "hash": "dc435d9",
@@ -1537,7 +1537,7 @@
       "compliance"
     ],
     "source": ".plan/tickets/epic-spdx-compliance.md",
-    "status": "in_progress"
+    "status": "done"
   },
   "FEAT-ADVISORY-GIWT-LOCK-STATUS-COMMAND": {
     "hash": "2a27393",
