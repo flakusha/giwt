@@ -51,7 +51,13 @@ afterEach(() => {
 });
 
 function run(backend: "jsonl" | "pijul" = "jsonl") {
-  return runIntercom(repo, { backend, laneStaleDays: 30, worktreeRoot: repo }, NOW);
+  return runIntercom({
+    repoRoot: repo,
+    backend,
+    laneStaleDays: 30,
+    worktreeRoot: repo,
+    nowMs: NOW,
+  });
 }
 
 function rules(result: ReturnType<typeof run>): string[] {
@@ -116,11 +122,13 @@ describe("runIntercom", () => {
 
   it("backend mismatch finding", () => {
     ensureStore(projectIdentity(repo), "jsonl");
-    const result = runIntercom(
-      repo,
-      { backend: "pijul", laneStaleDays: 30, worktreeRoot: repo },
-      NOW,
-    );
+    const result = runIntercom({
+      repoRoot: repo,
+      backend: "pijul",
+      laneStaleDays: 30,
+      worktreeRoot: repo,
+      nowMs: NOW,
+    });
     expect(rules(result)).toContain("intercom-backend");
   });
 

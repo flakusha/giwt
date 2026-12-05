@@ -54,7 +54,7 @@ export function detectProject(root: string): ProjectReport {
   const pkg = readPackageJson(root);
   const lockfiles = listLockfiles(root);
   const pkgManager = inferPackageManager(lockfiles, pkg);
-  const runtimes = inferRuntimes(root, pkg, lockfiles);
+  const runtimes = inferRuntimes({ root, pkg, locks: lockfiles });
   const hasFrontend = existsSync(join(root, "src", "frontend"));
   const hasBackend = existsSync(join(root, "src", "server"))
     || existsSync(join(root, "src", "backend"));
@@ -92,15 +92,19 @@ function detectLanguages(root: string): Language[] {
     python: 0,
     go: 0,
   };
-  walkExt(root, (ext) => {
-    for (
-      const [lang, exts] of Object.entries(LANGUAGE_EXTENSIONS) as Array<
-        [Language, readonly string[]]
-      >
-    ) {
-      if (exts.includes(ext)) counts[lang]++;
-    }
-  }, 6);
+  walkExt({
+    root,
+    visit: (ext) => {
+      for (
+        const [lang, exts] of Object.entries(LANGUAGE_EXTENSIONS) as Array<
+          [Language, readonly string[]]
+        >
+      ) {
+        if (exts.includes(ext)) counts[lang]++;
+      }
+    },
+    maxDepth: 6,
+  });
   return (Object.entries(counts) as Array<[Language, number]>)
     .filter(([, n]) => n > 0)
     .sort((a, b) => b[1] - a[1])

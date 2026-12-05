@@ -25,19 +25,31 @@ export const SKIP_DIRS: Record<string, true> = {
   vendor: true,
 };
 
-export function walkExt(root: string, visit: (ext: string) => void, maxDepth: number): void {
-  walkFiles(root, (file) => {
-    const slash = file.lastIndexOf("/");
-    const dot = file.lastIndexOf(".");
-    if (dot > slash) visit(file.slice(dot));
-  }, maxDepth);
+export interface WalkExtOpts {
+  root: string;
+  visit: (ext: string) => void;
+  maxDepth: number;
 }
 
-export function walkFiles(
-  root: string,
-  visit: (file: string) => void,
-  maxDepth: number,
-): void {
+export function walkExt({ root, visit, maxDepth }: WalkExtOpts): void {
+  walkFiles({
+    root,
+    visit: (file) => {
+      const slash = file.lastIndexOf("/");
+      const dot = file.lastIndexOf(".");
+      if (dot > slash) visit(file.slice(dot));
+    },
+    maxDepth,
+  });
+}
+
+export interface WalkFilesOpts {
+  root: string;
+  visit: (file: string) => void;
+  maxDepth: number;
+}
+
+export function walkFiles({ root, visit, maxDepth }: WalkFilesOpts): void {
   const stack: Array<{ dir: string; depth: number; }> = [{ dir: root, depth: 0 }];
   while (stack.length > 0) {
     const { dir, depth } = stack.pop()!;

@@ -37,7 +37,13 @@ function makeRepo(): string {
   return mkdtempSync(join(scratchRoot(), "giwt-leaks-"));
 }
 
-function write(root: string, rel: string, content: string): void {
+interface WriteOpts {
+  root: string;
+  rel: string;
+  content: string;
+}
+
+function write({ root, rel, content }: WriteOpts): void {
   const abs = join(root, rel);
   mkdirSync(join(abs, ".."), { recursive: true });
   writeFileSync(abs, content);
@@ -115,11 +121,11 @@ describe("scanLeaks", () => {
   it("walks src/**/*.test.ts with root-relative sorted output", () => {
     const root = makeRepo();
     try {
-      write(root, "src/nested/deep.test.ts", "const p = Bun.spawn([\"x\"]);\n");
-      write(root, "src/a.test.ts", "// line1\nconst db = createTestDb();\n");
+      write({ root, rel: "src/nested/deep.test.ts", content: "const p = Bun.spawn([\"x\"]);\n" });
+      write({ root, rel: "src/a.test.ts", content: "// line1\nconst db = createTestDb();\n" });
       // Not scan targets: non-test source and tests outside src/.
-      write(root, "src/plain.ts", "const db = createTestDb();\n");
-      write(root, "b.test.ts", "const db = createTestDb();\n");
+      write({ root, rel: "src/plain.ts", content: "const db = createTestDb();\n" });
+      write({ root, rel: "b.test.ts", content: "const db = createTestDb();\n" });
       expect(scanLeaks(root)).toEqual([
         { file: "src/a.test.ts", line: 2, var: "db", opener: "createTestDb" },
         { file: "src/nested/deep.test.ts", line: 1, var: "p", opener: "Bun.spawn" },
@@ -153,7 +159,7 @@ describe("leaks applicability", () => {
   it("applies once a src test file exists", () => {
     const root = makeRepo();
     try {
-      write(root, "src/a.test.ts", "export const x = 1;\n");
+      write({ root, rel: "src/a.test.ts", content: "export const x = 1;\n" });
       expect(hasTestFiles(root)).toBe(true);
       expect(applicableChecks(root)).toContain("leaks");
     } finally {
@@ -166,7 +172,7 @@ describe("runLeaks", () => {
   it("maps findings to warning/task CheckFindings and never fails", () => {
     const root = makeRepo();
     try {
-      write(root, "src/a.test.ts", "const db = createTestDb();\n");
+      write({ root, rel: "src/a.test.ts", content: "const db = createTestDb();\n" });
       const res = runLeaks(root);
       expect(res.id).toBe("leaks");
       expect(res.tool).toBe("leak-scan");
@@ -194,7 +200,7 @@ describe("runLeaks", () => {
     const root = makeRepo();
     try {
       for (let i = 0; i < CHECK_MAX_FINDINGS + 5; i++) {
-        write(root, `src/f${i}.test.ts`, "const db = createTestDb();\n");
+        write({ root, rel: `src/f${i}.test.ts`, content: "const db = createTestDb();\n" });
       }
       expect(runLeaks(root).findings).toHaveLength(CHECK_MAX_FINDINGS);
     } finally {
@@ -211,7 +217,7 @@ describe("leaks registration", () => {
   it("runs through runDoctorChecks", async () => {
     const root = makeRepo();
     try {
-      write(root, "src/a.test.ts", "const db = createTestDb();\n");
+      write({ root, rel: "src/a.test.ts", content: "const db = createTestDb();\n" });
       const report = await runDoctorChecks(root, { checks: ["leaks"] });
       expect(report.checks).toHaveLength(1);
       const check = report.checks[0];

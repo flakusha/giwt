@@ -60,11 +60,13 @@ export function inferPackageManager(
   return null;
 }
 
-export function inferRuntimes(
-  root: string,
-  pkg: PackageJson | null,
-  locks: Record<PackageManager, boolean>,
-): Runtime[] {
+export interface InferRuntimesOpts {
+  root: string;
+  pkg: PackageJson | null;
+  locks: Record<PackageManager, boolean>;
+}
+
+export function inferRuntimes({ root, pkg, locks }: InferRuntimesOpts): Runtime[] {
   const out: Runtime[] = [];
   if (locks.bun) out.push("bun");
   if (locks.deno) out.push("deno");

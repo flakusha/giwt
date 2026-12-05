@@ -139,6 +139,7 @@ const FALLBACK_PATH_EXISTS = (rel: string): boolean => existsSync(rel);
  * Classify one raw `git` argv (post `giwt git` prefix). Pure except the
  * checkout path-existence probe, which callers can inject for tests.
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- FEAT-programmatic-api-surface ticket mandates the positional internal primitive behind the classifyGit options-object wrapper
 export function classifyGitInvocation(
   args: readonly string[],
   lists: GitPolicyLists = DEFAULT_POLICY_LISTS,

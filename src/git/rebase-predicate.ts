@@ -25,14 +25,14 @@ function execPayloadAt(args: readonly string[], i: number): string | null {
   if (arg === undefined) return null;
   if (arg.startsWith("--exec=")) return arg.slice("--exec=".length);
   if (arg === "--exec") return args[i + 1] ?? null;
-  if (arg.includes("x", 1)) return shortClusterValue(args, i, "x");
+  if (arg.includes("x", 1)) return shortClusterValue({ args, i, ch: "x" });
   return null;
 }
 
 /** `git rebase` — block aborts, interactive editor mode, and identity-override --exec payloads. */
 export function rebasePredicate(args: readonly string[]): string | null {
   if (args.includes("--abort")) return "rebase --abort discards conflict resolutions";
-  if (args.includes("--interactive") || shortClusterIncludes(args, "i", "x")) {
+  if (args.includes("--interactive") || shortClusterIncludes({ args, ch: "i", valueChars: "x" })) {
     return "interactive rebase opens an editor";
   }
   for (const [i] of args.entries()) {

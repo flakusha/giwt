@@ -85,14 +85,16 @@ function teardownBlockSpans(text: string): Array<[number, number]> {
   return spans;
 }
 
+interface IsTornDownOpts {
+  text: string;
+  declEnd: number;
+  v: string;
+  opener: LeakOpener;
+  spans: Array<[number, number]>;
+}
+
 /** Does `v` see any teardown lexically after its declaration ends? */
-function isTornDown(
-  text: string,
-  declEnd: number,
-  v: string,
-  opener: LeakOpener,
-  spans: Array<[number, number]>,
-): boolean {
+function isTornDown({ text, declEnd, v, opener, spans }: IsTornDownOpts): boolean {
   const tail = text.slice(declEnd);
   const name = escapeRe(v);
   const methods = OPENER_TEARDOWN_METHODS[opener].map(escapeRe).join("|");
@@ -119,7 +121,7 @@ export function findLeaksInText(text: string, file: string): LeakMatch[] {
       const v = m[1];
       const opener = m[2] as LeakOpener;
       const declEnd = offset + m.index + m[0].length;
-      if (!isTornDown(text, declEnd, v, opener, spans)) {
+      if (!isTornDown({ text, declEnd, v, opener, spans })) {
         out.push({ file, line, var: v, opener });
       }
     }

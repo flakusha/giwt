@@ -76,6 +76,12 @@ export interface DoctorCheckOptions {
   vcsBackend?: VcsBackendName;
 }
 
+interface SkippedOpts {
+  id: CheckId;
+  tool: string;
+  reason: string;
+}
+
 /**
  * Run the requested health checks against root. Throws on a nonexistent
  * root (matches detectProject) and on a `jobs` or `timeoutMs` value that
@@ -91,6 +97,7 @@ export interface DoctorCheckOptions {
  * reported as `report.jobs`. The report preserves the requested check
  * order regardless of completion order.
  */
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export async function runDoctorChecks(
   root: string,
   opts: DoctorCheckOptions = {},
@@ -124,7 +131,7 @@ export async function runDoctorChecks(
     at: number;
     run: () => CheckResult | Promise<CheckResult>;
   }> = [];
-  const skipped = (id: CheckId, tool: string, reason: string): CheckResult => ({
+  const skipped = ({ id, tool, reason }: SkippedOpts): CheckResult => ({
     id,
     tool,
     ok: true,
@@ -133,7 +140,7 @@ export async function runDoctorChecks(
   });
   ids.forEach((id, at) => {
     if (!applicable.has(id) && !vcsIds.includes(id)) {
-      checks[at] = skipped(id, id, "not applicable to this project");
+      checks[at] = skipped({ id, tool: id, reason: "not applicable to this project" });
       return;
     }
     switch (id) {
@@ -146,7 +153,7 @@ export async function runDoctorChecks(
       case "tests":
         tasks.push({
           at,
-          run: () => runTests(root, opts.testCommand ?? testCommand, spawn),
+          run: () => runTests({ root, testCommand: opts.testCommand ?? testCommand, spawn }),
         });
         break;
       case "knip":
@@ -165,11 +172,11 @@ export async function runDoctorChecks(
         tasks.push({
           at,
           run: () =>
-            runScratchpad(
-              join(root, opts.scratch?.rootDir ?? ".tmp"),
-              opts.scratch?.config ?? DEFAULT_SCRATCH_CONFIG,
-              opts.scratch?.thresholds ?? DEFAULT_SCRATCHPAD_THRESHOLDS,
-            ),
+            runScratchpad({
+              scratchRoot: join(root, opts.scratch?.rootDir ?? ".tmp"),
+              cfg: opts.scratch?.config ?? DEFAULT_SCRATCH_CONFIG,
+              thresholds: opts.scratch?.thresholds ?? DEFAULT_SCRATCHPAD_THRESHOLDS,
+            }),
         });
         break;
       case "deps":
@@ -179,7 +186,8 @@ export async function runDoctorChecks(
         tasks.push({
           at,
           run: () =>
-            runIntercom(root, {
+            runIntercom({
+              repoRoot: root,
               backend: opts.intercom?.backend ?? "jsonl",
               laneStaleDays: opts.intercom?.laneStaleDays ?? DEFAULT_RETENTION.laneStaleDays,
               worktreeRoot: opts.intercom?.worktreeRoot ?? root,

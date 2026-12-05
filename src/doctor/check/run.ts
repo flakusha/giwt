@@ -96,11 +96,13 @@ export async function runTypecheck(root: string, spawn: SpawnFn): Promise<CheckR
   return base;
 }
 
-export async function runTests(
-  root: string,
-  testCommand: string,
-  spawn: SpawnFn,
-): Promise<CheckResult> {
+export interface RunTestsOpts {
+  root: string;
+  testCommand: string;
+  spawn: SpawnFn;
+}
+
+export async function runTests({ root, testCommand, spawn }: RunTestsOpts): Promise<CheckResult> {
   const words = testCommand.split(/\s+/).filter(Boolean);
   const base = {
     id: "tests" as const,

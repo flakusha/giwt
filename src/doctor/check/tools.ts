@@ -67,9 +67,15 @@ function knipKind(key: string): KnipFinding["kind"] {
  * Parse `knip --reporter json`. Handles the `{issues: [...]}` shape plus
  * the legacy keyed shape, tolerating string/object items.
  */
+interface KnipPushItemsOpts {
+  key: string;
+  items: unknown;
+  file: string;
+}
+
 export function parseKnipIssues(data: unknown): KnipFinding[] {
   const out: KnipFinding[] = [];
-  const pushItems = (key: string, items: unknown, file: string) => {
+  const pushItems = ({ key, items, file }: KnipPushItemsOpts) => {
     if (!Array.isArray(items)) return;
     for (const item of items) {
       const { name, line } = knipItemName(item);
@@ -84,13 +90,13 @@ export function parseKnipIssues(data: unknown): KnipFinding[] {
     for (const raw of root.issues) {
       const issue = raw as { file?: unknown; } & Record<string, unknown>;
       const file = typeof issue.file === "string" ? issue.file : "";
-      for (const key of KNIP_KIND_KEYS) pushItems(key, issue[key], file);
+      for (const key of KNIP_KIND_KEYS) pushItems({ key, items: issue[key], file });
     }
     return out;
   }
   if (data && typeof data === "object") {
     const obj = data as Record<string, unknown>;
-    for (const key of KNIP_KIND_KEYS) pushItems(key, obj[key], "");
+    for (const key of KNIP_KIND_KEYS) pushItems({ key, items: obj[key], file: "" });
   }
   return out;
 }

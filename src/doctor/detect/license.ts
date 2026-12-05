@@ -15,15 +15,19 @@ const SPDX_RE = /\bSPDX-License-Identifier:\s*([A-Za-z0-9.\-+()]+)/;
 
 export function detectLicense(root: string): string {
   let foundSpdx: string | null = null;
-  walkFiles(root, (file) => {
-    if (foundSpdx) return;
-    if (!/\.(ts|js|rs|sh|py|mjs|cjs)$/.test(file)) return;
-    try {
-      const head = readFileSync(file, "utf8").slice(0, 1024);
-      const m = head.match(SPDX_RE);
-      if (m) foundSpdx = m[1]!;
-    } catch { /* ignore unreadable */ }
-  }, 4);
+  walkFiles({
+    root,
+    visit: (file) => {
+      if (foundSpdx) return;
+      if (!/\.(ts|js|rs|sh|py|mjs|cjs)$/.test(file)) return;
+      try {
+        const head = readFileSync(file, "utf8").slice(0, 1024);
+        const m = head.match(SPDX_RE);
+        if (m) foundSpdx = m[1]!;
+      } catch { /* ignore unreadable */ }
+    },
+    maxDepth: 4,
+  });
   if (foundSpdx) return foundSpdx;
 
   for (const name of LICENSE_FILES) {

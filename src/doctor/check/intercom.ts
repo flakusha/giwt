@@ -29,19 +29,24 @@ export interface IntercomCheckOptions {
   worktreeRoot: string;
 }
 
-function finding(
-  file: string,
-  rule: string,
-  message: string,
-  severity: "error" | "warning" = "warning",
-): CheckFinding {
+interface FindingOpts {
+  file: string;
+  rule: string;
+  message: string;
+  severity?: "error" | "warning";
+}
+
+export interface RunIntercomOpts extends IntercomCheckOptions {
+  repoRoot: string;
+  nowMs?: number;
+}
+
+function finding({ file, rule, message, severity = "warning" }: FindingOpts): CheckFinding {
   return { file, line: 0, rule, message, severity, kind: "task" };
 }
 
 export function runIntercom(
-  repoRoot: string,
-  opts: IntercomCheckOptions,
-  nowMs: number = Date.now(),
+  { repoRoot, nowMs = Date.now(), ...opts }: RunIntercomOpts,
 ): CheckResult {
   const findings: CheckFinding[] = [];
   const notes: string[] = [];
@@ -54,21 +59,22 @@ export function runIntercom(
   const status = linkStatus(opts.worktreeRoot, storeDir);
   if (status.state === "dangling") {
     findings.push(
-      finding(
-        link,
-        "intercom-link",
-        `dangling link, target ${status.current} (store missing or re-keyed) — run giwt intercom init`,
-      ),
+      finding({
+        file: link,
+        rule: "intercom-link",
+        message:
+          `dangling link, target ${status.current} (store missing or re-keyed) — run giwt intercom init`,
+      }),
     );
   } else if (status.state === "wrong") {
     findings.push(
-      finding(
-        link,
-        "intercom-link",
-        `wrong target (${
+      finding({
+        file: link,
+        rule: "intercom-link",
+        message: `wrong target (${
           status.isDir ? "real directory" : status.current
         }), expected ${storeDir} — refusing to re-point`,
-      ),
+      }),
     );
   } else if (status.state === "absent" && existsSync(storeDir)) {
     notes.push(
@@ -79,20 +85,22 @@ export function runIntercom(
   // Store drift: computed key vs the key the store was created with.
   if (meta !== null && meta.key !== identity.key) {
     findings.push(
-      finding(
-        storeDir,
-        "intercom-drift",
-        `store keyed '${meta.key}' but project computes '${identity.key}' — re-run giwt intercom init to re-key (gc sweeps the old store)`,
-      ),
+      finding({
+        file: storeDir,
+        rule: "intercom-drift",
+        message:
+          `store keyed '${meta.key}' but project computes '${identity.key}' — re-run giwt intercom init to re-key (gc sweeps the old store)`,
+      }),
     );
   }
   if (meta !== null && meta.backend !== opts.backend) {
     findings.push(
-      finding(
-        storeDir,
-        "intercom-backend",
-        `store backend ${meta.backend} != settings ${opts.backend} — flip [intercom] backend or re-key the store`,
-      ),
+      finding({
+        file: storeDir,
+        rule: "intercom-backend",
+        message:
+          `store backend ${meta.backend} != settings ${opts.backend} — flip [intercom] backend or re-key the store`,
+      }),
     );
   }
 
@@ -101,7 +109,9 @@ export function runIntercom(
   if (!existsSync(storeDir)) {
     const msg = `no intercom store for this project (${storeDir}) — run giwt intercom init`;
     if (opts.backend === "pijul") {
-      findings.push(finding(storeDir, "intercom-store", msg, "error"));
+      findings.push(
+        finding({ file: storeDir, rule: "intercom-store", message: msg, severity: "error" }),
+      );
     } else {
       notes.push(msg);
     }
@@ -112,11 +122,12 @@ export function runIntercom(
     );
     for (const row of stale.slice(0, 5)) {
       findings.push(
-        finding(
-          `${storeDir}/LANE-${row.lane}.md`,
-          "intercom-stale",
-          `lane '${row.lane}' (${row.owner}) stale ${row.ageDays}d — close it (giwt intercom done) or let gc stamp it`,
-        ),
+        finding({
+          file: `${storeDir}/LANE-${row.lane}.md`,
+          rule: "intercom-stale",
+          message:
+            `lane '${row.lane}' (${row.owner}) stale ${row.ageDays}d — close it (giwt intercom done) or let gc stamp it`,
+        }),
       );
     }
     if (stale.length > 5) notes.push(`… ${stale.length - 5} more stale lane(s) not shown`);

@@ -45,7 +45,13 @@ function makeRepo(): string {
   return mkdtempSync(join(scratchRoot(), "giwt-check-"));
 }
 
-function write(root: string, rel: string, content: string): void {
+interface WriteOpts {
+  root: string;
+  rel: string;
+  content: string;
+}
+
+function write({ root, rel, content }: WriteOpts): void {
   const abs = join(root, rel);
   mkdirSync(join(abs, ".."), { recursive: true });
   writeFileSync(abs, content);
@@ -159,12 +165,16 @@ describe("applicableChecks", () => {
   it("detects the full inventory on a configured repo", () => {
     const root = makeRepo();
     try {
-      write(root, "eslint.config.js", "export default [];\n");
-      write(root, "tsconfig.json", "{}\n");
-      write(root, "package.json", JSON.stringify({ scripts: { test: "bun test" } }));
-      write(root, "knip.json", "{}\n");
-      write(root, ".jscpd.json", "{}\n");
-      write(root, "src/a.ts", "export const x = 1;\n");
+      write({ root, rel: "eslint.config.js", content: "export default [];\n" });
+      write({ root, rel: "tsconfig.json", content: "{}\n" });
+      write({
+        root,
+        rel: "package.json",
+        content: JSON.stringify({ scripts: { test: "bun test" } }),
+      });
+      write({ root, rel: "knip.json", content: "{}\n" });
+      write({ root, rel: ".jscpd.json", content: "{}\n" });
+      write({ root, rel: "src/a.ts", content: "export const x = 1;\n" });
       expect(applicableChecks(root)).toEqual([
         "lint",
         "typecheck",
@@ -214,10 +224,14 @@ describe("runDoctorChecks", () => {
   it("maps stubbed tool output to findings", async () => {
     const root = makeRepo();
     try {
-      write(root, "eslint.config.js", "export default [];\n");
-      write(root, "tsconfig.json", "{}\n");
-      write(root, "package.json", JSON.stringify({ scripts: { test: "bun test" } }));
-      write(root, "src/a.ts", "// TODO: stub me\n");
+      write({ root, rel: "eslint.config.js", content: "export default [];\n" });
+      write({ root, rel: "tsconfig.json", content: "{}\n" });
+      write({
+        root,
+        rel: "package.json",
+        content: JSON.stringify({ scripts: { test: "bun test" } }),
+      });
+      write({ root, rel: "src/a.ts", content: "// TODO: stub me\n" });
       const report: DoctorCheckReport = await runDoctorChecks(
         root,
         {
@@ -265,8 +279,8 @@ describe("runDoctorChecks", () => {
   it("warnings alone never fail", async () => {
     const root = makeRepo();
     try {
-      write(root, "biome.json", "{}\n");
-      write(root, "src/a.ts", "export const x = 1;\n");
+      write({ root, rel: "biome.json", content: "{}\n" });
+      write({ root, rel: "src/a.ts", content: "export const x = 1;\n" });
       const report = await runDoctorChecks(
         root,
         {
@@ -286,7 +300,7 @@ describe("runDoctorChecks", () => {
   it("check errors fail the report", async () => {
     const root = makeRepo();
     try {
-      write(root, "tsconfig.json", "{}\n");
+      write({ root, rel: "tsconfig.json", content: "{}\n" });
       const report = await runDoctorChecks(root, {
         checks: ["typecheck"],
         spawn: () => ({ exitCode: 2, stdout: "", stderr: "boom" }),
@@ -327,12 +341,16 @@ describe("effectiveJobs", () => {
 describe("runDoctorChecks concurrency", () => {
   const makeApplicableRepo = () => {
     const root = makeRepo();
-    write(root, "eslint.config.js", "export default [];\n");
-    write(root, "tsconfig.json", "{}\n");
-    write(root, "package.json", JSON.stringify({ scripts: { test: "bun test" } }));
-    write(root, "knip.json", "{}\n");
-    write(root, ".jscpd.json", "{}\n");
-    write(root, "src/a.ts", "export const x = 1;\n");
+    write({ root, rel: "eslint.config.js", content: "export default [];\n" });
+    write({ root, rel: "tsconfig.json", content: "{}\n" });
+    write({
+      root,
+      rel: "package.json",
+      content: JSON.stringify({ scripts: { test: "bun test" } }),
+    });
+    write({ root, rel: "knip.json", content: "{}\n" });
+    write({ root, rel: ".jscpd.json", content: "{}\n" });
+    write({ root, rel: "src/a.ts", content: "export const x = 1;\n" });
     return root;
   };
 
@@ -486,13 +504,14 @@ describe("todo precision", () => {
   it("skips markers outside comments and inside test files", async () => {
     const root = makeRepo();
     try {
-      write(
+      write({
         root,
-        "src/a.ts",
-        "const m = x === \"FIXME\" ? \"FIXME\" : \"TODO\";\n// TODO: real work\n// TODO\n// TODO: x\n",
-      );
-      write(root, "src/a.test.ts", "// TODO: scaffold\n");
-      write(root, "__tests__/b.ts", "// TODO: fixture\n");
+        rel: "src/a.ts",
+        content:
+          "const m = x === \"FIXME\" ? \"FIXME\" : \"TODO\";\n// TODO: real work\n// TODO\n// TODO: x\n",
+      });
+      write({ root, rel: "src/a.test.ts", content: "// TODO: scaffold\n" });
+      write({ root, rel: "__tests__/b.ts", content: "// TODO: fixture\n" });
       const report = await runDoctorChecks(root, { checks: ["todo"] });
       const findings = report.checks[0]?.findings ?? [];
       expect(findings).toHaveLength(1);
@@ -506,17 +525,17 @@ describe("todo precision", () => {
   it("ignores prose mentions of todo/FIXME without action-item shape", async () => {
     const root = makeRepo();
     try {
-      write(
+      write({
         root,
-        "src/a.ts",
-        [
+        rel: "src/a.ts",
+        content: [
           " *   tests, knip, jscpd, todo, scratchpad)",
           " *   todo       TODO/FIXME comments in code (pure FS scan)",
           "/** Scan one file for TODO/FIXME lines; skips oversized files. */",
           "// Open-class: \"deferred\", \"todo\", \"research needed\", \"follow-up\".",
           "// TODO: real work",
         ].join("\n") + "\n",
-      );
+      });
       const report = await runDoctorChecks(root, { checks: ["todo"] });
       const findings = report.checks[0]?.findings ?? [];
       expect(findings).toHaveLength(1);
@@ -529,8 +548,12 @@ describe("todo precision", () => {
   it("orders FIXME before TODO, then by file and line", async () => {
     const root = makeRepo();
     try {
-      write(root, "src/b.ts", "// FIXME: later file\n// TODO: second\n");
-      write(root, "src/a.ts", "// TODO: first\n// FIXME: urgent\n// TODO: third\n");
+      write({ root, rel: "src/b.ts", content: "// FIXME: later file\n// TODO: second\n" });
+      write({
+        root,
+        rel: "src/a.ts",
+        content: "// TODO: first\n// FIXME: urgent\n// TODO: third\n",
+      });
       const report = await runDoctorChecks(root, { checks: ["todo"] });
       const findings = report.checks[0]?.findings ?? [];
       expect(findings.map((f) => `${f.rule} ${f.file}:${f.line}`)).toEqual([
@@ -552,8 +575,8 @@ describe("todo precision", () => {
     const root = makeRepo();
     const hidden = join(root, "src", "b.ts");
     try {
-      write(root, "src/a.ts", "// TODO: readable one here\n");
-      write(root, "src/b.ts", "// TODO: hidden one here\n");
+      write({ root, rel: "src/a.ts", content: "// TODO: readable one here\n" });
+      write({ root, rel: "src/b.ts", content: "// TODO: hidden one here\n" });
       chmodSync(hidden, 0o000);
       const report = await runDoctorChecks(root, { checks: ["todo"] });
       const findings = report.checks[0]?.findings ?? [];
@@ -573,8 +596,8 @@ describe("todo precision", () => {
     const root = makeRepo();
     const locked = join(root, "src", "locked");
     try {
-      write(root, "src/a.ts", "// TODO: visible one here\n");
-      write(root, "src/locked/b.ts", "// TODO: hidden one here\n");
+      write({ root, rel: "src/a.ts", content: "// TODO: visible one here\n" });
+      write({ root, rel: "src/locked/b.ts", content: "// TODO: hidden one here\n" });
       chmodSync(locked, 0o000);
       const report = await runDoctorChecks(root, { checks: ["todo"] });
       const findings = report.checks[0]?.findings ?? [];
@@ -597,12 +620,12 @@ describe("scratchpad check", () => {
   it("under thresholds is ok with the numbers in notes", () => {
     const root = makeRepo();
     try {
-      write(root, ".tmp/cov-a/f.txt", "x".repeat(40));
-      const res = runScratchpad(
-        join(root, ".tmp"),
-        DEFAULT_SCRATCH_CONFIG,
-        DEFAULT_SCRATCHPAD_THRESHOLDS,
-      );
+      write({ root, rel: ".tmp/cov-a/f.txt", content: "x".repeat(40) });
+      const res = runScratchpad({
+        scratchRoot: join(root, ".tmp"),
+        cfg: DEFAULT_SCRATCH_CONFIG,
+        thresholds: DEFAULT_SCRATCHPAD_THRESHOLDS,
+      });
       expect(res.id).toBe("scratchpad");
       expect(res.tool).toBe("scratchpad");
       expect(res.ok).toBe(true);
@@ -619,8 +642,12 @@ describe("scratchpad check", () => {
   it("over errorMb reports an error finding that fails checkExitCode", () => {
     const root = makeRepo();
     try {
-      write(root, ".tmp/big.bin", "x".repeat(4096)); // 0.0039 MB > 0.002
-      const res = runScratchpad(join(root, ".tmp"), DEFAULT_SCRATCH_CONFIG, TINY);
+      write({ root, rel: ".tmp/big.bin", content: "x".repeat(4096) }); // 0.0039 MB > 0.002
+      const res = runScratchpad({
+        scratchRoot: join(root, ".tmp"),
+        cfg: DEFAULT_SCRATCH_CONFIG,
+        thresholds: TINY,
+      });
       const size = res.findings.find((f) => f.rule === "scratchpad:size");
       expect(size?.severity).toBe("error");
       expect(size?.kind).toBe("bug");
@@ -634,10 +661,11 @@ describe("scratchpad check", () => {
   it("between warnMb and errorMb is a warning only (exit 0)", () => {
     const root = makeRepo();
     try {
-      write(root, ".tmp/med.bin", "x".repeat(4096));
-      const res = runScratchpad(join(root, ".tmp"), DEFAULT_SCRATCH_CONFIG, {
-        ...TINY,
-        errorMb: 1,
+      write({ root, rel: ".tmp/med.bin", content: "x".repeat(4096) });
+      const res = runScratchpad({
+        scratchRoot: join(root, ".tmp"),
+        cfg: DEFAULT_SCRATCH_CONFIG,
+        thresholds: { ...TINY, errorMb: 1 },
       });
       expect(res.findings).toHaveLength(1);
       expect(res.findings[0]?.rule).toBe("scratchpad:size");
@@ -652,12 +680,13 @@ describe("scratchpad check", () => {
   it("orphan *.tmp count over the limit is an error", () => {
     const root = makeRepo();
     try {
-      write(root, ".tmp/a.tmp", "x");
-      write(root, ".tmp/b.tmp", "x");
-      write(root, ".tmp/c.tmp", "x");
-      const res = runScratchpad(join(root, ".tmp"), DEFAULT_SCRATCH_CONFIG, {
-        ...TINY,
-        orphanWarn: 2,
+      write({ root, rel: ".tmp/a.tmp", content: "x" });
+      write({ root, rel: ".tmp/b.tmp", content: "x" });
+      write({ root, rel: ".tmp/c.tmp", content: "x" });
+      const res = runScratchpad({
+        scratchRoot: join(root, ".tmp"),
+        cfg: DEFAULT_SCRATCH_CONFIG,
+        thresholds: { ...TINY, orphanWarn: 2 },
       });
       const orphans = res.findings.find((f) => f.rule === "scratchpad:orphans");
       expect(orphans?.severity).toBe("error");
@@ -672,15 +701,15 @@ describe("scratchpad check", () => {
     const root = makeRepo();
     try {
       const now = 1_800_000_000_000;
-      write(root, ".tmp/old.tmp", "x");
+      write({ root, rel: ".tmp/old.tmp", content: "x" });
       const stale = new Date(now - 40 * DAY);
       utimesSync(join(root, ".tmp", "old.tmp"), stale, stale);
-      const res = runScratchpad(
-        join(root, ".tmp"),
-        DEFAULT_SCRATCH_CONFIG,
-        TINY,
-        now,
-      );
+      const res = runScratchpad({
+        scratchRoot: join(root, ".tmp"),
+        cfg: DEFAULT_SCRATCH_CONFIG,
+        thresholds: TINY,
+        nowMs: now,
+      });
       const age = res.findings.find((f) => f.rule === "scratchpad:age");
       expect(age?.severity).toBe("warning");
       expect(age?.message).toContain("40.0 days");
@@ -694,11 +723,11 @@ describe("scratchpad check", () => {
   it("missing scratch dir is a clean skip", () => {
     const root = makeRepo();
     try {
-      const res = runScratchpad(
-        join(root, "no-such-tmp"),
-        DEFAULT_SCRATCH_CONFIG,
-        DEFAULT_SCRATCHPAD_THRESHOLDS,
-      );
+      const res = runScratchpad({
+        scratchRoot: join(root, "no-such-tmp"),
+        cfg: DEFAULT_SCRATCH_CONFIG,
+        thresholds: DEFAULT_SCRATCHPAD_THRESHOLDS,
+      });
       expect(res.ok).toBe(true);
       expect(res.skipped).toContain("no scratchpad dir at");
       expect(res.findings).toEqual([]);
@@ -711,7 +740,11 @@ describe("scratchpad check", () => {
     const root = makeRepo();
     try {
       mkdirSync(join(root, ".tmp"), { recursive: true });
-      const res = runScratchpad(join(root, ".tmp"), DEFAULT_SCRATCH_CONFIG, TINY);
+      const res = runScratchpad({
+        scratchRoot: join(root, ".tmp"),
+        cfg: DEFAULT_SCRATCH_CONFIG,
+        thresholds: TINY,
+      });
       expect(res.ok).toBe(true);
       expect(res.notes?.some((n) => n.includes("oldest artifact: none"))).toBe(true);
     } finally {
@@ -732,8 +765,8 @@ describe("scratchpad check", () => {
   it("reports a lint check whose repo vanished between detection and the run", async () => {
     const root = makeRepo();
     try {
-      write(root, "eslint.config.js", "export default [];\n");
-      write(root, "package.json", JSON.stringify({ scripts: { test: "true" } }));
+      write({ root, rel: "eslint.config.js", content: "export default [];\n" });
+      write({ root, rel: "package.json", content: JSON.stringify({ scripts: { test: "true" } }) });
       // applicableChecks() detected lint, then the tests check's spawn pulls
       // the repo out from under runLint's own detectProject() call. Detection
       // failure must become a failed lint row, not an unhandled throw.
@@ -759,10 +792,10 @@ describe("scratchpad check", () => {
   it("largestDirs orders, caps, and tolerates a missing root", () => {
     const root = makeRepo();
     try {
-      write(root, "a/f.txt", "xxx"); // 3 bytes
-      write(root, "b/f.txt", "xxxxxxx"); // 7 bytes
-      write(root, "c/deep/g.txt", "xx"); // 2 bytes, nested one level down
-      write(root, "loose.txt", "x"); // a file is never a dir entry
+      write({ root, rel: "a/f.txt", content: "xxx" }); // 3 bytes
+      write({ root, rel: "b/f.txt", content: "xxxxxxx" }); // 7 bytes
+      write({ root, rel: "c/deep/g.txt", content: "xx" }); // 2 bytes, nested one level down
+      write({ root, rel: "loose.txt", content: "x" }); // a file is never a dir entry
       expect(largestDirs(root, 2)).toEqual([
         { path: join(root, "b"), bytes: 7 },
         { path: join(root, "a"), bytes: 3 },
@@ -777,7 +810,7 @@ describe("scratchpad check", () => {
   it("runDoctorChecks wires opts.scratch and leaves other checks intact", async () => {
     const root = makeRepo();
     try {
-      write(root, ".tmp/med.tmp", "y".repeat(2048)); // 0.00195 MB: warn, not error
+      write({ root, rel: ".tmp/med.tmp", content: "y".repeat(2048) }); // 0.00195 MB: warn, not error
       const report = await runDoctorChecks(root, {
         checks: ["todo", "scratchpad"],
         scratch: {
@@ -855,8 +888,8 @@ describe("runner failure and report paths", () => {
   it("runs oxlint and surfaces an unparseable report as a check error", async () => {
     const root = makeRepo();
     try {
-      write(root, ".oxlintrc.json", "{}");
-      write(root, "src/a.ts", "export const x = 1;\n");
+      write({ root, rel: ".oxlintrc.json", content: "{}" });
+      write({ root, rel: "src/a.ts", content: "export const x = 1;\n" });
       const report = await runDoctorChecks(root, {
         checks: ["lint"],
         spawn: () => ({ exitCode: 1, stdout: "not json", stderr: "boom" }),
@@ -874,8 +907,8 @@ describe("runner failure and report paths", () => {
   it("runs oxlint and maps diagnostics to findings", async () => {
     const root = makeRepo();
     try {
-      write(root, ".oxlintrc.json", "{}");
-      write(root, "src/a.ts", "export const x = 1;\n");
+      write({ root, rel: ".oxlintrc.json", content: "{}" });
+      write({ root, rel: "src/a.ts", content: "export const x = 1;\n" });
       const report = await runDoctorChecks(root, {
         checks: ["lint"],
         spawn: () => ({
@@ -904,7 +937,7 @@ describe("runner failure and report paths", () => {
   it("reports a failing test command with no parseable failures", async () => {
     const root = makeRepo();
     try {
-      write(root, "package.json", JSON.stringify({ scripts: { test: "true" } }));
+      write({ root, rel: "package.json", content: JSON.stringify({ scripts: { test: "true" } }) });
       const report = await runDoctorChecks(root, {
         checks: ["tests"],
         spawn: () => ({ exitCode: 3, stdout: "boom", stderr: "" }),
@@ -920,7 +953,7 @@ describe("runner failure and report paths", () => {
   it("runs the test command through the real spawn when none is injected", async () => {
     const root = makeRepo();
     try {
-      write(root, "package.json", JSON.stringify({ scripts: { test: "true" } }));
+      write({ root, rel: "package.json", content: JSON.stringify({ scripts: { test: "true" } }) });
       const report = await runDoctorChecks(root, { checks: ["tests"] }, "true");
       expect(report.checks[0]?.ok).toBe(true);
       expect(report.checks[0]?.findings).toEqual([]);
@@ -932,8 +965,8 @@ describe("runner failure and report paths", () => {
   it("surfaces a knip crash and maps knip issues to findings", async () => {
     const root = makeRepo();
     try {
-      write(root, "knip.json", "{}");
-      write(root, "src/a.ts", "export const x = 1;\n");
+      write({ root, rel: "knip.json", content: "{}" });
+      write({ root, rel: "src/a.ts", content: "export const x = 1;\n" });
       const crashed = await runDoctorChecks(root, {
         checks: ["knip"],
         spawn: () => ({ exitCode: 2, stdout: "not json", stderr: "knip blew up" }),
@@ -976,8 +1009,8 @@ describe("runner failure and report paths", () => {
   it("maps a jscpd report file to duplication findings", async () => {
     const root = makeRepo();
     try {
-      write(root, ".jscpd.json", "{}");
-      write(root, "src/a.ts", "export const x = 1;\n");
+      write({ root, rel: ".jscpd.json", content: "{}" });
+      write({ root, rel: "src/a.ts", content: "export const x = 1;\n" });
       const report = await runDoctorChecks(root, {
         checks: ["jscpd"],
         spawn: (cmd) => {
@@ -1013,8 +1046,8 @@ describe("runner failure and report paths", () => {
 describe("check subprocess timeout", () => {
   const tsRepo = () => {
     const root = makeRepo();
-    write(root, "tsconfig.json", "{}\n");
-    write(root, "src/a.ts", "export const x = 1;\n");
+    write({ root, rel: "tsconfig.json", content: "{}\n" });
+    write({ root, rel: "src/a.ts", content: "export const x = 1;\n" });
     return root;
   };
 
@@ -1025,6 +1058,7 @@ describe("check subprocess timeout", () => {
       const report = await runDoctorChecks(root, {
         checks: ["typecheck"],
         timeoutMs: 25,
+        // oxlint-disable-next-line giwt-style/options-object-params -- interface-pinned test stub
         spawn: (_cmd, _cwd, timeoutMs) => {
           seen = timeoutMs;
           return new Promise<never>(() => {}); // wedged forever
@@ -1045,7 +1079,11 @@ describe("check subprocess timeout", () => {
   it("passes the configured budget to the injected spawn, defaulting to 120s", async () => {
     const root = makeRepo();
     try {
-      write(root, "package.json", JSON.stringify({ scripts: { test: "bun test" } }));
+      write({
+        root,
+        rel: "package.json",
+        content: JSON.stringify({ scripts: { test: "bun test" } }),
+      });
       const seen: number[] = [];
       const record = (n: number) => {
         seen.push(n);
@@ -1054,9 +1092,14 @@ describe("check subprocess timeout", () => {
       await runDoctorChecks(root, {
         checks: ["tests"],
         timeoutMs: 250,
+        // oxlint-disable-next-line giwt-style/options-object-params -- interface-pinned test stub
         spawn: (_cmd, _cwd, timeoutMs) => record(timeoutMs ?? -1),
       });
-      await runDoctorChecks(root, { checks: ["tests"], spawn: (_c, _w, t) => record(t ?? -1) });
+      await runDoctorChecks(root, {
+        checks: ["tests"],
+        // oxlint-disable-next-line giwt-style/options-object-params -- interface-pinned test stub
+        spawn: (_c, _w, t) => record(t ?? -1),
+      });
       expect(seen).toEqual([250, CHECK_TIMEOUT_DEFAULT_MS]);
       expect(CHECK_TIMEOUT_DEFAULT_MS).toBe(120_000);
     } finally {
@@ -1067,7 +1110,7 @@ describe("check subprocess timeout", () => {
   it("kills a real wedged subprocess and reports the timeout", async () => {
     const root = makeRepo();
     try {
-      write(root, "package.json", JSON.stringify({ scripts: { test: "sleep" } }));
+      write({ root, rel: "package.json", content: JSON.stringify({ scripts: { test: "sleep" } }) });
       const started = Date.now();
       const report = await runDoctorChecks(root, { checks: ["tests"], timeoutMs: 300 }, "sleep 30");
       const tests = report.checks[0]!;
@@ -1091,8 +1134,8 @@ describe("check subprocess timeout", () => {
       // The fixture path is unique per test (mkdtemp), so pgrep cannot match
       // another test's child — and `pgrep` never matches itself.
       const script = join(root, "wedge.sh");
-      write(root, "package.json", JSON.stringify({ scripts: { test: script } }));
-      write(root, "wedge.sh", "#!/bin/sh\nsleep 20\n");
+      write({ root, rel: "package.json", content: JSON.stringify({ scripts: { test: script } }) });
+      write({ root, rel: "wedge.sh", content: "#!/bin/sh\nsleep 20\n" });
       chmodSync(script, 0o755);
 
       const alive = () => Bun.spawnSync(["pgrep", "-f", script]).stdout.toString().trim() !== "";
@@ -1118,9 +1161,14 @@ describe("check subprocess timeout", () => {
   it("records each completed check as a run event", async () => {
     const root = tsRepo();
     try {
-      write(root, "package.json", JSON.stringify({ scripts: { test: "bun test" } }));
+      write({
+        root,
+        rel: "package.json",
+        content: JSON.stringify({ scripts: { test: "bun test" } }),
+      });
       const events: { step: string; status: string; detail?: string; }[] = [];
       const recorder = {
+        // oxlint-disable-next-line giwt-style/options-object-params -- interface-pinned test stub
         event: (step: string, status: string, detail?: string) =>
           events.push({ step, status, ...(detail !== undefined ? { detail } : {}) }),
       } as unknown as RunRecorder;
@@ -1141,9 +1189,14 @@ describe("check subprocess timeout", () => {
   it("records a failed check as a fail event carrying its error", async () => {
     const root = tsRepo();
     try {
-      write(root, "package.json", JSON.stringify({ scripts: { test: "bun test" } }));
+      write({
+        root,
+        rel: "package.json",
+        content: JSON.stringify({ scripts: { test: "bun test" } }),
+      });
       const events: { step: string; status: string; detail?: string; }[] = [];
       const recorder = {
+        // oxlint-disable-next-line giwt-style/options-object-params -- interface-pinned test stub
         event: (step: string, status: string, detail?: string) =>
           events.push({ step, status, ...(detail !== undefined ? { detail } : {}) }),
       } as unknown as RunRecorder;
@@ -1187,8 +1240,8 @@ describe("finding cap transparency (BUG-doctor-check-caps)", () => {
   it("records the pre-cap total when typecheck findings exceed the cap", async () => {
     const root = makeRepo();
     try {
-      write(root, "tsconfig.json", "{}\n");
-      write(root, "src/a.ts", "export const x = 1;\n");
+      write({ root, rel: "tsconfig.json", content: "{}\n" });
+      write({ root, rel: "src/a.ts", content: "export const x = 1;\n" });
       const report = await runDoctorChecks(root, {
         checks: ["typecheck"],
         spawn: () => ({ exitCode: 2, stdout: tscErrors(25), stderr: "" }),
@@ -1207,8 +1260,8 @@ describe("finding cap transparency (BUG-doctor-check-caps)", () => {
   it("omits findingsTotal when nothing was truncated", async () => {
     const root = makeRepo();
     try {
-      write(root, "tsconfig.json", "{}\n");
-      write(root, "src/a.ts", "export const x = 1;\n");
+      write({ root, rel: "tsconfig.json", content: "{}\n" });
+      write({ root, rel: "src/a.ts", content: "export const x = 1;\n" });
       const report = await runDoctorChecks(root, {
         checks: ["typecheck"],
         spawn: () => ({ exitCode: 2, stdout: tscErrors(3), stderr: "" }),
@@ -1228,7 +1281,7 @@ describe("finding cap transparency (BUG-doctor-check-caps)", () => {
         { length: 25 },
         (_, i) => `// TODO: item ${i + 1}\n`,
       ).join("");
-      write(root, "src/a.ts", markers);
+      write({ root, rel: "src/a.ts", content: markers });
       const report = await runDoctorChecks(root, { checks: ["todo"] });
       const todo = report.checks[0]!;
       expect(todo.findings).toHaveLength(20);

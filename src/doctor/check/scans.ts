@@ -80,12 +80,19 @@ export interface ScratchpadCheckOptions {
  * numbers plus the top-5 largest directories. Missing scratch dir is a
  * clean skip, not a finding.
  */
-export function runScratchpad(
-  scratchRoot: string,
-  cfg: ScratchConfig,
-  thresholds: ScratchpadThresholds,
-  nowMs: number = Date.now(),
-): CheckResult {
+export interface RunScratchpadOpts {
+  scratchRoot: string;
+  cfg: ScratchConfig;
+  thresholds: ScratchpadThresholds;
+  nowMs?: number;
+}
+
+export function runScratchpad({
+  scratchRoot,
+  cfg,
+  thresholds,
+  nowMs = Date.now(),
+}: RunScratchpadOpts): CheckResult {
   const base = {
     id: "scratchpad" as const,
     tool: "scratchpad",

@@ -10,17 +10,23 @@ export interface PredicateCtx {
 
 export const hasForceShort = (tok: string) => /^-[a-zA-Z]*[fF]/.test(tok);
 
+export interface ShortClusterIncludesOpts {
+  args: readonly string[];
+  ch: string;
+  valueChars: string;
+}
+
 /**
  * True if any combined short-flag cluster (e.g. `-ix`, not `--long`) contains
  * `ch` as a flag of its own. In git's cluster grammar everything after a
  * value-taking flag (listed in `valueChars`) is that flag's attached value, so
  * only occurrences before such a flag count.
  */
-export const shortClusterIncludes = (
-  args: readonly string[],
-  ch: string,
-  valueChars: string,
-): boolean =>
+export const shortClusterIncludes = ({
+  args,
+  ch,
+  valueChars,
+}: ShortClusterIncludesOpts): boolean =>
   args.some((a) => {
     if (!/^-[a-zA-Z]/.test(a)) return false;
     const firstValue = Math.min(
@@ -30,17 +36,19 @@ export const shortClusterIncludes = (
     return a.slice(1, firstValue).includes(ch);
   });
 
+export interface ShortClusterValueOpts {
+  args: readonly string[];
+  i: number;
+  ch: string;
+}
+
 /**
  * Resolve a short flag's value the way git parses clusters: for the cluster at
  * `args[i]` containing `ch`, the attached remainder after `ch` is the value (a
  * leading `=` is stripped, so `-x=v` and `-xv` agree); with no remainder, the
  * next token is the value. Returns null when the flag is absent or valueless.
  */
-export function shortClusterValue(
-  args: readonly string[],
-  i: number,
-  ch: string,
-): string | null {
+export function shortClusterValue({ args, i, ch }: ShortClusterValueOpts): string | null {
   const tok = args[i];
   if (tok === undefined || !/^-[a-zA-Z]/.test(tok)) return null;
   const pos = tok.indexOf(ch, 1);

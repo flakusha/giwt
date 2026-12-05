@@ -46,11 +46,11 @@ async function staleWorkspaceFinding(
   spawn: SpawnFn,
   root: string,
 ): Promise<CheckFinding | null> {
-  const listing = await probe(
+  const listing = await probe({
     spawn,
-    ["jj", "workspace", "list", "--no-pager", "-T", WORKSPACE_TEMPLATE],
-    root,
-  );
+    cmd: ["jj", "workspace", "list", "--no-pager", "-T", WORKSPACE_TEMPLATE],
+    cwd: root,
+  });
   if (listing === null) return null;
   const stale: string[] = [];
   for (const line of listing.split("\n")) {
@@ -76,8 +76,14 @@ export interface VcsCheckOptions {
   spawn: SpawnFn;
 }
 
+interface ProbeOpts {
+  spawn: SpawnFn;
+  cmd: string[];
+  cwd: string;
+}
+
 /** Successful stdout, or null when the binary is missing/the command failed. */
-async function probe(spawn: SpawnFn, cmd: string[], cwd: string): Promise<string | null> {
+async function probe({ spawn, cmd, cwd }: ProbeOpts): Promise<string | null> {
   try {
     const res = await spawn(cmd, cwd);
     return res.exitCode === 0 ? res.stdout : null;
@@ -102,7 +108,7 @@ export async function runVcsCheck(
   }
   const findings: CheckFinding[] = [];
   const notes: string[] = [];
-  const versionOut = await probe(opts.spawn, [id, "--version"], opts.root);
+  const versionOut = await probe({ spawn: opts.spawn, cmd: [id, "--version"], cwd: opts.root });
   if (versionOut === null) {
     findings.push(
       finding(
@@ -124,7 +130,11 @@ export async function runVcsCheck(
         `jj ${show(version)} is too old — need >= ${JJ_VERSION_FLOOR}`,
       ));
     }
-    const colocation = await probe(opts.spawn, ["jj", "git", "colocation", "status"], opts.root);
+    const colocation = await probe({
+      spawn: opts.spawn,
+      cmd: ["jj", "git", "colocation", "status"],
+      cwd: opts.root,
+    });
     if (colocation === null) {
       findings.push(
         finding("jj-colocation", "cannot run 'jj git colocation status' — colocation is required"),
