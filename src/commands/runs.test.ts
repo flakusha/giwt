@@ -158,13 +158,17 @@ describe("runs: machine output flags", () => {
 });
 
 describe("runs: --json diet and query filters", () => {
+  interface MetaFixtureOpts {
+    start: string;
+    cmd: string;
+    branch: string;
+    exitCode: number;
+    extra?: Record<string, unknown>;
+  }
+
   /** Standard meta fixture: ISO start (no Z) identifies each seeded run. */
   function metaFixture(
-    start: string,
-    cmd: string,
-    branch: string,
-    exitCode: number,
-    extra: Record<string, unknown> = {},
+    { start, cmd, branch, exitCode, extra = {} }: MetaFixtureOpts,
   ): Record<string, unknown> {
     return {
       v: 1,
@@ -181,20 +185,38 @@ describe("runs: --json diet and query filters", () => {
   }
 
   function seedRuns(): void {
-    seedRun("2026-01-07T00-00-00", metaFixture("2026-01-07T00:00:00", "finalize", "feat", 0));
-    seedRun("2026-01-08T00-00-00", metaFixture("2026-01-08T00:00:00", "commit-wt", "feat", 0));
-    seedRun("2026-01-09T00-00-00", metaFixture("2026-01-09T00:00:00", "finalize", "other", 1));
+    seedRun(
+      "2026-01-07T00-00-00",
+      metaFixture({ start: "2026-01-07T00:00:00", cmd: "finalize", branch: "feat", exitCode: 0 }),
+    );
+    seedRun(
+      "2026-01-08T00-00-00",
+      metaFixture({ start: "2026-01-08T00:00:00", cmd: "commit-wt", branch: "feat", exitCode: 0 }),
+    );
+    seedRun(
+      "2026-01-09T00-00-00",
+      metaFixture({ start: "2026-01-09T00:00:00", cmd: "finalize", branch: "other", exitCode: 1 }),
+    );
     seedRun(
       "2026-01-10T00-00-00",
-      metaFixture("2026-01-10T00:00:00", "finalize", "feat", 0, {
-        outcome: { failedGates: ["lint"] },
+      metaFixture({
+        start: "2026-01-10T00:00:00",
+        cmd: "finalize",
+        branch: "feat",
+        exitCode: 0,
+        extra: {
+          outcome: { failedGates: ["lint"] },
+        },
       }),
     );
   }
 
   test("--events re-adds the events join", () => {
     root = mkdtempSync(join(scratchRoot(), "giwt-runs-test-"));
-    seedRun("2026-01-05T00-00-00", metaFixture("2026-01-05T00:00:00", "finalize", "feat", 0));
+    seedRun(
+      "2026-01-05T00-00-00",
+      metaFixture({ start: "2026-01-05T00:00:00", cmd: "finalize", branch: "feat", exitCode: 0 }),
+    );
     writeFileSync(
       join(root, ".tmp", "giwt", "runs", "2026-01-05T00-00-00", "events.jsonl"),
       "{\"v\":1,\"ts\":\"2026-01-05T00:00:00Z\",\"step\":\"check\",\"status\":\"ok\"}\n",
@@ -213,9 +235,15 @@ describe("runs: --json diet and query filters", () => {
     root = mkdtempSync(join(scratchRoot(), "giwt-runs-test-"));
     seedRun(
       "2026-01-06T00-00-00",
-      metaFixture("2026-01-06T00:00:00", "finalize", "feat", 0, {
-        args: ["--force"],
-        said: "ctx",
+      metaFixture({
+        start: "2026-01-06T00:00:00",
+        cmd: "finalize",
+        branch: "feat",
+        exitCode: 0,
+        extra: {
+          args: ["--force"],
+          said: "ctx",
+        },
       }),
     );
     const full = JSON.parse(runCli(["--json", "--full"]).stdout) as Array<
@@ -236,8 +264,14 @@ describe("runs: --json diet and query filters", () => {
     root = mkdtempSync(join(scratchRoot(), "giwt-runs-test-"));
     seedRun(
       "2026-01-11T00-00-00",
-      metaFixture("2026-01-11T00:00:00", "task", "main", 0, {
-        args: ["a".repeat(120), "b", "c", "d", "e"],
+      metaFixture({
+        start: "2026-01-11T00:00:00",
+        cmd: "task",
+        branch: "main",
+        exitCode: 0,
+        extra: {
+          args: ["a".repeat(120), "b", "c", "d", "e"],
+        },
       }),
     );
     const records = JSON.parse(runCli(["--json"]).stdout) as Array<{

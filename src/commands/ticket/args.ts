@@ -26,9 +26,15 @@ export interface TicketFlags {
   upstream: string;
 }
 
+interface ApplyFlagOpts {
+  flags: TicketFlags;
+  token: string;
+  value: string | undefined;
+}
+
 /** Apply one flag + its value token to a flags record. Undefined value
  * (flag at end of args) is ignored — parity with the previous scan. */
-function applyFlag(flags: TicketFlags, token: string, value: string | undefined): void {
+function applyFlag({ flags, token, value }: ApplyFlagOpts): void {
   switch (token) {
     case "-l":
     case "--label": {
@@ -109,7 +115,7 @@ export function parseTicketArgs(tail: string[]): ParsedTicketArgs {
     } else if (FLAG_TOKENS[token] === true) {
       const value = tail[i + 1];
       if (value !== undefined) i++;
-      applyFlag(flags, token, value);
+      applyFlag({ flags, token, value });
     } else {
       positionals.push(token);
     }

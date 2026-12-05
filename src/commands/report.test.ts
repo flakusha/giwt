@@ -275,10 +275,16 @@ function writeWorktreeReport(name: string, json: string): void {
   writeFileSync(join(dir, DEFAULT_SETTINGS.paths.checkReport), json);
 }
 
+interface WriteArchiveOpts {
+  name: string;
+  file: string;
+  json: string;
+}
+
 /** Write a per-run archive file into one worktree's scratchpad (the files the
  *  runner leaves behind: `.tmp/check-report-<runId>.json` and the rolling
  *  `.tmp/check-report.json` / `.tmp/check-report.latest.json` aliases). */
-function writeArchive(name: string, file: string, json: string): void {
+function writeArchive({ name, file, json }: WriteArchiveOpts): void {
   const dir = name === "(main)" ? root : resolve(treeDir, name);
   mkdirSync(join(dir, ".tmp"), { recursive: true });
   writeFileSync(join(dir, ".tmp", file), json);
@@ -514,14 +520,14 @@ describe("report --profile", () => {
       "(main)",
       v2ReportJson([{ command: "bun run lint", passed: false }], { runId: "run-new" }),
     );
-    writeArchive(
-      "(main)",
-      "check-report-111-old.json",
-      v2ReportJson([{ command: "bun run older", passed: false }], {
+    writeArchive({
+      name: "(main)",
+      file: "check-report-111-old.json",
+      json: v2ReportJson([{ command: "bun run older", passed: false }], {
         generatedAt: "2026-10-09T09:00:00.000Z",
         runId: "run-old",
       }),
-    );
+    });
     writeWorktreeReport(
       "wt-a",
       v2ReportJson([{ command: "bun run lint", passed: false }], { runId: "run-wt" }),
@@ -537,8 +543,8 @@ describe("report --profile", () => {
   test("the rolling aliases of one run count as a single run", async () => {
     const latest = v2ReportJson([{ command: "bun run lint", passed: false }], { runId: "run-1" });
     writeWorktreeReport("(main)", latest);
-    writeArchive("(main)", "check-report.latest.json", latest);
-    writeArchive("(main)", "check-report-1-abc.json", latest);
+    writeArchive({ name: "(main)", file: "check-report.latest.json", json: latest });
+    writeArchive({ name: "(main)", file: "check-report-1-abc.json", json: latest });
 
     const out = await runReport(["--profile"]);
 
@@ -556,11 +562,23 @@ describe("report --profile", () => {
         passed: false,
         gates: { [gate]: { status: "failed" } },
       });
-    writeArchive("(main)", "check-report-a.json", legacy("2026-01-01T00:00:00Z", "lint"));
-    writeArchive("(main)", "check-report-b.json", legacy("2026-01-02T00:00:00Z", "test"));
+    writeArchive({
+      name: "(main)",
+      file: "check-report-a.json",
+      json: legacy("2026-01-01T00:00:00Z", "lint"),
+    });
+    writeArchive({
+      name: "(main)",
+      file: "check-report-b.json",
+      json: legacy("2026-01-02T00:00:00Z", "test"),
+    });
     // Same generatedAt as b → same legacy key; the later file (newest copy)
     // must win.
-    writeArchive("(main)", "check-report-c.json", legacy("2026-01-02T00:00:00Z", "gen"));
+    writeArchive({
+      name: "(main)",
+      file: "check-report-c.json",
+      json: legacy("2026-01-02T00:00:00Z", "gen"),
+    });
 
     const out = await runReport(["--profile"]);
 
@@ -583,12 +601,12 @@ describe("report --profile", () => {
 
   test("skips a broken archive file and a stray file in tree/", async () => {
     writeWorktreeReport("(main)", v2ReportJson([{ command: "bun run lint", passed: false }]));
-    writeArchive("(main)", "check-report-broken.json", "{not json");
-    writeArchive(
-      "(main)",
-      "unrelated.json",
-      v2ReportJson([{ command: "not a gate", passed: false }]),
-    );
+    writeArchive({ name: "(main)", file: "check-report-broken.json", json: "{not json" });
+    writeArchive({
+      name: "(main)",
+      file: "unrelated.json",
+      json: v2ReportJson([{ command: "not a gate", passed: false }]),
+    });
     writeFileSync(resolve(treeDir, "stray-file"), "not a worktree");
 
     const out = await runReport(["--profile"]);

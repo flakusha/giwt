@@ -903,8 +903,14 @@ function captureOut(): { text: () => string; restore: () => void; } {
   };
 }
 
+interface TicketMdOpts {
+  title: string;
+  status: string;
+  body: string;
+}
+
 /** Ticket .md body shaped like `renderTicketFile` output. */
-function ticketMd(title: string, status: string, body: string): string {
+function ticketMd({ title, status, body }: TicketMdOpts): string {
   return [
     `# TASK: ${title}`,
     "",
@@ -1034,7 +1040,7 @@ describe("ticket closeTicketFile — pure .md rewrite", () => {
       lines.push("- [ ] late box");
       writeFileSync(f, `${lines.join("\n")}\n`);
 
-      closeTicketFile(f, "shipped in v2");
+      closeTicketFile({ file: f, note: "shipped in v2" });
       const after = readFileSync(f, "utf8");
       expect(after).toContain("**Status:** Done");
       // Body status mention past the header region stays untouched.
@@ -1051,7 +1057,7 @@ describe("ticket closeTicketFile — pure .md rewrite", () => {
     try {
       const f = join(dir, "t.md");
       writeFileSync(f, "**Status**: In Progress\n- [ ] box\n");
-      closeTicketFile(f, "");
+      closeTicketFile({ file: f, note: "" });
       const after = readFileSync(f, "utf8");
       expect(after).toContain("**Status**: Done");
       // No --note: Resolved line carries the date only.
@@ -1119,7 +1125,10 @@ describe("ticket close/copy/3way — arg and error-path coverage", () => {
     const prevCwd = process.cwd();
     try {
       const mdRel = ".plan/tickets/TASK-note-form.md";
-      writeFileSync(join(repo, mdRel), ticketMd("note form", "In Progress", "- [ ] a"));
+      writeFileSync(
+        join(repo, mdRel),
+        ticketMd({ title: "note form", status: "In Progress", body: "- [ ] a" }),
+      );
       writeIndexAt(repo, {
         "TASK-NOTE-FORM": { hash: "pending", extid: "TASK-NOTE-FORM", source: mdRel },
       });
@@ -1170,7 +1179,10 @@ describe("ticket close/copy/3way — arg and error-path coverage", () => {
     try {
       const mdRel = ".plan/tickets/TASK-copy-eq.md";
       mkdirSync(join(repo, ".plan", "tickets"), { recursive: true });
-      writeFileSync(join(repo, mdRel), ticketMd("copy eq", "Not Started", "b"));
+      writeFileSync(
+        join(repo, mdRel),
+        ticketMd({ title: "copy eq", status: "Not Started", body: "b" }),
+      );
       writeIndexAt(repo, {
         "TASK-COPY-EQ": { hash: "pending", extid: "TASK-COPY-EQ", source: mdRel },
       });
@@ -1260,7 +1272,10 @@ describe.skipIf(Bun.which("git-issue") === null)("ticket close — registry roun
     try {
       const hash = createIssueFor(repo, "TASK-CLOSE-PROBE");
       const mdRel = ".plan/tickets/TASK-close-probe.md";
-      writeFileSync(join(repo, mdRel), ticketMd("close probe", "In Progress", "probe body"));
+      writeFileSync(
+        join(repo, mdRel),
+        ticketMd({ title: "close probe", status: "In Progress", body: "probe body" }),
+      );
       writeIndexAt(repo, {
         "TASK-CLOSE-PROBE": { hash, extid: "TASK-CLOSE-PROBE", source: mdRel },
       });
@@ -1295,7 +1310,10 @@ describe.skipIf(Bun.which("git-issue") === null)("ticket close — registry roun
     try {
       const hash = createIssueFor(repo, "TASK-CLOSE-HASH-PROBE");
       const mdRel = ".plan/tickets/TASK-close-hash-probe.md";
-      writeFileSync(join(repo, mdRel), ticketMd("close hash probe", "In Progress", "probe body"));
+      writeFileSync(
+        join(repo, mdRel),
+        ticketMd({ title: "close hash probe", status: "In Progress", body: "probe body" }),
+      );
       writeIndexAt(repo, {
         "TASK-CLOSE-HASH-PROBE": { hash, extid: "TASK-CLOSE-HASH-PROBE", source: mdRel },
       });
@@ -1326,7 +1344,10 @@ describe.skipIf(Bun.which("git-issue") === null)("ticket close — registry roun
       initRepoWithCommit(other);
       const hash = createIssueFor(repo, "TASK-COPY-HASH-PROBE");
       const mdRel = ".plan/tickets/TASK-copy-hash-probe.md";
-      writeFileSync(join(repo, mdRel), ticketMd("copy hash probe", "In Progress", "b"));
+      writeFileSync(
+        join(repo, mdRel),
+        ticketMd({ title: "copy hash probe", status: "In Progress", body: "b" }),
+      );
       writeIndexAt(repo, {
         "TASK-COPY-HASH-PROBE": { hash, extid: "TASK-COPY-HASH-PROBE", source: mdRel },
       });
@@ -1354,8 +1375,14 @@ describe.skipIf(Bun.which("git-issue") === null)("ticket close — registry roun
       const h2 = createIssueFor(repo, "TASK-MULTI-TWO");
       const rel1 = ".plan/tickets/TASK-multi-one.md";
       const rel2 = ".plan/tickets/TASK-multi-two.md";
-      writeFileSync(join(repo, rel1), ticketMd("multi one", "Not Started", "b1"));
-      writeFileSync(join(repo, rel2), ticketMd("multi two", "In Progress", "b2"));
+      writeFileSync(
+        join(repo, rel1),
+        ticketMd({ title: "multi one", status: "Not Started", body: "b1" }),
+      );
+      writeFileSync(
+        join(repo, rel2),
+        ticketMd({ title: "multi two", status: "In Progress", body: "b2" }),
+      );
       writeIndexAt(repo, {
         "TASK-MULTI-ONE": { hash: h1, extid: "TASK-MULTI-ONE", source: rel1 },
         "TASK-MULTI-TWO": { hash: h2, extid: "TASK-MULTI-TWO", source: rel2 },
@@ -1390,7 +1417,10 @@ describe.skipIf(Bun.which("git-issue") === null)("ticket close — registry roun
     const prevCwd = process.cwd();
     try {
       const rel = ".plan/tickets/TASK-orphan-close.md";
-      writeFileSync(join(repo, rel), ticketMd("orphan close", "Not Started", "b"));
+      writeFileSync(
+        join(repo, rel),
+        ticketMd({ title: "orphan close", status: "Not Started", body: "b" }),
+      );
       writeIndexAt(repo, {
         "TASK-ORPHAN-CLOSE": { hash: "pending", extid: "TASK-ORPHAN-CLOSE", source: rel },
       });
@@ -1425,7 +1455,10 @@ describe.skipIf(Bun.which("git-issue") === null)("ticket close — registry roun
         ] as const
       ) {
         const hash = createIssueFor(repo, extid);
-        writeFileSync(join(repo, file), ticketMd(extid.toLowerCase(), "Not Started", "b"));
+        writeFileSync(
+          join(repo, file),
+          ticketMd({ title: extid.toLowerCase(), status: "Not Started", body: "b" }),
+        );
         entries[extid] = { hash, extid, source: file };
       }
       writeIndexAt(repo, entries);
@@ -1483,7 +1516,11 @@ describe("ticket copy — checkout-to-checkout .md copies", () => {
       git(repo, "worktree", "add", "-q", "-b", "wt-branch", wt);
       git(repo, "worktree", "add", "-q", "-b", "wt2-branch", wt2);
 
-      const content = ticketMd("copy probe", "In Progress", "copy-body-v1");
+      const content = ticketMd({
+        title: "copy probe",
+        status: "In Progress",
+        body: "copy-body-v1",
+      });
       const rel = ".plan/tickets/TASK-copy-probe.md";
       mkdirSync(join(wt, ".plan", "tickets"), { recursive: true });
       writeFileSync(join(wt, rel), content);
@@ -1554,7 +1591,10 @@ describe("ticket copy — checkout-to-checkout .md copies", () => {
       initRepoWithCommit(repo);
       const rel = ".plan/tickets/TASK-same-dir.md";
       mkdirSync(join(repo, ".plan", "tickets"), { recursive: true });
-      writeFileSync(join(repo, rel), ticketMd("same dir", "In Progress", "b"));
+      writeFileSync(
+        join(repo, rel),
+        ticketMd({ title: "same dir", status: "In Progress", body: "b" }),
+      );
       writeIndexAt(repo, {
         "TASK-SAME-DIR": { hash: "pending", extid: "TASK-SAME-DIR", source: rel },
       });

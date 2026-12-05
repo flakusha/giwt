@@ -18,6 +18,13 @@ import {
 import { LAST_FAILED_GATES, resolveDiffBase, runCheck } from "./checks";
 import { publishActiveCheckSlotRelease, releaseActiveCheckSlot } from "./state";
 
+interface RunCheckGateStepOpts {
+  wtPath: string;
+  targetBranch: string;
+  checkArgs: string[];
+  config: WorktreeConfig;
+}
+
 /**
  * Step 2 body for a worktree with a bun.lock: hold the cross-instance
  * check-fanout slot across the gate storm, run the check command, and exit(1)
@@ -25,10 +32,7 @@ import { publishActiveCheckSlotRelease, releaseActiveCheckSlot } from "./state";
  * returns, so the caller's Step 3 only runs after a green check gate.
  */
 export function runCheckGateStep(
-  wtPath: string,
-  targetBranch: string,
-  checkArgs: string[],
-  config: WorktreeConfig,
+  { wtPath, targetBranch, checkArgs, config }: RunCheckGateStepOpts,
 ): void {
   holdCheckFanoutSlot(config);
   try {

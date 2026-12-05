@@ -36,19 +36,36 @@ export function rejectLegacyDryRun(args: string[]): void {
   );
 }
 
+interface RunFinalizeOpts {
+  branch: string;
+  mergeStrategy: string;
+  force: boolean;
+  gatesFilter: string;
+  skipGatesFilter: string;
+  planGatesFilter: string;
+  jobs: string;
+  config: WorktreeConfig;
+  wtPath: string;
+  targetBranch: string;
+  runMergePhase: <T>(merge: () => T) => T;
+  args: string[];
+}
+
 export async function runFinalize(
-  branch: string,
-  mergeStrategy: string,
-  force: boolean,
-  gatesFilter: string,
-  skipGatesFilter: string,
-  planGatesFilter: string,
-  jobs: string,
-  config: WorktreeConfig,
-  wtPath: string,
-  targetBranch: string,
-  runMergePhase: <T>(merge: () => T) => T,
-  args: string[],
+  {
+    branch,
+    mergeStrategy,
+    force,
+    gatesFilter,
+    skipGatesFilter,
+    planGatesFilter,
+    jobs,
+    config,
+    wtPath,
+    targetBranch,
+    runMergePhase,
+    args,
+  }: RunFinalizeOpts,
 ): Promise<void> {
   section(`Finalizing '${branch}'`);
   rejectLegacyDryRun(args);
@@ -148,7 +165,7 @@ export async function runFinalize(
     }
     const hasBunLock = existsSync(resolve(wtPath, "bun.lock"));
     if (hasBunLock) {
-      runCheckGateStep(wtPath, targetBranch, checkArgs, config);
+      runCheckGateStep({ wtPath, targetBranch, checkArgs, config });
     } else {
       log("warn", "Skipped: no bun.lock found");
     }
@@ -160,7 +177,9 @@ export async function runFinalize(
     log("warn", "Skipped: --force flag set");
   } else {
     const hasBunLock = existsSync(resolve(wtPath, "bun.lock"));
-    if (hasBunLock && runTests(wtPath, config, activeRun()?.capturePath("test.log"))) {
+    if (
+      hasBunLock && runTests({ wtPath, config, capturePath: activeRun()?.capturePath("test.log") })
+    ) {
       log("success", "Tests passed");
     } else if (!hasBunLock) {
       log("warn", "Skipped: no bun.lock found");
@@ -227,7 +246,7 @@ export async function runFinalize(
   runMergePhase(() => {
     // Merge in the ephemeral staging worktree (never in dev); the target
     // ref moves via update-ref CAS and dev syncs lazily.
-    const staged = executeStagingMerge(
+    const staged = executeStagingMerge({
       branch,
       mergeStrategy,
       force,
@@ -235,7 +254,7 @@ export async function runFinalize(
       targetBranch,
       alreadyMerged,
       args,
-    );
+    });
 
     // Record the merge result: the CAS-moved target ref, not dev's HEAD
     // (dev may legitimately lag when its working tree was dirty).

@@ -17,6 +17,13 @@ import { log } from "../utils/output";
 import type { RunRecorder } from "../utils/runlog";
 import { scratchRoot } from "../utils/scratch-tmp";
 
+interface ApplyTrailerPolicyOpts {
+  args: readonly string[];
+  subcommand: string;
+  config: WorktreeConfig;
+  rec: RunRecorder | null;
+}
+
 /**
  * Strip LLM Co-Authored-By trailers from -m/--message values (and -F
  * message files on commit); real co-authors are kept verbatim. The
@@ -26,10 +33,7 @@ import { scratchRoot } from "../utils/scratch-tmp";
  * a later -m must not be measured as the subject.
  */
 export async function applyTrailerPolicy(
-  args: readonly string[],
-  subcommand: string,
-  config: WorktreeConfig,
-  rec: RunRecorder | null,
+  { args, subcommand, config, rec }: ApplyTrailerPolicyOpts,
 ): Promise<{ args: string[]; violation: string | null; tempFiles: string[]; }> {
   if (subcommand !== "commit" && subcommand !== "merge") {
     return { args: [...args], violation: null, tempFiles: [] };
@@ -67,12 +71,12 @@ export async function applyTrailerPolicy(
     } else if (subcommand === "commit" && (tok === "-F" || tok === "--file")) {
       const path = out[i + 1];
       if (path !== undefined) {
-        const replacement = await filterMessageFile(path, filterText, rec, tempFiles);
+        const replacement = await filterMessageFile({ path, filterText, rec, tempFiles });
         if (replacement !== null) out[i + 1] = replacement;
       }
     } else if (subcommand === "commit" && (/^-F./.test(tok) || tok.startsWith("--file="))) {
       const path = tok.startsWith("--file=") ? tok.slice(7) : tok.slice(2);
-      const replacement = await filterMessageFile(path, filterText, rec, tempFiles);
+      const replacement = await filterMessageFile({ path, filterText, rec, tempFiles });
       if (replacement !== null) {
         out[i] = tok.startsWith("--file=") ? `--file=${replacement}` : `-F${replacement}`;
       }
@@ -97,6 +101,13 @@ export function removeTempFiles(tempFiles: readonly string[]): void {
   }
 }
 
+interface FilterMessageFileOpts {
+  path: string;
+  filterText: (text: string) => string;
+  rec: RunRecorder | null;
+  tempFiles: string[];
+}
+
 /**
  * Rewrite a -F message file with trailers stripped; returns the new path.
  * When no run recorder is active the filtered copy is a throwaway temp file
@@ -105,10 +116,7 @@ export function removeTempFiles(tempFiles: readonly string[]): void {
  * never tracked for removal.
  */
 async function filterMessageFile(
-  path: string,
-  filterText: (text: string) => string,
-  rec: RunRecorder | null,
-  tempFiles: string[],
+  { path, filterText, rec, tempFiles }: FilterMessageFileOpts,
 ): Promise<string | null> {
   let content: string;
   try {

@@ -96,12 +96,16 @@ function humanBytes(n: number): string {
   return u === 0 ? `${v} ${units[u]}` : `${v.toFixed(v < 100 ? 1 : 0)} ${units[u]}`;
 }
 
+interface MachinePayloadOpts {
+  scan: TmpScan;
+  apply: boolean;
+  freedBytes: number;
+  freedCount: number;
+  failures: TmpDeleteFailure[];
+}
+
 function machinePayload(
-  scan: TmpScan,
-  apply: boolean,
-  freedBytes: number,
-  freedCount: number,
-  failures: TmpDeleteFailure[],
+  { scan, apply, freedBytes, freedCount, failures }: MachinePayloadOpts,
 ): Record<string, unknown> {
   return {
     root: scan.root,
@@ -207,7 +211,13 @@ export async function tmp(args: string[], config: WorktreeConfig): Promise<void>
     }`;
     activeRun()?.outcome({ tmp: drySummary });
     if (opts.format !== "human") {
-      raw(renderRecords(machinePayload(scan, false, 0, 0, []), opts.format, { emoji: tmpEmoji }));
+      raw(
+        renderRecords(
+          machinePayload({ scan, apply: false, freedBytes: 0, freedCount: 0, failures: [] }),
+          opts.format,
+          { emoji: tmpEmoji },
+        ),
+      );
     } else {
       printPlan(scan, opts.verbose);
       log("info", "Dry-run only — pass --apply to delete these candidates");
@@ -223,7 +233,13 @@ export async function tmp(args: string[], config: WorktreeConfig): Promise<void>
   activeRun()?.outcome({ tmp: summary });
   if (opts.format !== "human") {
     raw(renderRecords(
-      machinePayload(scan, true, applied.freedBytes, applied.freedCount, applied.failures),
+      machinePayload({
+        scan,
+        apply: true,
+        freedBytes: applied.freedBytes,
+        freedCount: applied.freedCount,
+        failures: applied.failures,
+      }),
       opts.format,
       { emoji: tmpEmoji },
     ));

@@ -83,12 +83,14 @@ function parseIssueFlags(rest: string[]): IssueFlags {
   return { showAll, format, state };
 }
 
-function issueLs(
-  repoRoot: string,
-  format: string,
-  showAll: boolean,
-  state: string | undefined,
-): string {
+interface IssueLsOpts {
+  repoRoot: string;
+  format: string;
+  showAll: boolean;
+  state: string | undefined;
+}
+
+function issueLs({ repoRoot, format, showAll, state }: IssueLsOpts): string {
   const gitArgs = ["issue", "ls", "--format", format];
   if (showAll) gitArgs.push("--all");
   // git-issue only accepts the space form: `--state=all` is an unknown option.
@@ -154,7 +156,7 @@ export async function issues(args: string[], config: WorktreeConfig): Promise<vo
   }
 
   const { showAll, format, state } = parseIssueFlags(rest);
-  const output = issueLs(config.repoRoot, format, showAll, state);
+  const output = issueLs({ repoRoot: config.repoRoot, format, showAll, state });
 
   if (outFormat !== "human") {
     const hits = parseIssueSearch(output);

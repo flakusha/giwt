@@ -46,7 +46,14 @@ interface Fixture {
   extid: string;
 }
 
-function createExtidIssue(root: string, extid: string, title: string, body: string): Fixture {
+interface CreateExtidIssueOpts {
+  root: string;
+  extid: string;
+  title: string;
+  body: string;
+}
+
+function createExtidIssue({ root, extid, title, body }: CreateExtidIssueOpts): Fixture {
   const out = execFileSync(
     "git",
     ["-C", root, "issue", "create", `${extid}: ${title}`, "-m", body],
@@ -106,7 +113,12 @@ async function run(args: string[], config: WorktreeConfig): Promise<Captured> {
 describe("show", () => {
   it("human output shows title, status, and labels exactly once each", async () => {
     const config = makeConfig();
-    const fx = createExtidIssue(config.repoRoot, "TASK-demo", "demo title", "the body text");
+    const fx = createExtidIssue({
+      root: config.repoRoot,
+      extid: "TASK-demo",
+      title: "demo title",
+      body: "the body text",
+    });
     execFileSync("git", ["-C", config.repoRoot, "issue", "edit", fx.hash, "--label", "bug"]);
 
     const cap = await run([fx.extid], config);
@@ -124,7 +136,12 @@ describe("show", () => {
 
   it("--json parses back to the expected record shape", async () => {
     const config = makeConfig();
-    const fx = createExtidIssue(config.repoRoot, "TASK-json", "json title", "json body");
+    const fx = createExtidIssue({
+      root: config.repoRoot,
+      extid: "TASK-json",
+      title: "json title",
+      body: "json body",
+    });
     execFileSync("git", ["-C", config.repoRoot, "issue", "edit", fx.hash, "--priority", "high"]);
 
     const cap = await run([fx.extid, "--json"], config);
@@ -143,7 +160,12 @@ describe("show", () => {
 
   it("--toml round-trips through Bun.TOML.parse", async () => {
     const config = makeConfig();
-    const fx = createExtidIssue(config.repoRoot, "TASK-toml", "toml title", "toml body");
+    const fx = createExtidIssue({
+      root: config.repoRoot,
+      extid: "TASK-toml",
+      title: "toml title",
+      body: "toml body",
+    });
 
     const cap = await run([fx.extid, "--toml"], config);
     const parsed = Bun.TOML.parse(cap.out) as {
@@ -157,8 +179,18 @@ describe("show", () => {
 
   it("--emoji maps state to glyph: open → ○, closed → ✅", async () => {
     const config = makeConfig();
-    const open = createExtidIssue(config.repoRoot, "TASK-open", "open emoji", "b");
-    const done = createExtidIssue(config.repoRoot, "TASK-done", "done emoji", "b");
+    const open = createExtidIssue({
+      root: config.repoRoot,
+      extid: "TASK-open",
+      title: "open emoji",
+      body: "b",
+    });
+    const done = createExtidIssue({
+      root: config.repoRoot,
+      extid: "TASK-done",
+      title: "done emoji",
+      body: "b",
+    });
     execFileSync("git", ["-C", config.repoRoot, "issue", "state", done.hash, "--close"]);
 
     const capOpen = await run([open.extid, "--emoji"], config);
@@ -202,7 +234,12 @@ describe("show", () => {
 
   it("warns once and keeps the chosen format when multiple output flags are given", async () => {
     const config = makeConfig();
-    const fx = createExtidIssue(config.repoRoot, "TASK-flags", "flags title", "b");
+    const fx = createExtidIssue({
+      root: config.repoRoot,
+      extid: "TASK-flags",
+      title: "flags title",
+      body: "b",
+    });
 
     const cap = await run([fx.extid, "--json", "--toml"], config);
     expect(cap.exits).toEqual([]);
@@ -217,7 +254,12 @@ describe("show", () => {
   describe("resolveExtid input forms", () => {
     it("resolves lowercase slug, slug.md, and uppercase extid to the same issue", async () => {
       const config = makeConfig();
-      const fx = createExtidIssue(config.repoRoot, "TASK-resolve-forms", "forms title", "b");
+      const fx = createExtidIssue({
+        root: config.repoRoot,
+        extid: "TASK-resolve-forms",
+        title: "forms title",
+        body: "b",
+      });
 
       for (const form of [fx.extid, "TASK-resolve-forms", "TASK-resolve-forms.md"]) {
         const cap = await run([form, "--json"], config);
@@ -230,7 +272,12 @@ describe("show", () => {
 
     it("slug.md resolves without leaking the suffix into the passthrough hash", async () => {
       const config = makeConfig();
-      createExtidIssue(config.repoRoot, "BUG-suffix-check", "suffix title", "b");
+      createExtidIssue({
+        root: config.repoRoot,
+        extid: "BUG-suffix-check",
+        title: "suffix title",
+        body: "b",
+      });
 
       const cap = await run(["BUG-suffix-check.md", "--json"], config);
       const rec = JSON.parse(cap.out) as { extid: string; };
@@ -239,11 +286,21 @@ describe("show", () => {
 
     it("prefers an exact extid over a prefix-colliding substring match", async () => {
       const config = makeConfig();
-      const alpha = createExtidIssue(config.repoRoot, "TASK-alpha", "alpha title", "b");
+      const alpha = createExtidIssue({
+        root: config.repoRoot,
+        extid: "TASK-alpha",
+        title: "alpha title",
+        body: "b",
+      });
       // git-issue sorts by creation second; make the longer prefix sort first
       // so the old first-substring-match bug would capture both lookups.
       Bun.sleepSync(1100);
-      const alphabet = createExtidIssue(config.repoRoot, "TASK-alphabet", "alphabet title", "b");
+      const alphabet = createExtidIssue({
+        root: config.repoRoot,
+        extid: "TASK-alphabet",
+        title: "alphabet title",
+        body: "b",
+      });
 
       for (
         const [input, expected] of [[alphabet.extid, alphabet.hash], [
@@ -259,7 +316,12 @@ describe("show", () => {
 
     it("does not resolve a short missing extid to a longer registered one", async () => {
       const config = makeConfig();
-      createExtidIssue(config.repoRoot, "TASK-alphabet", "alphabet title", "b");
+      createExtidIssue({
+        root: config.repoRoot,
+        extid: "TASK-alphabet",
+        title: "alphabet title",
+        body: "b",
+      });
 
       const cap = await run(["TASK-alpha", "--json"], config);
       expect(cap.exits).toEqual([1]);
@@ -269,7 +331,7 @@ describe("show", () => {
     it("resolves a truncated slug only when one longer extid matches", async () => {
       const config = makeConfig();
       const extid = "TASK-" + "a".repeat(70);
-      const fx = createExtidIssue(config.repoRoot, extid, "long slug", "b");
+      const fx = createExtidIssue({ root: config.repoRoot, extid, title: "long slug", body: "b" });
 
       const cap = await run([extid.slice(0, 60), "--json"], config);
       expect(cap.exits).toEqual([]);
@@ -279,8 +341,18 @@ describe("show", () => {
     it("leaves a truncated prefix ambiguous when two extids share it", async () => {
       const config = makeConfig();
       const prefix = "TASK-" + "a".repeat(55); // 60 chars — the slug cap
-      createExtidIssue(config.repoRoot, prefix + "beta", "beta title", "b");
-      createExtidIssue(config.repoRoot, prefix + "gamma", "gamma title", "b");
+      createExtidIssue({
+        root: config.repoRoot,
+        extid: prefix + "beta",
+        title: "beta title",
+        body: "b",
+      });
+      createExtidIssue({
+        root: config.repoRoot,
+        extid: prefix + "gamma",
+        title: "gamma title",
+        body: "b",
+      });
 
       const cap = await run([prefix, "--json"], config);
       expect(cap.exits).toEqual([1]);

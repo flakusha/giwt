@@ -204,7 +204,7 @@ export async function finalize(
     }
   };
   try {
-    await runFinalize(
+    await runFinalize({
       branch,
       mergeStrategy,
       force,
@@ -217,7 +217,7 @@ export async function finalize(
       targetBranch,
       runMergePhase,
       args,
-    );
+    });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     appendGripe(config.treeDir, branch, `finalize ${branch} failed: ${reason}`);
@@ -275,7 +275,9 @@ async function runNativeFinalize({
     } finally {
       releaseActiveCheckSlot();
     }
-    if (!runTests(nativeWt, config, activeRun()?.capturePath("test.log"))) {
+    if (
+      !runTests({ wtPath: nativeWt, config, capturePath: activeRun()?.capturePath("test.log") })
+    ) {
       throw new Error("tests failed");
     }
   };

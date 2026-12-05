@@ -164,16 +164,20 @@ function rewriteStatuses(text: string, target: string): string {
   return lines.join("\n");
 }
 
+interface ApplyScopedTicketsOpts {
+  config: WorktreeConfig;
+  wtPath: string;
+  scope: string | undefined;
+  ticketIds: string[];
+}
+
 /**
  * Copy the scoped tickets into the fresh worktree with `In Progress`
  * statuses, persist the marker, and land them as the worktree's first
  * commit. Master-side .md files are never touched.
  */
 export function applyScopedTickets(
-  config: WorktreeConfig,
-  wtPath: string,
-  scope: string | undefined,
-  ticketIds: string[],
+  { config, wtPath, scope, ticketIds }: ApplyScopedTicketsOpts,
 ): void {
   const tickets = resolveScopedTickets(config, ticketIds);
   const ticketsDir = join(wtPath, config.settings.paths.tickets);

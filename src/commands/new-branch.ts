@@ -67,7 +67,7 @@ export async function execute(
   });
 
   if (tickets !== undefined || scope !== undefined) {
-    applyScopedTickets(config, wtPath, scope, tickets ?? []);
+    applyScopedTickets({ config, wtPath, scope, ticketIds: tickets ?? [] });
   }
 
   log("success", `Created: ${wtPath}`);

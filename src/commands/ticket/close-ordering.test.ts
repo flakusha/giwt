@@ -88,7 +88,14 @@ describe.skipIf(Bun.which("git-issue") === null)("ticket close ordering", () => 
     writeFileSync(join(repo, okRel), "# TASK: close ok\n\n**Status:** In Progress\n\nbody\n");
     writeFileSync(join(repo, badRel), "# TASK: close bad\n\n**Status:** In Progress\n\nbody\n");
 
-    const entry = (extid: string, title: string, source: string, gitIssue: string) => ({
+    interface EntryOpts {
+      extid: string;
+      title: string;
+      source: string;
+      gitIssue: string;
+    }
+
+    const entry = ({ extid, title, source, gitIssue }: EntryOpts) => ({
       hash: "pending",
       git_issue: gitIssue,
       extid,
@@ -103,8 +110,18 @@ describe.skipIf(Bun.which("git-issue") === null)("ticket close ordering", () => 
       status: "open",
     });
     const index = {
-      "TASK-CLOSE-OK": entry("TASK-CLOSE-OK", "close ok", okRel, okHash),
-      "TASK-CLOSE-BAD": entry("TASK-CLOSE-BAD", "close bad", badRel, badHash),
+      "TASK-CLOSE-OK": entry({
+        extid: "TASK-CLOSE-OK",
+        title: "close ok",
+        source: okRel,
+        gitIssue: okHash,
+      }),
+      "TASK-CLOSE-BAD": entry({
+        extid: "TASK-CLOSE-BAD",
+        title: "close bad",
+        source: badRel,
+        gitIssue: badHash,
+      }),
     };
     writeFileSync(
       join(repo, ".plan", "tickets", "index.json"),

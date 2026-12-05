@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 giwt Contributors
+// size-allow: 300
 
 /**
  * Discovery + execution engine for `giwt verify` (command surface in
@@ -97,8 +98,15 @@ function safeLstat(path: string): { isDirectory(): boolean; isFile(): boolean; }
   }
 }
 
+interface CollectDirOpts {
+  root: string;
+  dir: string;
+  rel: string;
+  out: string[];
+}
+
 /** Executable regular files under dir (recursive); hidden entries and symlinks are never followed (dirent types + lstat, TOCTOU-bounded). */
-function collectDir(root: string, dir: string, rel: string, out: string[]): void {
+function collectDir({ root, dir, rel, out }: CollectDirOpts): void {
   let entries;
   try {
     entries = readdirSync(dir, { withFileTypes: true });
@@ -109,7 +117,7 @@ function collectDir(root: string, dir: string, rel: string, out: string[]): void
     if (entry.name.startsWith(".")) continue;
     const childRel = rel === "" ? entry.name : `${rel}/${entry.name}`;
     const child = join(root, childRel);
-    if (entry.isDirectory()) collectDir(root, child, childRel, out);
+    if (entry.isDirectory()) collectDir({ root, dir: child, rel: childRel, out });
     else if (isExecutableFile(child)) out.push(childRel);
   }
 }
@@ -153,7 +161,7 @@ function matchPattern(root: string, pattern: string): string[] {
   for (const node of frontier) {
     const st = safeLstat(node.abs);
     if (st === null) continue;
-    if (st.isDirectory()) collectDir(root, node.abs, node.rel, hits);
+    if (st.isDirectory()) collectDir({ root, dir: node.abs, rel: node.rel, out: hits });
     else if (st.isFile() && isExecutableFile(node.abs)) hits.push(node.rel);
   }
   return hits;

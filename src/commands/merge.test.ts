@@ -85,8 +85,15 @@ function git(args: string[], cwd: string = root): string {
   return result.stdout.toString();
 }
 
+interface CommitFileOpts {
+  dir: string;
+  name: string;
+  content: string;
+  message: string;
+}
+
 /** Commit `name` = `content` in `dir` (worktree or main checkout). */
-function commitFile(dir: string, name: string, content: string, message: string): void {
+function commitFile({ dir, name, content, message }: CommitFileOpts): void {
   writeFileSync(join(dir, name), content);
   git(["add", "."], dir);
   git(["commit", "-qm", message], dir);
@@ -102,8 +109,8 @@ function addWorktree(branch: string, base = "main"): string {
 /** Diverged fixture: the worktree branch has its own commit, main advanced. */
 function diverge(): string {
   const wtPath = addWorktree("dev");
-  commitFile(wtPath, "dev.txt", "dev\n", "dev work");
-  commitFile(root, "main.txt", "main\n", "main work");
+  commitFile({ dir: wtPath, name: "dev.txt", content: "dev\n", message: "dev work" });
+  commitFile({ dir: root, name: "main.txt", content: "main\n", message: "main work" });
   return wtPath;
 }
 
@@ -398,8 +405,8 @@ describe.skipIf(!gpgTooling)("merge over real git and a real gpg agent", () => {
 
   test("reports a conflicted merge and leaves the conflict in the worktree", async () => {
     const wtPath = addWorktree("dev");
-    commitFile(wtPath, "conflict.txt", "dev side\n", "dev side");
-    commitFile(root, "conflict.txt", "main side\n", "main side");
+    commitFile({ dir: wtPath, name: "conflict.txt", content: "dev side\n", message: "dev side" });
+    commitFile({ dir: root, name: "conflict.txt", content: "main side\n", message: "main side" });
 
     const run = await runMerge(["dev", "main"], { gpgKeyId });
 

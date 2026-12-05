@@ -22,6 +22,12 @@ export function readTicketIndex(
   return readIndexStore(resolve(checkoutRoot, ticketsPath)) as Record<string, IndexEntry>;
 }
 
+interface LookupTicketOpts {
+  index: Record<string, IndexEntry>;
+  input: string;
+  registryRoot?: string;
+}
+
 /** Resolve a `name|extid` operand against a parsed index: exact key match
  * (case-insensitive) first, then the `.md` basename of the entry's
  * `source` so `copy` accepts the plain file-name form.
@@ -30,9 +36,7 @@ export function readTicketIndex(
  * pasted git-issue hash resolves to its title extid via the shared
  * registry walk, then re-runs the same two index passes. */
 export function lookupTicket(
-  index: Record<string, IndexEntry>,
-  input: string,
-  registryRoot?: string,
+  { index, input, registryRoot }: LookupTicketOpts,
 ): { extid: string; entry: IndexEntry; } | null {
   const match = (wanted: string): { extid: string; entry: IndexEntry; } | null => {
     for (const [key, entry] of Object.entries(index)) {

@@ -113,12 +113,14 @@ function triageRecord(block: FailBlock): Record<string, unknown> {
   };
 }
 
+interface TriageRunOpts {
+  rest: string[];
+  config: WorktreeConfig;
+  format: OutFormat;
+}
+
 /** `giwt runs triage <run>` — failing blocks from one run's captured log. */
-async function triageRun(
-  rest: string[],
-  config: WorktreeConfig,
-  format: OutFormat,
-): Promise<void> {
+async function triageRun({ rest, config, format }: TriageRunOpts): Promise<void> {
   const ref = rest[0];
   if (ref === undefined || rest.length > 1) {
     log("error", "usage: giwt runs triage <run-dir-or-id-prefix> [--json|--toml|--emoji]");
@@ -158,15 +160,17 @@ async function triageRun(
   }
 }
 
+interface DiffRunsOpts {
+  rest: string[];
+  config: WorktreeConfig;
+  format: OutFormat;
+}
+
 /**
  * `giwt runs diff <runA> <runB>` — set-diff failure identities between two
  * runs. Report, not gate: diffs exist → still exit 0.
  */
-async function diffRuns(
-  rest: string[],
-  config: WorktreeConfig,
-  format: OutFormat,
-): Promise<void> {
+async function diffRuns({ rest, config, format }: DiffRunsOpts): Promise<void> {
   if (rest.length !== 2) {
     log("error", "usage: giwt runs diff <runA> <runB> [--json|--toml|--emoji]");
     process.exit(1);
@@ -214,8 +218,8 @@ export async function runs(
   const subcommand = rest[0];
   if (subcommand === "triage" || subcommand === "diff" || subcommand === "stats") {
     rest.shift();
-    if (subcommand === "triage") return triageRun(rest, config, format);
-    if (subcommand === "diff") return diffRuns(rest, config, format);
+    if (subcommand === "triage") return triageRun({ rest, config, format });
+    if (subcommand === "diff") return diffRuns({ rest, config, format });
     return stats({ args: rest, config, format });
   }
   if (args.filter((a) => a === "--json" || a === "--toml" || a === "--emoji").length > 1) {

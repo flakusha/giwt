@@ -136,7 +136,7 @@ describe("scoped worktree creation", () => {
   test("scope with zero tickets skips the scope commit (no empty-commit exit 1)", () => {
     const cfg = makeRepo("zero");
     const headBefore = git(cfg.repoRoot, "rev-parse", "HEAD").trim();
-    applyScopedTickets(cfg, cfg.repoRoot, "solo scope", []);
+    applyScopedTickets({ config: cfg, wtPath: cfg.repoRoot, scope: "solo scope", ticketIds: [] });
     expect(git(cfg.repoRoot, "rev-parse", "HEAD").trim()).toBe(headBefore);
     const meta = readScopedMeta(cfg.repoRoot);
     expect(meta?.tickets).toEqual([]);
@@ -172,7 +172,12 @@ describe("scoped worktree creation", () => {
     const exits: number[] = [];
     exitSpy(exits);
     try {
-      applyScopedTickets(guarded, wtPath, undefined, ["feat-demo-ticket.md"]);
+      applyScopedTickets({
+        config: guarded,
+        wtPath,
+        scope: undefined,
+        ticketIds: ["feat-demo-ticket.md"],
+      });
       throw new Error("should have exited");
     } catch (e) {
       if (!(e instanceof Error) || !e.message.startsWith("__exit:")) throw e;
@@ -240,7 +245,12 @@ describe("scoped worktree creation", () => {
     const wtPath = join(cfg.treeDir, "feature-x");
     expect(existsSync(wtPath)).toBe(true);
 
-    applyScopedTickets(cfg, wtPath, undefined, ["feat-demo-ticket.md"]);
+    applyScopedTickets({
+      config: cfg,
+      wtPath,
+      scope: undefined,
+      ticketIds: ["feat-demo-ticket.md"],
+    });
     const meta = readScopedMeta(wtPath);
     expect(meta?.tickets).toEqual(["FEAT-DEMO-TICKET"]);
 

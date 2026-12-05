@@ -153,7 +153,7 @@ export async function runDocument(args: string[]): Promise<void> {
     for (const file of files) {
       let text = "";
       try {
-        text = canonical(file, formatFromExtension(file), "md").toLowerCase();
+        text = canonical({ file, from: formatFromExtension(file), to: "md" }).toLowerCase();
       } catch {
         continue;
       }
@@ -180,7 +180,7 @@ export async function runDocument(args: string[]): Promise<void> {
     for (const file of files) {
       let text = "";
       try {
-        text = canonical(file, formatFromExtension(file), "md").toLowerCase();
+        text = canonical({ file, from: formatFromExtension(file), to: "md" }).toLowerCase();
       } catch {
         continue;
       }
@@ -207,7 +207,7 @@ export async function runDocument(args: string[]): Promise<void> {
     for (const file of files) {
       let text = "";
       try {
-        text = canonical(file, formatFromExtension(file), "md").toLowerCase();
+        text = canonical({ file, from: formatFromExtension(file), to: "md" }).toLowerCase();
       } catch {
         continue;
       }
@@ -234,7 +234,7 @@ export async function runDocument(args: string[]): Promise<void> {
     for (const file of files) {
       let text = "";
       try {
-        text = canonical(file, formatFromExtension(file), "md").toLowerCase();
+        text = canonical({ file, from: formatFromExtension(file), to: "md" }).toLowerCase();
       } catch {
         continue;
       }
@@ -259,10 +259,10 @@ export async function runDocument(args: string[]): Promise<void> {
     const json = rest.includes("--json");
     const fa = formatFromExtension(a);
     const fb = formatFromExtension(b);
-    const ca = canonical(a, fa, format);
-    const cb = canonical(b, fb, format);
+    const ca = canonical({ file: a, from: fa, to: format });
+    const cb = canonical({ file: b, from: fb, to: format });
     const identical = ca === cb;
-    const diffText = unifiedDiff(ca, cb, a, b);
+    const diffText = unifiedDiff({ a: ca, b: cb, la: a, lb: b });
     if (json) {
       raw(JSON.stringify({ a, b, format, identical, diff: diffText }, null, 2));
     } else {

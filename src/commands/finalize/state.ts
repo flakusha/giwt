@@ -253,17 +253,21 @@ function handleSignalAbort(sig: FinalizeSignal): void {
   process.exit(SIGNAL_EXIT_CODE);
 }
 
+interface SetMergeInProgressOpts {
+  repoRoot: string;
+  branch: string;
+  mergeHead: string;
+  stashLabel: string | null;
+  inProgress: boolean;
+}
+
 /**
  * Mark/unmark the merge as in-progress. Centralizing the ACTIVE_ABORT_STATE
  * mutation here means the signal handler has exactly one source of truth —
  * every merge site updates this slot instead of scattering the logic.
  */
 export function setMergeInProgress(
-  repoRoot: string,
-  branch: string,
-  mergeHead: string,
-  stashLabel: string | null,
-  inProgress: boolean,
+  { repoRoot, branch, mergeHead, stashLabel, inProgress }: SetMergeInProgressOpts,
 ): void {
   ACTIVE_ABORT_STATE = { stashLabel, mergeHead, mergeInProgress: inProgress, repoRoot, branch };
 }

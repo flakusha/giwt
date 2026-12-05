@@ -43,7 +43,13 @@ function makeRoot(): string {
   return root;
 }
 
-function writeTicket(root: string, name: string, body: string): string {
+interface WriteTicketOpts {
+  root: string;
+  name: string;
+  body: string;
+}
+
+function writeTicket({ root, name, body }: WriteTicketOpts): string {
   const dir = join(root, ".plan", "tickets");
   mkdirSync(dir, { recursive: true });
   const p = join(dir, name);
@@ -53,10 +59,10 @@ function writeTicket(root: string, name: string, body: string): string {
 
 /** Mixed fixture: line-33 status ignored (header region), mixed checkboxes, bold-less status, ignored non-md file. */
 function writeMixedFixture(root: string): string {
-  writeTicket(
+  writeTicket({
     root,
-    "BUG-gamma.md",
-    [
+    name: "BUG-gamma.md",
+    body: [
       "# BUG: gamma",
       "",
       "- [ ] first unchecked",
@@ -64,11 +70,11 @@ function writeMixedFixture(root: string): string {
       // Line 33 — beyond the 30-line header region: must NOT set status.
       "**Status:** Done",
     ].join("\n"),
-  );
-  writeTicket(
+  });
+  writeTicket({
     root,
-    "FEAT-beta.md",
-    [
+    name: "FEAT-beta.md",
+    body: [
       "# FEAT: beta",
       "",
       "**Status:** In Progress",
@@ -79,12 +85,12 @@ function writeMixedFixture(root: string): string {
       "- [ ] two",
       "- [x] three",
     ].join("\n"),
-  );
-  writeTicket(
+  });
+  writeTicket({
     root,
-    "TASK-alpha.md",
-    ["# TASK: alpha", "", "**Status**: Done", "", "Nothing left to do."].join("\n"),
-  );
+    name: "TASK-alpha.md",
+    body: ["# TASK: alpha", "", "**Status**: Done", "", "Nothing left to do."].join("\n"),
+  });
   // Non-ticket file must be ignored.
   writeFileSync(join(root, ".plan", "tickets", "index.json"), "{}\n");
   return join(root, ".plan", "tickets");

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 giwt Contributors
+// size-allow: 300
 
 /**
  * `giwt intercom` — durable inter-agent coordination store.
@@ -43,17 +44,19 @@ interface MutationOpts {
   ledger: boolean;
 }
 
+interface MutatingOpts {
+  config: WorktreeConfig;
+  opts: MutationOpts;
+  rest: string[];
+  action: (rec: RunRecorder | null) => Promise<string>;
+}
+
 /**
  * Run a mutating subcommand under its own run record (+ ledger line for
  * claim/done), closing every evidence surface on both success and error —
  * a mutating command must never strand an in-progress ledger line.
  */
-async function mutating(
-  config: WorktreeConfig,
-  opts: MutationOpts,
-  rest: string[],
-  action: (rec: RunRecorder | null) => Promise<string>,
-): Promise<void> {
+async function mutating({ config, opts, rest, action }: MutatingOpts): Promise<void> {
   const branch = gitSyncQuiet(config.worktreeRoot, "branch", "--show-current");
   const rec = beginRun(config, "intercom", [opts.sub, ...rest], null, branch);
   const record = opts.ledger
@@ -92,7 +95,7 @@ function runInitSub(config: WorktreeConfig, rest: string[]): Promise<void> {
   const summary = runInit({ repoRoot, worktreeRoot, backendName: settings.intercom.backend });
   printInitSummary(summary);
   const what = `${summary.created ? "created" : "verified"} ${summary.storeDir}`;
-  return mutating(config, { sub: "init", ledger: false }, rest, async () => what);
+  return mutating({ config, opts: { sub: "init", ledger: false }, rest, action: async () => what });
 }
 
 function runClaimSub(config: WorktreeConfig, rest: string[]): Promise<void> {
@@ -114,19 +117,24 @@ function runClaimSub(config: WorktreeConfig, rest: string[]): Promise<void> {
     }
     waitMs = parsed;
   }
-  return mutating(config, { sub: "claim", ledger: true }, rest, async () => {
-    const result = runClaim({
-      repoRoot: config.repoRoot,
-      backend: backend(config),
-      lane,
-      ...(values.owner !== undefined ? { owner: values.owner } : {}),
-      ...(values.scope !== undefined ? { scope: values.scope } : {}),
-      ...(waitMs !== undefined ? { waitMs } : {}),
-      ...(waitMs !== undefined && waitMs > 0
-        ? { onWait: () => log("info", `lane ${lane} busy — waiting up to ${waitMs}ms`) }
-        : {}),
-    });
-    return `claimed ${result.lane} (owner ${result.owner})`;
+  return mutating({
+    config,
+    opts: { sub: "claim", ledger: true },
+    rest,
+    action: async () => {
+      const result = runClaim({
+        repoRoot: config.repoRoot,
+        backend: backend(config),
+        lane,
+        ...(values.owner !== undefined ? { owner: values.owner } : {}),
+        ...(values.scope !== undefined ? { scope: values.scope } : {}),
+        ...(waitMs !== undefined ? { waitMs } : {}),
+        ...(waitMs !== undefined && waitMs > 0
+          ? { onWait: () => log("info", `lane ${lane} busy — waiting up to ${waitMs}ms`) }
+          : {}),
+      });
+      return `claimed ${result.lane} (owner ${result.owner})`;
+    },
   });
 }
 
@@ -139,17 +147,22 @@ function runDoneSub(config: WorktreeConfig, rest: string[]): Promise<void> {
   const lane = position[0];
   if (lane === undefined) usageError("done: a lane name is required");
   checkLaneName(lane);
-  return mutating(config, { sub: "done", ledger: true }, rest, async () => {
-    const result = runDone({
-      repoRoot: config.repoRoot,
-      backend: backend(config),
-      lane,
-      ...(values.owner !== undefined ? { owner: values.owner } : {}),
-      ...(values.note !== undefined ? { note: values.note } : {}),
-      ...(values.detail !== undefined ? { detailPath: values.detail } : {}),
-    });
-    const claimNote = result.wasClaimed ? "" : " (no claim file — orphan completion)";
-    return `done ${result.lane}${claimNote}`;
+  return mutating({
+    config,
+    opts: { sub: "done", ledger: true },
+    rest,
+    action: async () => {
+      const result = runDone({
+        repoRoot: config.repoRoot,
+        backend: backend(config),
+        lane,
+        ...(values.owner !== undefined ? { owner: values.owner } : {}),
+        ...(values.note !== undefined ? { note: values.note } : {}),
+        ...(values.detail !== undefined ? { detailPath: values.detail } : {}),
+      });
+      const claimNote = result.wasClaimed ? "" : " (no claim file — orphan completion)";
+      return `done ${result.lane}${claimNote}`;
+    },
   });
 }
 
@@ -214,18 +227,23 @@ function runGcSub(config: WorktreeConfig, rest: string[]): Promise<void> {
     if (arg === "--apply") apply = true;
     else usageError(`unknown gc flag '${arg}'`);
   }
-  return mutating(config, { sub: "gc", ledger: false }, rest, async () => {
-    const plan = runGc(config.repoRoot, {
-      apply,
-      backendName: config.settings.intercom.backend,
-      retention: {
-        fixedArchiveDays: config.settings.intercom.fixedArchiveDays,
-        laneStaleDays: config.settings.intercom.laneStaleDays,
-        eventKeep: config.settings.intercom.eventKeep,
-      },
-    });
-    const verb = apply ? "applied" : "plan";
-    return `${verb}: ${plan.archived.length} archived, ${plan.stamped.length} stamped, events ${plan.eventsBefore}->${plan.eventsAfter}, ${plan.orphans.length} orphan(s)`;
+  return mutating({
+    config,
+    opts: { sub: "gc", ledger: false },
+    rest,
+    action: async () => {
+      const plan = runGc(config.repoRoot, {
+        apply,
+        backendName: config.settings.intercom.backend,
+        retention: {
+          fixedArchiveDays: config.settings.intercom.fixedArchiveDays,
+          laneStaleDays: config.settings.intercom.laneStaleDays,
+          eventKeep: config.settings.intercom.eventKeep,
+        },
+      });
+      const verb = apply ? "applied" : "plan";
+      return `${verb}: ${plan.archived.length} archived, ${plan.stamped.length} stamped, events ${plan.eventsBefore}->${plan.eventsAfter}, ${plan.orphans.length} orphan(s)`;
+    },
   });
 }
 

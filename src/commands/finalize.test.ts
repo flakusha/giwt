@@ -129,8 +129,15 @@ function gitExitCode(args: string[], cwd: string = root): number {
   }).exitCode;
 }
 
+interface CommitFileOpts {
+  dir: string;
+  name: string;
+  content: string;
+  message: string;
+}
+
 /** Commit `name` = `content` in `dir`. */
-function commitFile(dir: string, name: string, content: string, message: string): void {
+function commitFile({ dir, name, content, message }: CommitFileOpts): void {
   writeFileSync(join(dir, name), content);
   git(["add", "."], dir);
   git(["commit", "-qm", message], dir);
@@ -146,7 +153,7 @@ function addWorktree(branch: string, base = "main"): string {
 /** Standard fixture: root on main plus a worktree branch with one commit. */
 function featureWorktree(branch = "feature/x"): string {
   const wtPath = addWorktree(branch);
-  commitFile(wtPath, "feature.txt", "feature\n", "feature work");
+  commitFile({ dir: wtPath, name: "feature.txt", content: "feature\n", message: "feature work" });
   return wtPath;
 }
 
@@ -433,9 +440,9 @@ describe("finalize entry validation", () => {
 describe("finalize dev-checkout preflight", () => {
   test("refuses when the dev checkout has unmerged paths", async () => {
     featureWorktree();
-    commitFile(root, "seed.txt", "main side\n", "main edit");
+    commitFile({ dir: root, name: "seed.txt", content: "main side\n", message: "main edit" });
     git(["checkout", "-q", "-b", "side", "main~1"]);
-    commitFile(root, "seed.txt", "other side\n", "side edit");
+    commitFile({ dir: root, name: "seed.txt", content: "other side\n", message: "side edit" });
     git(["checkout", "-q", "main"]);
     expect(gitExitCode(["merge", "side"])).not.toBe(0);
 
@@ -449,7 +456,7 @@ describe("finalize dev-checkout preflight", () => {
   test("refuses when the dev checkout is mid-merge", async () => {
     featureWorktree();
     git(["checkout", "-q", "-b", "side"]);
-    commitFile(root, "side.txt", "side\n", "side work");
+    commitFile({ dir: root, name: "side.txt", content: "side\n", message: "side work" });
     git(["checkout", "-q", "main"]);
     expect(gitExitCode(["merge", "--no-commit", "--no-ff", "side"])).toBe(0);
     expect(existsSync(join(root, ".git", "MERGE_HEAD"))).toBe(true);
@@ -598,7 +605,12 @@ describe("finalize lock", () => {
     // and the merge path calls process.exit(1) from inside the locked span;
     // the release must still run.
     featureWorktree();
-    commitFile(root, "feature.txt", "main rewrites the file\n", "main moves feature.txt");
+    commitFile({
+      dir: root,
+      name: "feature.txt",
+      content: "main rewrites the file\n",
+      message: "main moves feature.txt",
+    });
 
     const run = await driveFinalize(["feature/x"]);
 
@@ -1122,8 +1134,8 @@ describe("finalize rebase strategy", () => {
 
   test("stops with recovery steps when the rebase conflicts", async () => {
     const wtPath = addWorktree("feature/x");
-    commitFile(wtPath, "seed.txt", "branch side\n", "branch edit");
-    commitFile(root, "seed.txt", "main side\n", "main edit");
+    commitFile({ dir: wtPath, name: "seed.txt", content: "branch side\n", message: "branch edit" });
+    commitFile({ dir: root, name: "seed.txt", content: "main side\n", message: "main edit" });
 
     const run = await driveFinalize(["feature/x"]);
 
@@ -1335,7 +1347,7 @@ describe("finalize direct strategy", () => {
     "verifies the merge signature and refuses an unsigned commit",
     async () => {
       featureWorktree();
-      commitFile(root, "main.txt", "main\n", "main work");
+      commitFile({ dir: root, name: "main.txt", content: "main\n", message: "main work" });
       config.agentGpgKeyId = gpgKeyId;
 
       const run = await driveGpgFinalize(["feature/x", "--merge-strategy", "direct", "--force"]);
@@ -1350,8 +1362,13 @@ describe("finalize direct strategy", () => {
     "discards staging and leaves the target untouched when the direct merge conflicts",
     async () => {
       const wtPath = addWorktree("feature/x");
-      commitFile(wtPath, "seed.txt", "branch side\n", "branch edit");
-      commitFile(root, "seed.txt", "main side\n", "main edit");
+      commitFile({
+        dir: wtPath,
+        name: "seed.txt",
+        content: "branch side\n",
+        message: "branch edit",
+      });
+      commitFile({ dir: root, name: "seed.txt", content: "main side\n", message: "main edit" });
       writeFileSync(join(root, "untracked.txt"), "scratch\n");
       config.agentGpgKeyId = gpgKeyId;
 
@@ -1370,7 +1387,7 @@ describe("finalize direct strategy", () => {
 
   test.skipIf(!gpgTooling)("lands a GPG-signed direct merge end to end", () => {
     featureWorktree();
-    commitFile(root, "main.txt", "main\n", "main work");
+    commitFile({ dir: root, name: "main.txt", content: "main\n", message: "main work" });
 
     // A child process is required here: gpgMergeFlags() spawns gpg WITHOUT an
     // explicit env, so it sees only the startup environment snapshot. Giving
@@ -1512,7 +1529,7 @@ describe("finalize squash strategy", () => {
 
   test.skipIf(!gpgTooling)("keeps a dirty dev checkout dirty through a squash merge", async () => {
     const wtPath = addWorktree("feature/x");
-    commitFile(wtPath, "seed.txt", "branch side\n", "branch edit");
+    commitFile({ dir: wtPath, name: "seed.txt", content: "branch side\n", message: "branch edit" });
     writeFileSync(join(root, "seed.txt"), "local scribble\n");
     config.agentGpgKeyId = gpgKeyId;
 
@@ -1872,7 +1889,13 @@ describe("merge-phase lock narrowing (FEAT-narrow-finalize-lock-to-merge-steps)"
     const savedSignals = FINALIZE_SIGNALS.map((sig) => [sig, process.listeners(sig)] as const);
     const savedExit = process.listeners("exit");
     try {
-      setMergeInProgress(root, "feature/x", "0".repeat(40), null, true);
+      setMergeInProgress({
+        repoRoot: root,
+        branch: "feature/x",
+        mergeHead: "0".repeat(40),
+        stashLabel: null,
+        inProgress: true,
+      });
       installSignalHandlers();
 
       // Bun's process.emit does not propagate listener throws synchronously;

@@ -46,11 +46,13 @@ function warnVcsExclusions(config: WorktreeConfig): void {
   log("warn", `backup: ${notice}`);
 }
 
-function backupOptions(
-  config: WorktreeConfig,
-  rootAbs: string,
-  targets: ResolvedTarget[],
-): DumpOptions {
+interface BackupOptionsOpts {
+  config: WorktreeConfig;
+  rootAbs: string;
+  targets: ResolvedTarget[];
+}
+
+function backupOptions({ config, rootAbs, targets }: BackupOptionsOpts): DumpOptions {
   const b = config.settings.backup;
   return {
     rootAbs,
@@ -109,11 +111,13 @@ function printPreview(rows: DumpPreviewRow[]): string {
   } incremental)`;
 }
 
-async function runDumpCommand(
-  config: WorktreeConfig,
-  rootAbs: string,
-  targets: ResolvedTarget[],
-): Promise<void> {
+interface RunDumpCommandOpts {
+  config: WorktreeConfig;
+  rootAbs: string;
+  targets: ResolvedTarget[];
+}
+
+async function runDumpCommand({ config, rootAbs, targets }: RunDumpCommandOpts): Promise<void> {
   try {
     warnVcsExclusions(config);
     const advisory = annexAdvisory({
@@ -128,7 +132,7 @@ async function runDumpCommand(
       },
     });
     if (advisory !== null) warnAnnexAdvisory(advisory);
-    const result = await runDump(backupOptions(config, rootAbs, targets));
+    const result = await runDump(backupOptions({ config, rootAbs, targets }));
     for (const d of result.dumps) {
       raw(
         `   ${d.target}: ${d.level} → ${d.archive} (${humanBytes(d.bytes)}, sha256 ${
@@ -173,11 +177,13 @@ async function runDumpCommand(
   }
 }
 
-async function runVerifyCommand(
-  config: WorktreeConfig,
-  rootAbs: string,
-  targets: ResolvedTarget[],
-): Promise<void> {
+interface RunVerifyCommandOpts {
+  config: WorktreeConfig;
+  rootAbs: string;
+  targets: ResolvedTarget[];
+}
+
+async function runVerifyCommand({ config, rootAbs, targets }: RunVerifyCommandOpts): Promise<void> {
   const verdicts = await verifyRoot({
     rootAbs,
     targets: targets.map((t) => safeTargetName(t.target)),
@@ -238,12 +244,12 @@ export async function backup(args: string[], config: WorktreeConfig): Promise<vo
   if (subcommand === "dump") {
     if (dryRun) {
       warnVcsExclusions(config);
-      const summary = printPreview(previewDump(backupOptions(config, rootAbs, targets)));
+      const summary = printPreview(previewDump(backupOptions({ config, rootAbs, targets })));
       activeRun()?.outcome({ backup: summary });
       outcomeLine(true, summary);
       return;
     }
-    return runDumpCommand(config, rootAbs, targets);
+    return runDumpCommand({ config, rootAbs, targets });
   }
-  return runVerifyCommand(config, rootAbs, targets);
+  return runVerifyCommand({ config, rootAbs, targets });
 }

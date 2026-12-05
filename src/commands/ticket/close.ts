@@ -35,12 +35,18 @@ function closeEmoji(record: unknown): string {
   return `✅ ${rec.extid} ${rec.file}${rec.issue ? ` (${rec.issue})` : ""} → ${rec.status}`;
 }
 
+interface CloseTicketFileOpts {
+  file: string;
+  note: string;
+  now?: Date;
+}
+
 /** Rewrite one ticket .md to its closed form: every status line in the
  * header region (first 30 lines) re-valued to Done, every unchecked box
  * ticked, and a `**Resolved:** <ISO date>[ <note>]` line appended past
  * the header region (end of file — the placement sync-index uses for the
  * git-issue reference). */
-export function closeTicketFile(file: string, note: string, now: Date = new Date()): void {
+export function closeTicketFile({ file, note, now = new Date() }: CloseTicketFileOpts): void {
   const lines = readFileSync(file, "utf8").split("\n");
   const rewritten = lines.map((line, i) =>
     i < HEADER_REGION_LINES ? line.replace(STATUS_LINE_REWRITE, `$1${STATUS_DONE}`) : line
@@ -86,7 +92,7 @@ export async function closeTickets(args: string[], config: WorktreeConfig): Prom
   const planRoot = config.worktreeRoot;
   const index = readTicketIndex(planRoot, ticketsPath);
   const resolved = ids.map((id) => {
-    const hit = lookupTicket(index, id, config.repoRoot);
+    const hit = lookupTicket({ index, input: id, registryRoot: config.repoRoot });
     if (!hit) {
       throw new Error(
         `${id}: no ticket index entry in ${resolve(planRoot, ticketsPath, "index.json")}`,
@@ -137,7 +143,7 @@ export async function closeTickets(args: string[], config: WorktreeConfig): Prom
   for (const hit of closePlan) {
     if (!closed.has(hit)) continue;
     const { extid, entry, file, hash } = hit;
-    closeTicketFile(file, note);
+    closeTicketFile({ file, note });
     records.push({
       extid,
       file: entry.source,

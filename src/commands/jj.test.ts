@@ -103,19 +103,19 @@ describe("jjMessageArgs", () => {
       const llm = "Co-Authored-By: Claude <claude@anthropic.com>";
       const human = "Co-Authored-By: Ada Lovelace <ada@example.com>";
 
-      const split = await jjMessageArgs(
-        ["commit", "-m", `feat: one\n\n${llm}\n${human}`, "--message", `fix: two\n\n${llm}`],
+      const split = await jjMessageArgs({
+        args: ["commit", "-m", `feat: one\n\n${llm}\n${human}`, "--message", `fix: two\n\n${llm}`],
         config,
-      );
+      });
       expect(split.args[2]).not.toContain(llm);
       expect(split.args[2]).toContain(human);
       expect(split.args[4]).not.toContain("Co-Authored-By");
       expect(split.tempFiles).toEqual([]);
 
-      const inline = await jjMessageArgs(
-        ["commit", `-m${llm}`, `--message=docs: three\n\n${llm}`],
+      const inline = await jjMessageArgs({
+        args: ["commit", `-m${llm}`, `--message=docs: three\n\n${llm}`],
         config,
-      );
+      });
       expect(inline.args[1]).toBe("-m");
       expect(inline.args[2]).not.toContain(llm);
       expect(inline.args[2]).toContain("docs: three");

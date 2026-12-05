@@ -105,7 +105,7 @@ describe("dev checkout lazy sync (clean fast path)", () => {
     expect(readiness.onTarget).toBe(true);
     expect(readiness.headSha).toBe(baseSha);
     moveDevRef();
-    const result = syncDevLazily(config, "dev", readiness);
+    const result = syncDevLazily({ config, targetBranch: "dev", readiness });
     expect(result).toEqual({ synced: true, blocked: false, reason: "" });
     expect(devStatus()).toBe("");
     expect(readFileSync(join(root, "mod.txt"), "utf8")).toBe("mod v2\n");
@@ -118,7 +118,7 @@ describe("dev checkout lazy sync (clean fast path)", () => {
     const readiness = snapshotDevReadiness(config, "dev");
     expect(readiness.onTarget).toBe(true);
     moveDevRef();
-    expect(syncDevLazily(config, "dev", readiness).synced).toBe(true);
+    expect(syncDevLazily({ config, targetBranch: "dev", readiness }).synced).toBe(true);
   });
 });
 
@@ -129,7 +129,7 @@ describe("dev checkout lazy sync (dirty dev, the ticket regression)", () => {
     expect(readiness.onTarget).toBe(false);
     expect(readiness.dirtyPaths.has("keep.txt")).toBe(true);
     moveDevRef();
-    const result = syncDevLazily(config, "dev", readiness);
+    const result = syncDevLazily({ config, targetBranch: "dev", readiness });
     expect(result.blocked).toBe(true);
     expect(result.synced).toBe(false);
     expect(result.reason).toContain("keep.txt");
@@ -150,7 +150,7 @@ describe("dev checkout lazy sync (dirty dev, the ticket regression)", () => {
     git(["add", "keep.txt"]);
     const readiness = snapshotDevReadiness(config, "dev");
     moveDevRef();
-    const result = syncDevLazily(config, "dev", readiness);
+    const result = syncDevLazily({ config, targetBranch: "dev", readiness });
     expect(result.blocked).toBe(true);
     const staged = stagedAgainstHead();
     expect(staged).toContain("M\tkeep.txt");
@@ -165,7 +165,7 @@ describe("dev checkout lazy sync (dirty dev, the ticket regression)", () => {
     const readiness = snapshotDevReadiness(config, "dev");
     expect(readiness.dirtyPaths.has("new.txt")).toBe(true);
     moveDevRef();
-    const result = syncDevLazily(config, "dev", readiness);
+    const result = syncDevLazily({ config, targetBranch: "dev", readiness });
     expect(result.blocked).toBe(true);
     expect(readFileSync(join(root, "new.txt"), "utf8")).toBe("user file\n");
     // the residue around it is still restored
@@ -181,7 +181,7 @@ describe("dev checkout lazy sync (checkout not on the target)", () => {
     expect(readiness.onTarget).toBe(false);
     expect(readiness.headBranch).toBe("other");
     moveDevRef();
-    const result = syncDevLazily(config, "dev", readiness);
+    const result = syncDevLazily({ config, targetBranch: "dev", readiness });
     expect(result).toEqual({ synced: false, blocked: false, reason: "on 'other'" });
     expect(readFileSync(join(root, "mod.txt"), "utf8")).toBe("mod v1\n");
     expect(devStatus()).toBe("");
@@ -194,7 +194,11 @@ describe("dev checkout lazy sync (targeted residue restore)", () => {
     // restore branch (used when `checkout -f` cannot run) is taken.
     const readiness = snapshotDevReadiness(config, "dev");
     moveDevRef();
-    const result = syncDevLazily(config, "dev", { ...readiness, onTarget: false });
+    const result = syncDevLazily({
+      config,
+      targetBranch: "dev",
+      readiness: { ...readiness, onTarget: false },
+    });
     expect(result).toEqual({ synced: true, blocked: false, reason: "" });
     expect(devStatus()).toBe("");
     expect(git(["rev-parse", "HEAD"]).trim()).toBe(tipSha);
@@ -209,7 +213,7 @@ describe("dev checkout lazy sync (unprovable and mid-merge states)", () => {
     const readiness = snapshotDevReadiness(config, "dev");
     // No CAS: the snapshot sha still equals the ref, so there is nothing
     // to sync and the dirt is entirely the user's.
-    const result = syncDevLazily(config, "dev", readiness);
+    const result = syncDevLazily({ config, targetBranch: "dev", readiness });
     expect(result).toEqual({ synced: false, blocked: false, reason: "dev ref did not move" });
     expect(readFileSync(join(root, "keep.txt"), "utf8")).toBe("user edit\n");
     expect(readFileSync(join(root, "mod.txt"), "utf8")).toBe("mod v1\n");
@@ -221,7 +225,11 @@ describe("dev checkout lazy sync (unprovable and mid-merge states)", () => {
     moveDevRef();
     // A stale/unknown pre-move sha makes the merge delta uncomputable —
     // safety cannot be proven, so the sync refuses.
-    const result = syncDevLazily(config, "dev", { ...readiness, headSha: "0".repeat(40) });
+    const result = syncDevLazily({
+      config,
+      targetBranch: "dev",
+      readiness: { ...readiness, headSha: "0".repeat(40) },
+    });
     expect(result.blocked).toBe(true);
     expect(result.reason).toBe("merge delta unavailable");
   });
@@ -232,7 +240,11 @@ describe("dev checkout lazy sync (unprovable and mid-merge states)", () => {
     moveDevRef();
     // An unresolvable pre-state proves nothing: refusing is the only safe
     // answer — never a silent success over a stale checkout.
-    const result = syncDevLazily(config, "dev", { ...readiness, headSha: "" });
+    const result = syncDevLazily({
+      config,
+      targetBranch: "dev",
+      readiness: { ...readiness, headSha: "" },
+    });
     expect(result.blocked).toBe(true);
     expect(result.reason).toBe("dev HEAD unresolvable");
     expect(readFileSync(join(root, "keep.txt"), "utf8")).toBe("user edit\n");
@@ -245,7 +257,11 @@ describe("dev checkout lazy sync (unprovable and mid-merge states)", () => {
     // pre-move and not part of the delta — unexplainable, so user work.
     // Restore branch (fast checkout unavailable), same as a failed -f.
     writeFileSync(join(root, "keep.txt"), "mid-merge edit\n");
-    const result = syncDevLazily(config, "dev", { ...readiness, onTarget: false });
+    const result = syncDevLazily({
+      config,
+      targetBranch: "dev",
+      readiness: { ...readiness, onTarget: false },
+    });
     expect(result.blocked).toBe(true);
     expect(result.reason).toContain("keep.txt");
     expect(readFileSync(join(root, "keep.txt"), "utf8")).toBe("mid-merge edit\n");
@@ -258,7 +274,11 @@ describe("dev checkout lazy sync (unprovable and mid-merge states)", () => {
     // the restore must skip it and refuse instead of clobbering it.
     // Restore branch (fast checkout unavailable), same as a failed -f.
     writeFileSync(join(root, "mod.txt"), "mid-merge edit\n");
-    const result = syncDevLazily(config, "dev", { ...readiness, onTarget: false });
+    const result = syncDevLazily({
+      config,
+      targetBranch: "dev",
+      readiness: { ...readiness, onTarget: false },
+    });
     expect(result.blocked).toBe(true);
     expect(result.reason).toContain("mod.txt");
     expect(readFileSync(join(root, "mod.txt"), "utf8")).toBe("mid-merge edit\n");
@@ -270,7 +290,11 @@ describe("dev checkout lazy sync (unprovable and mid-merge states)", () => {
     // A stale index lock defeats the forced checkout and every restore
     // write: the sync must refuse rather than claim success.
     writeFileSync(join(root, ".git", "index.lock"), "");
-    const result = syncDevLazily(config, "dev", { ...readiness, onTarget: false });
+    const result = syncDevLazily({
+      config,
+      targetBranch: "dev",
+      readiness: { ...readiness, onTarget: false },
+    });
     expect(result.blocked).toBe(true);
     expect(result.reason).toBe("failed to restore merge residue in the dev checkout");
   });
@@ -298,7 +322,11 @@ describe("dev checkout lazy sync (unprovable and mid-merge states)", () => {
       },
     }));
     try {
-      const result = syncDevLazily(config, "dev", { ...readiness, onTarget: false });
+      const result = syncDevLazily({
+        config,
+        targetBranch: "dev",
+        readiness: { ...readiness, onTarget: false },
+      });
       expect(statusReads).toBe(2);
       expect(result.blocked).toBe(true);
       expect(result.reason).toBe("dev checkout still dirty after residue restore");
@@ -323,7 +351,7 @@ describe("dev checkout lazy sync (snapshot-time status failure)", () => {
     expect(readiness.statusRead).toBe(false);
     expect(readiness.onTarget).toBe(false);
     moveDevRef();
-    const result = syncDevLazily(config, "dev", readiness);
+    const result = syncDevLazily({ config, targetBranch: "dev", readiness });
     expect(result).toEqual({ synced: false, blocked: true, reason: "dev status unavailable" });
   });
 
@@ -337,7 +365,7 @@ describe("dev checkout lazy sync (snapshot-time status failure)", () => {
     const readiness = snapshotDevReadiness(config, "dev");
     expect(readiness.onTarget).toBe(false);
     moveDevRef();
-    const result = syncDevLazily(config, "dev", readiness);
+    const result = syncDevLazily({ config, targetBranch: "dev", readiness });
     expect(result).toEqual({ synced: false, blocked: false, reason: "on 'other'" });
   });
 });

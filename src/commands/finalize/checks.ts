@@ -97,12 +97,12 @@ export function runCheck(
     if (stderr.length > 0) {
       process.stderr.write(stderr);
     }
-    reportCheckFailure(
+    reportCheckFailure({
       reportPath,
       capturePath,
-      result.stdout.toString(),
-      config?.settings.output.streamTail ?? 25,
-    );
+      stdout: result.stdout.toString(),
+      streamTail: config?.settings.output.streamTail ?? 25,
+    });
   }
   return result.exitCode === 0;
 }
@@ -125,6 +125,14 @@ export function setLastFailedGates(gates: string[]): void {
   LAST_FAILED_GATES = gates;
 }
 
+interface ReportCheckFailureOpts {
+  reportPath: string;
+  capturePath: string | undefined;
+  stdout: string;
+  /** Cap for the stdout tail fallback — output.stream_tail, defaulted here for direct callers/tests. */
+  streamTail?: number;
+}
+
 /**
  * Bounded on-console failure report for the check gate. Reads the
  * runner's check-report JSON when it exists and lists failing gate
@@ -134,11 +142,7 @@ export function setLastFailedGates(gates: string[]): void {
  * See ticket FIX-finalize-does-not-surface-gate-results-on-failure.
  */
 export function reportCheckFailure(
-  reportPath: string,
-  capturePath: string | undefined,
-  stdout: string,
-  /** Cap for the stdout tail fallback — output.stream_tail, defaulted here for direct callers/tests. */
-  streamTail = 25,
+  { reportPath, capturePath, stdout, streamTail = 25 }: ReportCheckFailureOpts,
 ): void {
   LAST_FAILED_GATES = [];
   let failed: Array<{ name: string; first: string; }> = [];
@@ -188,7 +192,13 @@ export function reportCheckFailure(
   if (reportPath !== "") raw(`  Check report: ${reportPath}`);
 }
 
-export function runTests(wtPath: string, config?: WorktreeConfig, capturePath?: string): boolean {
+interface RunTestsOpts {
+  wtPath: string;
+  config?: WorktreeConfig;
+  capturePath?: string | undefined;
+}
+
+export function runTests({ wtPath, config, capturePath }: RunTestsOpts): boolean {
   const cmdWords = (config?.settings.commands.test ?? "bun run test:unit").split(/\s+/);
   const result = Bun.spawnSync(
     cmdWords,

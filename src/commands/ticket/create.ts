@@ -140,11 +140,20 @@ export async function ticket(args: string[], config: WorktreeConfig): Promise<vo
   );
   log("success", `created ticket file: ${ticketFile}`);
 
-  const hash = createGitIssue(config, extid, fullTitle, body, ticketFile, flags);
+  const hash = createGitIssue({ config, extid, fullTitle, body, ticketFile, flags });
 
   log("info", `ticket ${extid} created`);
   raw(`  File:  ${ticketFile}`);
   if (hash) raw(`  Issue: ${hash}`);
+}
+
+interface CreateGitIssueOpts {
+  config: WorktreeConfig;
+  extid: string;
+  fullTitle: string;
+  body: string;
+  ticketFile: string;
+  flags: TicketFlags;
 }
 
 /**
@@ -156,12 +165,7 @@ export async function ticket(args: string[], config: WorktreeConfig): Promise<vo
  * @returns the issue hash, or "" when the create output was unparsable
  */
 function createGitIssue(
-  config: WorktreeConfig,
-  extid: string,
-  fullTitle: string,
-  body: string,
-  ticketFile: string,
-  flags: TicketFlags,
+  { config, extid, fullTitle, body, ticketFile, flags }: CreateGitIssueOpts,
 ): string {
   log("info", `creating git issue: ${extid}`);
   let issueOutput: string;

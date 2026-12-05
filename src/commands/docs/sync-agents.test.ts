@@ -36,7 +36,13 @@ function makeRoot(slug: string): string {
   return root;
 }
 
-function makeFile(base: string, rel: string, content: string | Uint8Array): string {
+interface MakeFileOpts {
+  base: string;
+  rel: string;
+  content: string | Uint8Array;
+}
+
+function makeFile({ base, rel, content }: MakeFileOpts): string {
   const p = join(base, rel);
   mkdirSync(join(p, ".."), { recursive: true });
   writeFileSync(p, content);
@@ -89,10 +95,10 @@ function exitSentinel(): { codes: number[]; restore: () => void; } {
 /** Minimal fixture: titled doc, untitled doc (title fallback), nested
  *  doc (name flattening) and a binary doc (skip). */
 function seedCorpus(base: string): void {
-  makeFile(base, "AGENTS.md", "# Agents\nBe nice.\n");
-  makeFile(base, "README.md", "\n");
-  makeFile(base, "docs/guide.md", "# Guide\nbody\n");
-  makeFile(base, "docs/binary.md", Buffer.from([0xff, 0xfe, 0x00, 0x01]));
+  makeFile({ base, rel: "AGENTS.md", content: "# Agents\nBe nice.\n" });
+  makeFile({ base, rel: "README.md", content: "\n" });
+  makeFile({ base, rel: "docs/guide.md", content: "# Guide\nbody\n" });
+  makeFile({ base, rel: "docs/binary.md", content: Buffer.from([0xff, 0xfe, 0x00, 0x01]) });
 }
 
 function agentsDir(): string {
@@ -133,7 +139,7 @@ describe("docs sync-agents", () => {
   test("rerun is idempotent and leaves unknown files (unmanaged)", () => {
     seedCorpus(makeRoot("idempotent"));
     docs(["sync-agents"], cfgFor(root));
-    makeFile(agentsDir(), "stray.md", "not managed\n");
+    makeFile({ base: agentsDir(), rel: "stray.md", content: "not managed\n" });
     const before = readdirSync(agentsDir()).sort().map((f) => readFileSync(join(agentsDir(), f)));
     const out = captureOut();
     docs(["sync-agents"], cfgFor(root));

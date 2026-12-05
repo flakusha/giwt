@@ -117,7 +117,12 @@ export async function gitPassthrough(args: string[], config: WorktreeConfig): Pr
     ? rest.filter((a) => a !== ALLOW_AUTHOR_OVERRIDE_FLAG)
     : rest;
 
-  const policy = await applyTrailerPolicy(passArgs, verdict.subcommand, config, rec);
+  const policy = await applyTrailerPolicy({
+    args: passArgs,
+    subcommand: verdict.subcommand,
+    config,
+    rec,
+  });
   if (policy.violation !== null) {
     log("error", `git blocked: ${policy.violation}`);
     raw(`  refused: git ${rest.join(" ")}`);
@@ -145,19 +150,26 @@ export async function gitPassthrough(args: string[], config: WorktreeConfig): Pr
   // runlog captures are intentionally left in place).
   removeTempFiles(policy.tempFiles);
 
-  captureOutput(rec, exit, out, err);
+  captureOutput({ rec, exit, out, err });
   rec?.event(
     `git:${verdict.subcommand}`,
     exit === 0 ? "ok" : "fail",
     `exit=${exit} stdout=${out.length}B stderr=${err.length}B`,
   );
-  writeConsole(rtkMode, verdict.subcommand, execArgs, config, out, err);
+  writeConsole({ rtkMode, subcommand: verdict.subcommand, execArgs, config, out, err });
   // Non-zero only: dispatch already records 0 when the handler returns clean.
   if (exit !== 0) process.exitCode = exit;
 }
 
+interface CaptureOutputOpts {
+  rec: RunRecorder | null;
+  exit: number;
+  out: string;
+  err: string;
+}
+
 /** Full raw evidence: one capture file with exit code, stdout, stderr. */
-function captureOutput(rec: RunRecorder | null, exit: number, out: string, err: string): void {
+function captureOutput({ rec, exit, out, err }: CaptureOutputOpts): void {
   if (rec === null) return;
   try {
     writeFileSync(
@@ -167,18 +179,20 @@ function captureOutput(rec: RunRecorder | null, exit: number, out: string, err: 
   } catch { /* best-effort evidence */ }
 }
 
+interface WriteConsoleOpts {
+  rtkMode: string;
+  subcommand: string;
+  execArgs: readonly string[];
+  config: WorktreeConfig;
+  out: string;
+  err: string;
+}
+
 /**
  * Console output: rtk compact form for read-only subcommands when rtk is
  * available; raw bytes otherwise. stderr always passes through verbatim.
  */
-function writeConsole(
-  rtkMode: string,
-  subcommand: string,
-  execArgs: readonly string[],
-  config: WorktreeConfig,
-  out: string,
-  err: string,
-): void {
+function writeConsole({ rtkMode, subcommand, execArgs, config, out, err }: WriteConsoleOpts): void {
   let printed = false;
   if (rtkMode !== "off" && RTK_DISPLAY_SUBCOMMANDS[subcommand]) {
     const rtkBin = Bun.which("rtk");

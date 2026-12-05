@@ -51,8 +51,14 @@ function captureOutput(): { lines: () => string; restore: () => void; } {
   };
 }
 
+interface AgedOpts {
+  relative: string;
+  content: string;
+  ageDays: number;
+}
+
 /** Write a file under the worktree scratchpad and backdate it by `ageDays`. */
-function aged(relative: string, content: string, ageDays: number): string {
+function aged({ relative, content, ageDays }: AgedOpts): string {
   const path = join(wtPath, DEFAULT_SETTINGS.scratch.root, relative);
   mkdirSync(join(path, ".."), { recursive: true });
   writeFileSync(path, content);
@@ -93,11 +99,15 @@ afterEach(() => {
 
 describe("finalize scratchpad prune", () => {
   test("deletes candidates the shared scanner selects and keeps the rest", () => {
-    const staleReport = aged("check-report-old.json", "{}".repeat(300), 30);
-    const freshReport = aged("check-report-fresh.json", "{}", 0);
+    const staleReport = aged({
+      relative: "check-report-old.json",
+      content: "{}".repeat(300),
+      ageDays: 30,
+    });
+    const freshReport = aged({ relative: "check-report-fresh.json", content: "{}", ageDays: 0 });
     // checkReportKeep=20, so two root reports are both inside the cap.
-    const staleTmp = aged("leftover.tmp", "x".repeat(100), 30);
-    const freshTmp = aged("in-flight.tmp", "x", 0);
+    const staleTmp = aged({ relative: "leftover.tmp", content: "x".repeat(100), ageDays: 30 });
+    const freshTmp = aged({ relative: "in-flight.tmp", content: "x", ageDays: 0 });
 
     const out = run();
 
@@ -110,7 +120,7 @@ describe("finalize scratchpad prune", () => {
   });
 
   test("reports bytes freed and counts them in the result", () => {
-    aged("big.tmp", "x".repeat(4096), 30);
+    aged({ relative: "big.tmp", content: "x".repeat(4096), ageDays: 30 });
     const result = pruneWorktreeScratch({ wtPath, config, dryRun: false });
     expect(result.existed).toBe(true);
     expect(result.freedCount).toBe(1);
@@ -119,7 +129,7 @@ describe("finalize scratchpad prune", () => {
   });
 
   test("--dry-run reports the plan and deletes nothing", () => {
-    const stale = aged("leftover.tmp", "x".repeat(2048), 30);
+    const stale = aged({ relative: "leftover.tmp", content: "x".repeat(2048), ageDays: 30 });
     const out = run({ dryRun: true });
     expect(out).toContain("--prune-dry-run — scratchpad left untouched");
     expect(out).toContain("1 artifact(s)");
@@ -133,7 +143,7 @@ describe("finalize scratchpad prune", () => {
   });
 
   test("names the bytes the four scratch classes do not cover instead of pruning them", () => {
-    aged("leftover.tmp", "x", 30);
+    aged({ relative: "leftover.tmp", content: "x", ageDays: 30 });
     const runDir = join(wtPath, DEFAULT_SETTINGS.scratch.root, "run-1234-mv5abcde");
     mkdirSync(runDir, { recursive: true });
     writeFileSync(join(runDir, "test.log"), "x".repeat(8192));
@@ -227,9 +237,9 @@ describe("finalize scratchpad prune", () => {
 
   test("deletes a candidate directory recursively", () => {
     const scratch = join(wtPath, DEFAULT_SETTINGS.scratch.root);
-    aged("cov-older/lcov.info", "z".repeat(1024), 40);
-    aged("cov-repro/lcov.info", "x".repeat(4096), 30);
-    aged("cov-repro/nested/second.info", "y".repeat(2048), 30);
+    aged({ relative: "cov-older/lcov.info", content: "z".repeat(1024), ageDays: 40 });
+    aged({ relative: "cov-repro/lcov.info", content: "x".repeat(4096), ageDays: 30 });
+    aged({ relative: "cov-repro/nested/second.info", content: "y".repeat(2048), ageDays: 30 });
     // The lcov class ranks DIRECTORIES by mtime, and writing inside them just
     // bumped both to "now" — order them explicitly.
     const at = (days: number): number => (Date.now() - days * DAY_MS) / 1000;
@@ -244,7 +254,7 @@ describe("finalize scratchpad prune", () => {
 
     // A third, older dir pushes cov-older past the cap: the whole DIRECTORY
     // goes, nested contents included, and only that directory.
-    aged("cov-ancient/lcov.info", "w".repeat(512), 50);
+    aged({ relative: "cov-ancient/lcov.info", content: "w".repeat(512), ageDays: 50 });
     utimesSync(join(scratch, "cov-ancient"), at(50), at(50));
     const after = pruneWorktreeScratch({ wtPath, config, dryRun: false });
 
@@ -258,7 +268,7 @@ describe("finalize scratchpad prune", () => {
   test("a candidate it cannot delete is recorded, not thrown", () => {
     if (process.getuid?.() === 0) return; // root ignores the mode bits
     const scratchDir = join(wtPath, DEFAULT_SETTINGS.scratch.root);
-    const stale = aged("locked/old.tmp", "x".repeat(1024), 30);
+    const stale = aged({ relative: "locked/old.tmp", content: "x".repeat(1024), ageDays: 30 });
     chmodSync(join(scratchDir, "locked"), 0o500); // no write bit on the parent
 
     let result;
@@ -275,7 +285,7 @@ describe("finalize scratchpad prune", () => {
   });
 
   test("reports the bytes freed in the run record", () => {
-    aged("report/leftover.tmp", "x".repeat(2048), 30);
+    aged({ relative: "report/leftover.tmp", content: "x".repeat(2048), ageDays: 30 });
     const recorder = beginRun(config, "finalize", ["feature"], null, "feature");
     expect(recorder).not.toBeNull();
     try {

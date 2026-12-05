@@ -90,7 +90,15 @@ afterEach(() => {
 
 describe("staging guard: squash path", () => {
   it("passes when author matches", () => {
-    const result = executeStagingMerge("feature", "squash", false, config, "dev", false, []);
+    const result = executeStagingMerge({
+      branch: "feature",
+      mergeStrategy: "squash",
+      force: false,
+      config,
+      targetBranch: "dev",
+      alreadyMerged: false,
+      args: [],
+    });
     expect(result).not.toBeNull();
   });
 
@@ -104,7 +112,15 @@ describe("staging guard: squash path", () => {
     const errSpy = spyOn(process.stderr, "write").mockImplementation(() => true);
     let output = "";
     try {
-      executeStagingMerge("feature", "squash", false, config, "dev", false, []);
+      executeStagingMerge({
+        branch: "feature",
+        mergeStrategy: "squash",
+        force: false,
+        config,
+        targetBranch: "dev",
+        alreadyMerged: false,
+        args: [],
+      });
       expect.unreachable("should have exited");
     } catch (e) {
       expect((e as Error).message).toBe("__exit__:1");
@@ -120,15 +136,15 @@ describe("staging guard: squash path", () => {
 
   it("allows override with flag", () => {
     git(["config", "user.email", "gate@example.com"]);
-    const result = executeStagingMerge(
-      "feature",
-      "squash",
-      false,
+    const result = executeStagingMerge({
+      branch: "feature",
+      mergeStrategy: "squash",
+      force: false,
       config,
-      "dev",
-      false,
-      ["--allow-author-override"],
-    );
+      targetBranch: "dev",
+      alreadyMerged: false,
+      args: ["--allow-author-override"],
+    });
     expect(result).not.toBeNull();
   });
 });
@@ -137,7 +153,15 @@ describe("staging guard: direct merge path", () => {
   it("passes when author matches", () => {
     const restore = mockVerifyCommit();
     try {
-      const result = executeStagingMerge("feature", "direct", true, config, "dev", false, []);
+      const result = executeStagingMerge({
+        branch: "feature",
+        mergeStrategy: "direct",
+        force: true,
+        config,
+        targetBranch: "dev",
+        alreadyMerged: false,
+        args: [],
+      });
       expect(result).not.toBeNull();
     } finally {
       restore();
@@ -154,7 +178,15 @@ describe("staging guard: direct merge path", () => {
     const errSpy = spyOn(process.stderr, "write").mockImplementation(() => true);
     let output = "";
     try {
-      executeStagingMerge("feature", "direct", true, config, "dev", false, []);
+      executeStagingMerge({
+        branch: "feature",
+        mergeStrategy: "direct",
+        force: true,
+        config,
+        targetBranch: "dev",
+        alreadyMerged: false,
+        args: [],
+      });
       expect.unreachable("should have exited");
     } catch (e) {
       expect((e as Error).message).toBe("__exit__:1");
@@ -172,15 +204,15 @@ describe("staging guard: direct merge path", () => {
     git(["config", "user.email", "gate@example.com"]);
     const restore = mockVerifyCommit();
     try {
-      const result = executeStagingMerge(
-        "feature",
-        "direct",
-        true,
+      const result = executeStagingMerge({
+        branch: "feature",
+        mergeStrategy: "direct",
+        force: true,
         config,
-        "dev",
-        false,
-        ["--allow-author-override"],
-      );
+        targetBranch: "dev",
+        alreadyMerged: false,
+        args: ["--allow-author-override"],
+      });
       expect(result).not.toBeNull();
     } finally {
       restore();
@@ -199,7 +231,15 @@ describe("staging guard: rebase strategy (single pre-mutation guard)", () => {
     const errSpy = spyOn(process.stderr, "write").mockImplementation(() => true);
     let output = "";
     try {
-      executeStagingMerge("feature", "rebase", false, config, "dev", false, []);
+      executeStagingMerge({
+        branch: "feature",
+        mergeStrategy: "rebase",
+        force: false,
+        config,
+        targetBranch: "dev",
+        alreadyMerged: false,
+        args: [],
+      });
       expect.unreachable("should have exited");
     } catch (e) {
       expect((e as Error).message).toBe("__exit__:1");
@@ -220,7 +260,15 @@ describe("staging guard: rebase strategy (single pre-mutation guard)", () => {
     );
     const errSpy = spyOn(process.stderr, "write").mockImplementation(() => true);
     try {
-      executeStagingMerge("feature", "rebase", false, config, "dev", false, []);
+      executeStagingMerge({
+        branch: "feature",
+        mergeStrategy: "rebase",
+        force: false,
+        config,
+        targetBranch: "dev",
+        alreadyMerged: false,
+        args: [],
+      });
       expect.unreachable("should have exited");
     } catch {
       // expected — the guard refuses before any mutation
@@ -240,7 +288,15 @@ describe("staging guard: rebase strategy (single pre-mutation guard)", () => {
   });
 
   it("passes when author matches and leaves no squash msg file behind", () => {
-    const result = executeStagingMerge("feature", "rebase", false, config, "dev", false, []);
+    const result = executeStagingMerge({
+      branch: "feature",
+      mergeStrategy: "rebase",
+      force: false,
+      config,
+      targetBranch: "dev",
+      alreadyMerged: false,
+      args: [],
+    });
     expect(result).not.toBeNull();
     // The squash scratch msg file lives inside the staging worktree — it
     // must never appear in the main repo's .git (leak invariant).
@@ -271,7 +327,15 @@ describe("staging guard: rebase strategy (single pre-mutation guard)", () => {
       }) as never,
     );
     try {
-      executeStagingMerge("feature", "rebase", false, config, "dev", false, []);
+      executeStagingMerge({
+        branch: "feature",
+        mergeStrategy: "rebase",
+        force: false,
+        config,
+        targetBranch: "dev",
+        alreadyMerged: false,
+        args: [],
+      });
       expect.unreachable("should have exited");
     } catch (e) {
       expect((e as Error).message).toBe("__exit__:1");

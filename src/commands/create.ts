@@ -41,7 +41,7 @@ export async function execute(args: string[], config: WorktreeConfig): Promise<v
   try {
     gitSync(config.repoRoot, "rev-parse", "--verify", branch);
   } catch {
-    if (!(await recoverDeletedBranch(config, wtPath, branch))) {
+    if (!(await recoverDeletedBranch({ config, wtPath, branch }))) {
       reportMissingBranch(branch, config);
       process.exit(1);
     }
@@ -93,11 +93,17 @@ export async function execute(args: string[], config: WorktreeConfig): Promise<v
   });
 
   if (tickets !== undefined || scope !== undefined) {
-    applyScopedTickets(config, wtPath, scope, tickets ?? []);
+    applyScopedTickets({ config, wtPath, scope, ticketIds: tickets ?? [] });
   }
 
   log("success", `Created: ${wtPath}`);
   outcomeLine(true, `created ${wtPath}`);
+}
+
+interface RecoverDeletedBranchOpts {
+  config: WorktreeConfig;
+  wtPath: string;
+  branch: string;
 }
 
 /**
@@ -109,9 +115,7 @@ export async function execute(args: string[], config: WorktreeConfig): Promise<v
  * registry ends up clean even when the caller still errors out.
  */
 async function recoverDeletedBranch(
-  config: WorktreeConfig,
-  wtPath: string,
-  branch: string,
+  { config, wtPath, branch }: RecoverDeletedBranchOpts,
 ): Promise<boolean> {
   const registration = await registrationFor(config.repoRoot, wtPath);
   if (!registration || hasWorktreeDir(wtPath)) return false;

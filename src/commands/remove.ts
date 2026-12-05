@@ -32,7 +32,7 @@ export async function execute(args: string[], config: WorktreeConfig): Promise<v
   }
 
   if (branchOnly) {
-    removeBranchOnly(target, force, config);
+    removeBranchOnly({ branch: target, force, config });
     return;
   }
 
@@ -161,12 +161,18 @@ function branchMerged(branch: string, config: WorktreeConfig): boolean {
   return probe.exitCode === 0;
 }
 
+interface RemoveBranchOnlyOpts {
+  branch: string;
+  force: boolean;
+  config: WorktreeConfig;
+}
+
 /** `giwt remove <branch> --branch-only` — delete a branch without a
  * worktree (the worktree was already removed by some earlier step).
  * Unmerged branches are refused unless --force; the tip SHA is always
  * reported with an fsck-based recovery command (the branch reflog is
  * deleted along with the ref). */
-function removeBranchOnly(branch: string, force: boolean, config: WorktreeConfig): void {
+function removeBranchOnly({ branch, force, config }: RemoveBranchOnlyOpts): void {
   const wtPath = resolve(config.treeDir, branchToPath(branch));
   if (hasWorktreeDir(wtPath)) {
     log(

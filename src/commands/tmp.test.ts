@@ -61,10 +61,16 @@ function makeRoot(): string {
   return root;
 }
 
+interface MakeAgedOpts {
+  name: string;
+  ageHours: number;
+  files?: number;
+}
+
 /** Aged fixture dir: created, backdated — dir AND children (the walker
  *  sizes mtime as the recursive max, so one fresh child would undo the
  *  age). */
-function makeAged(name: string, ageHours: number, files = 1): string {
+function makeAged({ name, ageHours, files = 1 }: MakeAgedOpts): string {
   const dir = join(root, name);
   mkdirSync(dir);
   const old = new Date(Date.now() - ageHours * HOUR);
@@ -148,11 +154,11 @@ describe("validateTmpRoot", () => {
 describe("scanTmp gates", () => {
   test("prefix/age/type gates split candidates from skips", () => {
     makeRoot();
-    makeAged("fix-old", 8);
-    makeAged("fix-fresh", 1); // age gate
-    makeAged("other-old", 8); // prefix gate
-    makeAged("wt-modules-abc123", 8); // default family: candidate
-    makeAged("giwt-git-msg-42-1690000000", 8); // default family: candidate
+    makeAged({ name: "fix-old", ageHours: 8 });
+    makeAged({ name: "fix-fresh", ageHours: 1 }); // age gate
+    makeAged({ name: "other-old", ageHours: 8 }); // prefix gate
+    makeAged({ name: "wt-modules-abc123", ageHours: 8 }); // default family: candidate
+    makeAged({ name: "giwt-git-msg-42-1690000000", ageHours: 8 }); // default family: candidate
     symlinkSync("/etc", join(root, "fix-link")); // type gate (symlink)
     writeFileSync(join(root, "fix-file"), "data");
     utimesSync(
@@ -182,7 +188,7 @@ describe("scanTmp gates", () => {
 
   test("symlinks are type-skipped and never sized via their target", () => {
     makeRoot();
-    makeAged("fix-a", 8);
+    makeAged({ name: "fix-a", ageHours: 8 });
     symlinkSync("/etc", join(root, "fix-deep-link"));
     const scan = scanTmp(root, { prefixes: ["fix-"], maxAgeHours: 6 });
     // /etc holds far more than our 10-byte fixture — if the walker followed
@@ -195,7 +201,7 @@ describe("scanTmp gates", () => {
 describe("deleteTmpCandidate revalidation", () => {
   test("refuses an entry replaced by a symlink after the scan", () => {
     makeRoot();
-    const dir = makeAged("fix-old", 8);
+    const dir = makeAged({ name: "fix-old", ageHours: 8 });
     const entry = { name: "fix-old", path: dir, bytes: 10, ageMs: 8 * HOUR, kind: "dir" as const };
     rmSync(dir, { recursive: true });
     symlinkSync("/etc", dir);
@@ -205,7 +211,7 @@ describe("deleteTmpCandidate revalidation", () => {
 
   test("deletes a plain stale dir", () => {
     makeRoot();
-    const dir = makeAged("fix-old", 8);
+    const dir = makeAged({ name: "fix-old", ageHours: 8 });
     deleteTmpCandidate(
       { name: "fix-old", path: dir, bytes: 10, ageMs: 8 * HOUR, kind: "dir" },
       root,
@@ -215,7 +221,7 @@ describe("deleteTmpCandidate revalidation", () => {
 
   test("throws on an entry that vanished since the scan", () => {
     makeRoot();
-    const dir = makeAged("fix-old", 8);
+    const dir = makeAged({ name: "fix-old", ageHours: 8 });
     rmSync(dir, { recursive: true });
     expect(() =>
       deleteTmpCandidate(
@@ -227,7 +233,7 @@ describe("deleteTmpCandidate revalidation", () => {
 
   test("refuses an entry replaced by a symlink pointing inside root", () => {
     makeRoot();
-    const target = makeAged("fix-target", 8);
+    const target = makeAged({ name: "fix-target", ageHours: 8 });
     const link = join(root, "fix-old");
     symlinkSync(target, link);
     // realpath stays under root, so the realpath gate passes — the plain
@@ -243,7 +249,7 @@ describe("deleteTmpCandidate revalidation", () => {
 
   test("owner gate: entries of another uid are skipped, never candidates", () => {
     makeRoot();
-    makeAged("fix-old", 8);
+    makeAged({ name: "fix-old", ageHours: 8 });
     const realUid = process.getuid?.() ?? 0;
     const spy = spyOn(process, "getuid").mockReturnValue((realUid ?? 0) + 1);
     try {
@@ -257,7 +263,7 @@ describe("deleteTmpCandidate revalidation", () => {
 
   test("delete-time owner recheck refuses an entry whose uid changed", () => {
     makeRoot();
-    const dir = makeAged("fix-old", 8);
+    const dir = makeAged({ name: "fix-old", ageHours: 8 });
     const realUid = process.getuid?.() ?? 0;
     const spy = spyOn(process, "getuid").mockReturnValue((realUid ?? 0) + 1);
     try {
@@ -277,7 +283,7 @@ describe("deleteTmpCandidate revalidation", () => {
 describe("giwt tmp handler", () => {
   test("dry-run default: plan printed, nothing deleted", async () => {
     makeRoot();
-    const dir = makeAged("fix-old", 8);
+    const dir = makeAged({ name: "fix-old", ageHours: 8 });
     const out = capture();
     try {
       await tmp([], makeConfig({ root, prefixes: ["fix-"], maxAgeHours: 6 }));
@@ -291,9 +297,9 @@ describe("giwt tmp handler", () => {
 
   test("--apply deletes only gated candidates and reports freed bytes", async () => {
     makeRoot();
-    const old = makeAged("fix-old", 8);
-    const fresh = makeAged("fix-fresh", 1);
-    const foreign = makeAged("keep-me", 8);
+    const old = makeAged({ name: "fix-old", ageHours: 8 });
+    const fresh = makeAged({ name: "fix-fresh", ageHours: 1 });
+    const foreign = makeAged({ name: "keep-me", ageHours: 8 });
     const out = capture();
     try {
       await tmp(["--apply"], makeConfig({ root, prefixes: ["fix-"], maxAgeHours: 6 }));
@@ -308,7 +314,7 @@ describe("giwt tmp handler", () => {
 
   test("--json payload carries candidate and mount facts", async () => {
     makeRoot();
-    makeAged("fix-old", 8);
+    makeAged({ name: "fix-old", ageHours: 8 });
     const out = capture();
     try {
       await tmp(["--json"], makeConfig({ root, prefixes: ["fix-"], maxAgeHours: 6 }));
@@ -384,7 +390,7 @@ describe("giwt tmp handler", () => {
 
   test("--max-age-hours 0 makes fresh entries eligible", async () => {
     makeRoot();
-    const fresh = makeAged("fix-fresh", 0);
+    const fresh = makeAged({ name: "fix-fresh", ageHours: 0 });
     const out = capture();
     try {
       await tmp(
@@ -399,7 +405,7 @@ describe("giwt tmp handler", () => {
 
   test("--verbose lists candidate paths with ages", async () => {
     makeRoot();
-    makeAged("fix-old", 8);
+    makeAged({ name: "fix-old", ageHours: 8 });
     const out = capture();
     try {
       await tmp(
@@ -415,7 +421,7 @@ describe("giwt tmp handler", () => {
 
   test("--emoji prints one 🧹 summary line", async () => {
     makeRoot();
-    makeAged("fix-old", 8);
+    makeAged({ name: "fix-old", ageHours: 8 });
     const out = capture();
     try {
       await tmp(["--emoji"], makeConfig({ root, prefixes: ["fix-"], maxAgeHours: 6 }));
@@ -428,8 +434,8 @@ describe("giwt tmp handler", () => {
 
   test("--apply collects per-candidate failures, exits 1, keeps going", async () => {
     makeRoot();
-    const doomed = makeAged("fix-old", 8);
-    const survivor = makeAged("fix-also-old", 8);
+    const doomed = makeAged({ name: "fix-old", ageHours: 8 });
+    const survivor = makeAged({ name: "fix-also-old", ageHours: 8 });
     // A write-protected dir makes rmSync fail (EACCES on the child unlink)
     // while the sibling candidate still deletes — the per-candidate
     // collect-and-continue contract.
@@ -457,7 +463,7 @@ describe("giwt tmp handler", () => {
 
   test("--emoji marks a failed apply with ❌", async () => {
     makeRoot();
-    const doomed = makeAged("fix-old", 8);
+    const doomed = makeAged({ name: "fix-old", ageHours: 8 });
     chmodSync(doomed, 0o555);
     const out = capture();
     try {
@@ -472,7 +478,7 @@ describe("giwt tmp handler", () => {
 
   test("multiple output flags warn and pick by precedence", async () => {
     makeRoot();
-    makeAged("fix-old", 8);
+    makeAged({ name: "fix-old", ageHours: 8 });
     const errChunks: string[] = [];
     const errSpy = spyOn(process.stderr, "write").mockImplementation((chunk: unknown): boolean => {
       errChunks.push(String(chunk));

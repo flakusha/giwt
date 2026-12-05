@@ -135,14 +135,18 @@ function printPlan(scan: ScratchScan, verbose: boolean): void {
   raw(`   total: ${scan.totalCandidateCount} file(s), ${humanBytes(scan.totalCandidateBytes)}`);
 }
 
+interface MachinePayloadOpts {
+  scan: ScratchScan;
+  apply: boolean;
+  freedBytes: number;
+  freedCount: number;
+  failures: DeleteFailure[];
+}
+
 /** Machine payload (single object record; renderRecords serializes per
  *  --json/--toml/--emoji). Same facts as the old --json-only payload. */
 function machinePayload(
-  scan: ScratchScan,
-  apply: boolean,
-  freedBytes: number,
-  freedCount: number,
-  failures: DeleteFailure[],
+  { scan, apply, freedBytes, freedCount, failures }: MachinePayloadOpts,
 ): Record<string, unknown> {
   return {
     root: scan.root,
@@ -240,9 +244,15 @@ export async function clean(args: string[], config: WorktreeConfig): Promise<voi
     }`;
     activeRun()?.outcome({ clean: drySummary });
     if (opts.format !== "human") {
-      raw(renderRecords(machinePayload(scan, false, 0, 0, []), opts.format, {
-        emoji: cleanEmoji,
-      }));
+      raw(
+        renderRecords(
+          machinePayload({ scan, apply: false, freedBytes: 0, freedCount: 0, failures: [] }),
+          opts.format,
+          {
+            emoji: cleanEmoji,
+          },
+        ),
+      );
     } else {
       printPlan(scan, opts.verbose);
       log("info", "Dry-run only — pass --apply to delete these artifacts");
@@ -252,12 +262,13 @@ export async function clean(args: string[], config: WorktreeConfig): Promise<voi
   }
 
   const applied = applyPlan(scan);
+  const { freedBytes, freedCount, failures } = applied;
   const summary = `freed ${humanBytes(applied.freedBytes)} across ${applied.freedCount} artifact(s)`
     + (applied.failures.length > 0 ? ` (${applied.failures.length} failed)` : "");
   activeRun()?.outcome({ clean: summary });
   if (opts.format !== "human") {
     raw(renderRecords(
-      machinePayload(scan, true, applied.freedBytes, applied.freedCount, applied.failures),
+      machinePayload({ scan, apply: true, freedBytes, freedCount, failures }),
       opts.format,
       { emoji: cleanEmoji },
     ));

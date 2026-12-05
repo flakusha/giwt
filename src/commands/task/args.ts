@@ -54,7 +54,13 @@ function requireValue(token: string, value: string | undefined): string {
   return value;
 }
 
-function parseCount(token: string, value: string | undefined, min: number): number {
+interface ParseCountOpts {
+  token: string;
+  value: string | undefined;
+  min: number;
+}
+
+function parseCount({ token, value, min }: ParseCountOpts): number {
   const n = value === undefined ? NaN : Number(value);
   if (!Number.isInteger(n) || n < min) {
     throw new TaskArgError(
@@ -153,17 +159,17 @@ export function parseTaskArgs(args: string[]): TaskFlags {
       }
       case "-j":
       case "--jobs":
-        flags.jobs = parseCount(token, nextValue(), 0);
+        flags.jobs = parseCount({ token, value: nextValue(), min: 0 });
         break;
       case "-a":
       case "--agents":
-        flags.agents = parseCount(token, nextValue(), -1);
+        flags.agents = parseCount({ token, value: nextValue(), min: -1 });
         break;
       case "--good":
-        flags.good = parseCount(token, nextValue(), 0);
+        flags.good = parseCount({ token, value: nextValue(), min: 0 });
         break;
       case "--fast":
-        flags.fast = parseCount(token, nextValue(), 0);
+        flags.fast = parseCount({ token, value: nextValue(), min: 0 });
         break;
       case "-g":
       case "--gates":

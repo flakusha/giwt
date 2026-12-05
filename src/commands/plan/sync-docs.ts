@@ -44,7 +44,13 @@ async function collectMdFiles(dir: string, prefix = ""): Promise<string[]> {
   return files.sort();
 }
 
-async function writeRootIndex(outDir: string, mdFiles: string[], subdirs: string[]): Promise<void> {
+interface WriteRootIndexOpts {
+  outDir: string;
+  mdFiles: string[];
+  subdirs: string[];
+}
+
+async function writeRootIndex({ outDir, mdFiles, subdirs }: WriteRootIndexOpts): Promise<void> {
   const lines = ["# Plan Index", ""];
   const topLevel = mdFiles.filter((rel) => !rel.includes("/"));
   if (topLevel.length > 0) {
@@ -56,7 +62,13 @@ async function writeRootIndex(outDir: string, mdFiles: string[], subdirs: string
   await writeFile(join(outDir, "index.md"), lines.join("\n"));
 }
 
-async function writeDirIndex(outDir: string, dir: string, mdFiles: string[]): Promise<void> {
+interface WriteDirIndexOpts {
+  outDir: string;
+  dir: string;
+  mdFiles: string[];
+}
+
+async function writeDirIndex({ outDir, dir, mdFiles }: WriteDirIndexOpts): Promise<void> {
   const title = DIR_TITLES[dir] ?? dir;
   const lines = [`# ${title}`, ""];
   for (const rel of mdFiles) {
@@ -94,12 +106,12 @@ export async function runSyncDocs(args: string[], config: WorktreeConfig): Promi
     const children = mdFiles.filter((rel) => rel.startsWith(`${entry.name}/`));
     if (children.length > 0) {
       subdirs.push(entry.name);
-      await writeDirIndex(outDir, entry.name, children);
+      await writeDirIndex({ outDir, dir: entry.name, mdFiles: children });
     }
   }
   subdirs.sort();
 
-  await writeRootIndex(outDir, mdFiles, subdirs);
+  await writeRootIndex({ outDir, mdFiles, subdirs });
   log(
     "success",
     `synced ${mdFiles.length} markdown files to docs/plan-gen/ (${subdirs.length + 1} index pages)`,

@@ -46,7 +46,13 @@ function bucketOf(value: string): string {
   return (MATRIX_COLUMNS as readonly string[]).includes(n) ? n : "other";
 }
 
-function normalizeEpics(check: boolean, epicsDir: string, aliases: Record<string, string>): Tally {
+interface NormalizeEpicsOpts {
+  check: boolean;
+  epicsDir: string;
+  aliases: Record<string, string>;
+}
+
+function normalizeEpics({ check, epicsDir, aliases }: NormalizeEpicsOpts): Tally {
   const tally: Tally = new Map();
   if (!existsSync(epicsDir)) return tally;
   for (const file of readdirSync(epicsDir).sort()) {
@@ -85,12 +91,14 @@ interface IndexResult {
   columns: string[];
 }
 
-function normalizeIndex(
-  check: boolean,
-  repoRoot: string,
-  indexPath: string,
-  aliases: Record<string, string>,
-): IndexResult {
+interface NormalizeIndexOpts {
+  check: boolean;
+  repoRoot: string;
+  indexPath: string;
+  aliases: Record<string, string>;
+}
+
+function normalizeIndex({ check, repoRoot, indexPath, aliases }: NormalizeIndexOpts): IndexResult {
   const changes: Tally = new Map();
   const unresolved: Tally = new Map();
   const ticketsDir = ticketsDirOf(indexPath);
@@ -143,7 +151,13 @@ function normalizeIndex(
   };
 }
 
-function report(title: string, tally: Tally, note = ""): void {
+interface ReportOpts {
+  title: string;
+  tally: Tally;
+  note?: string;
+}
+
+function report({ title, tally, note = "" }: ReportOpts): void {
   raw(`\n${title}`);
   if (tally.size === 0) {
     raw("  (nothing to do — already canonical)");
@@ -174,16 +188,16 @@ export async function runNormalizeStatuses(args: string[], config: WorktreeConfi
     `plan status normalize — ${check ? "check only" : "applying"} (root: ${config.worktreeRoot})`,
   );
 
-  const epics = normalizeEpics(check, epicsDir, aliases);
-  const index = normalizeIndex(check, config.repoRoot, indexPath, aliases);
+  const epics = normalizeEpics({ check, epicsDir, aliases });
+  const index = normalizeIndex({ check, repoRoot: config.repoRoot, indexPath, aliases });
 
-  report("=== EPIC headers (.plan/epics/*.md) ===", epics);
-  report("=== TICKET index (.plan/tickets/index.json) ===", index.changes);
-  report(
-    "=== UNRESOLVED — in neither vocabulary, left untouched ===",
-    index.unresolved,
-    "\n  add a [status.aliases] entry in giwt.toml to settle these",
-  );
+  report({ title: "=== EPIC headers (.plan/epics/*.md) ===", tally: epics });
+  report({ title: "=== TICKET index (.plan/tickets/index.json) ===", tally: index.changes });
+  report({
+    title: "=== UNRESOLVED — in neither vocabulary, left untouched ===",
+    tally: index.unresolved,
+    note: "\n  add a [status.aliases] entry in giwt.toml to settle these",
+  });
   if (index.columns.length > 0) {
     raw("\n=== feature-matrix columns after this run ===\n" + index.columns.join("\n"));
   }

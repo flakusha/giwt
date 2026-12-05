@@ -31,11 +31,13 @@ import { gitConfigSet } from "../../utils/config-writes.ts";
 import { gitSyncQuiet } from "../../utils/git.ts";
 import { log, raw } from "../../utils/output.ts";
 
-export function collectFiles(
-  report: ProjectReport,
-  opts: DoctorOptions,
-  filter: Set<string> | null,
-): GeneratedFile[] {
+interface CollectFilesOpts {
+  report: ProjectReport;
+  opts: DoctorOptions;
+  filter: Set<string> | null;
+}
+
+export function collectFiles({ report, opts, filter }: CollectFilesOpts): GeneratedFile[] {
   const ctx = { report, options: opts };
   const out: GeneratedFile[] = [];
   const accept = (id: string, files: GeneratedFile[]): void => {

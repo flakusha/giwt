@@ -54,7 +54,13 @@ function writeIndex(
   writeIndexStamp(indexPath);
 }
 
-function createExtidIssue(root: string, extid: string, title: string): string {
+interface CreateExtidIssueOpts {
+  root: string;
+  extid: string;
+  title: string;
+}
+
+function createExtidIssue({ root, extid, title }: CreateExtidIssueOpts): string {
   const out = execFileSync("git", ["-C", root, "issue", "create", `${extid}: ${title}`], {
     encoding: "utf8",
   });
@@ -112,9 +118,9 @@ async function run(args: string[], config: WorktreeConfig): Promise<Captured> {
 describe("search", () => {
   it("human output: one line per hit, context lines dropped, title not repeated", async () => {
     const config = makeConfig();
-    createExtidIssue(config.repoRoot, "TASK-alpha", "searchable alpha");
-    createExtidIssue(config.repoRoot, "TASK-beta", "searchable beta");
-    createExtidIssue(config.repoRoot, "TASK-gamma", "unrelated note");
+    createExtidIssue({ root: config.repoRoot, extid: "TASK-alpha", title: "searchable alpha" });
+    createExtidIssue({ root: config.repoRoot, extid: "TASK-beta", title: "searchable beta" });
+    createExtidIssue({ root: config.repoRoot, extid: "TASK-gamma", title: "unrelated note" });
 
     const cap = await run(["searchable"], config);
     expect(cap.exits).toEqual([]);
@@ -131,7 +137,11 @@ describe("search", () => {
 
   it("--json emits an array of hit records", async () => {
     const config = makeConfig();
-    const hash = createExtidIssue(config.repoRoot, "TASK-json", "findable json");
+    const hash = createExtidIssue({
+      root: config.repoRoot,
+      extid: "TASK-json",
+      title: "findable json",
+    });
 
     const cap = await run(["findable", "--json"], config);
     const hits = JSON.parse(cap.out) as Array<Record<string, unknown>>;
@@ -142,7 +152,7 @@ describe("search", () => {
 
   it("--toml round-trips through Bun.TOML.parse", async () => {
     const config = makeConfig();
-    createExtidIssue(config.repoRoot, "TASK-toml", "findable toml");
+    createExtidIssue({ root: config.repoRoot, extid: "TASK-toml", title: "findable toml" });
 
     const cap = await run(["findable", "--toml"], config);
     const parsed = Bun.TOML.parse(cap.out) as {
@@ -155,8 +165,8 @@ describe("search", () => {
 
   it("--emoji: one line per hit with state glyph", async () => {
     const config = makeConfig();
-    createExtidIssue(config.repoRoot, "TASK-emo1", "findable one");
-    createExtidIssue(config.repoRoot, "TASK-emo2", "findable two");
+    createExtidIssue({ root: config.repoRoot, extid: "TASK-emo1", title: "findable one" });
+    createExtidIssue({ root: config.repoRoot, extid: "TASK-emo2", title: "findable two" });
 
     const cap = await run(["findable", "--emoji"], config);
     const lines = cap.out.split("\n").filter((l) => l !== "");
@@ -168,7 +178,11 @@ describe("search", () => {
 
   it("shows the related ticket file from the index in every output format", async () => {
     const config = makeConfig();
-    const hash = createExtidIssue(config.repoRoot, "TASK-file", "findable file");
+    const hash = createExtidIssue({
+      root: config.repoRoot,
+      extid: "TASK-file",
+      title: "findable file",
+    });
     writeIndex(config, {
       "TASK-FILE": {
         hash,
@@ -234,7 +248,7 @@ describe("search", () => {
 
   it("warns once when multiple output flags are given", async () => {
     const config = makeConfig();
-    createExtidIssue(config.repoRoot, "TASK-flags", "findable flags");
+    createExtidIssue({ root: config.repoRoot, extid: "TASK-flags", title: "findable flags" });
     const cap = await run(["findable", "--json", "--toml"], config);
     expect(cap.err).toContain("multiple output flags given — using --json");
     expect(JSON.parse(cap.out)).toHaveLength(1);

@@ -18,12 +18,16 @@ import { branchToSquashMessage, gpgMergeFlags } from "./merge";
 import { checkoutTargetInStaging, removeStaging, spawnGit } from "./staging-tree";
 import { setMergeInProgress } from "./state";
 
+interface SquashInStagingOpts {
+  branch: string;
+  config: WorktreeConfig;
+  stagingDir: string;
+  targetBranch: string;
+  newTip: string;
+}
+
 export function squashInStaging(
-  branch: string,
-  config: WorktreeConfig,
-  stagingDir: string,
-  targetBranch: string,
-  newTip: string,
+  { branch, config, stagingDir, targetBranch, newTip }: SquashInStagingOpts,
 ): string {
   // Real co-authors on the squashed commits survive the squash: the
   // conventional subject gains their deduplicated Co-Authored-By trailers
@@ -39,7 +43,13 @@ export function squashInStaging(
   checkoutTargetInStaging(stagingDir, targetBranch);
   const flags = gpgMergeFlags(config);
   const preHead = gitSyncQuiet(stagingDir, "rev-parse", "HEAD");
-  setMergeInProgress(stagingDir, branch, preHead, null, true);
+  setMergeInProgress({
+    repoRoot: stagingDir,
+    branch,
+    mergeHead: preHead,
+    stashLabel: null,
+    inProgress: true,
+  });
   const mergeResult = spawnGit(
     [...flags, "merge", newTip, "--squash", "-m", msg],
     stagingDir,
@@ -68,23 +78,39 @@ export function squashInStaging(
     raw(`  Nothing was merged — the target ref is untouched; re-run finalize to retry`);
     process.exit(1);
   }
-  setMergeInProgress(stagingDir, branch, preHead, null, false);
+  setMergeInProgress({
+    repoRoot: stagingDir,
+    branch,
+    mergeHead: preHead,
+    stashLabel: null,
+    inProgress: false,
+  });
   log("success", `Squash merged: ${baseMsg}`);
   return gitSync(stagingDir, "rev-parse", "HEAD");
 }
 
+interface DirectMergeInStagingOpts {
+  branch: string;
+  config: WorktreeConfig;
+  stagingDir: string;
+  targetBranch: string;
+  newTip: string;
+}
+
 export function directMergeInStaging(
-  branch: string,
-  config: WorktreeConfig,
-  stagingDir: string,
-  targetBranch: string,
-  newTip: string,
+  { branch, config, stagingDir, targetBranch, newTip }: DirectMergeInStagingOpts,
 ): string {
   log("info", `Step 5b: Direct merging into ${targetBranch} (staging)...`);
   checkoutTargetInStaging(stagingDir, targetBranch);
   const flags = gpgMergeFlags(config);
   const preHead = gitSyncQuiet(stagingDir, "rev-parse", "HEAD");
-  setMergeInProgress(stagingDir, branch, preHead, null, true);
+  setMergeInProgress({
+    repoRoot: stagingDir,
+    branch,
+    mergeHead: preHead,
+    stashLabel: null,
+    inProgress: true,
+  });
   const mergeResult = spawnGit(
     [
       ...flags,
@@ -97,7 +123,13 @@ export function directMergeInStaging(
     ],
     stagingDir,
   );
-  setMergeInProgress(stagingDir, branch, preHead, null, false);
+  setMergeInProgress({
+    repoRoot: stagingDir,
+    branch,
+    mergeHead: preHead,
+    stashLabel: null,
+    inProgress: false,
+  });
   if (mergeResult.exitCode !== 0) {
     // Abandon: abort the merge and discard staging. The branch is intact,
     // the target ref untouched, and dev was never involved — nothing to

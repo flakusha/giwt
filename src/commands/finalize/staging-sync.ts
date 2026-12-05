@@ -64,6 +64,12 @@ export function snapshotDevReadiness(
   return { ...base, onTarget: true };
 }
 
+interface SyncDevLazilyOpts {
+  config: WorktreeConfig;
+  targetBranch: string;
+  readiness: DevReadiness;
+}
+
 /**
  * Lazy sync using the pre-CAS readiness snapshot. Returns `synced` when the
  * dev checkout reflects the moved ref, and `blocked` when genuine
@@ -71,9 +77,7 @@ export function snapshotDevReadiness(
  * instead of reporting success.
  */
 export function syncDevLazily(
-  config: WorktreeConfig,
-  targetBranch: string,
-  readiness: DevReadiness,
+  { config, targetBranch, readiness }: SyncDevLazilyOpts,
 ): DevSyncResult {
   // Re-verify the checkout still sits on the target branch: the snapshot is
   // pre-CAS, and a checkout that moved elsewhere mid-merge would classify

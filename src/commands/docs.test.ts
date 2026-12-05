@@ -32,7 +32,13 @@ function makeRoot(slug: string): string {
   return root;
 }
 
-function makeFile(base: string, rel: string, content: string | Uint8Array): string {
+interface MakeFileOpts {
+  base: string;
+  rel: string;
+  content: string | Uint8Array;
+}
+
+function makeFile({ base, rel, content }: MakeFileOpts): string {
   const p = join(base, rel);
   mkdirSync(dirname(p), { recursive: true });
   writeFileSync(p, content);
@@ -43,12 +49,12 @@ function makeFile(base: string, rel: string, content: string | Uint8Array): stri
  *  tree and a .plan tree, plus an outside-root symlink that must be
  *  skipped and a binary file that list/search must skip. */
 function seedCorpus(base: string): void {
-  makeFile(base, "AGENTS.md", "# Agents\nBe nice.\n");
-  makeFile(base, "README.md", "giwt readme intro line\n");
-  makeFile(base, "docs/guide.md", "# Guide\nthe body mentions针灸 nothing\n");
-  makeFile(base, "docs/deep/nested.md", "deep nested note\n");
-  makeFile(base, ".plan/tickets/index.md", "# Tickets\n");
-  makeFile(base, "docs/binary.md", Buffer.from([0xff, 0xfe, 0x00, 0x01]));
+  makeFile({ base, rel: "AGENTS.md", content: "# Agents\nBe nice.\n" });
+  makeFile({ base, rel: "README.md", content: "giwt readme intro line\n" });
+  makeFile({ base, rel: "docs/guide.md", content: "# Guide\nthe body mentions针灸 nothing\n" });
+  makeFile({ base, rel: "docs/deep/nested.md", content: "deep nested note\n" });
+  makeFile({ base, rel: ".plan/tickets/index.md", content: "# Tickets\n" });
+  makeFile({ base, rel: "docs/binary.md", content: Buffer.from([0xff, 0xfe, 0x00, 0x01]) });
 }
 
 function cfgFor(base: string): WorktreeConfig {
@@ -241,8 +247,8 @@ describe("docs list", async () => {
 describe("docs search", async () => {
   test("hits use name:line:text format and match case-insensitively", async () => {
     const base = makeRoot("search-hit");
-    makeFile(base, "AGENTS.md", "first line\nFind The Needle here\nthird\n");
-    makeFile(base, ".plan/x.md", "nothing\nneedle again\n");
+    makeFile({ base, rel: "AGENTS.md", content: "first line\nFind The Needle here\nthird\n" });
+    makeFile({ base, rel: ".plan/x.md", content: "nothing\nneedle again\n" });
     const cap = capture();
     try {
       await docs(["search", "needle"], cfgFor(base));
@@ -256,7 +262,7 @@ describe("docs search", async () => {
 
   test("no match produces empty output", async () => {
     const base = makeRoot("search-miss");
-    makeFile(base, "AGENTS.md", "nothing here\n");
+    makeFile({ base, rel: "AGENTS.md", content: "nothing here\n" });
     const cap = capture();
     try {
       await docs(["search", "zzz-absent"], cfgFor(base));
@@ -268,7 +274,7 @@ describe("docs search", async () => {
 
   test("--json emits {name,line,text} records", async () => {
     const base = makeRoot("search-json");
-    makeFile(base, "AGENTS.md", "a\nneedle\n");
+    makeFile({ base, rel: "AGENTS.md", content: "a\nneedle\n" });
     const cap = capture();
     try {
       await docs(["search", "needle", "--json"], cfgFor(base));
@@ -299,7 +305,7 @@ describe("docs search", async () => {
 
   test("missing term errors", async () => {
     const base = makeRoot("search-noterm");
-    makeFile(base, "AGENTS.md", "x\n");
+    makeFile({ base, rel: "AGENTS.md", content: "x\n" });
     const sentinel = exitSentinel();
     const cap = capture();
     try {
@@ -354,7 +360,7 @@ describe("docs dump", async () => {
   test("emits byte-exact content with no header", async () => {
     const base = makeRoot("dump-bytes");
     const content = "# Raw\nline two\n\nline four\n";
-    makeFile(base, "docs/raw.md", content);
+    makeFile({ base, rel: "docs/raw.md", content });
     const cap = capture();
     try {
       await docs(["dump", "docs/raw"], cfgFor(base));
@@ -367,13 +373,13 @@ describe("docs dump", async () => {
 
   test("binary content errors instead of dumping", async () => {
     const base = makeRoot("dump-binary");
-    makeFile(base, "docs/binary.md", Buffer.from([0xff, 0xfe, 0x00, 0x01]));
+    makeFile({ base, rel: "docs/binary.md", content: Buffer.from([0xff, 0xfe, 0x00, 0x01]) });
     await expect(docs(["dump", "docs/binary"], cfgFor(base))).rejects.toThrow("not valid UTF-8");
   });
 
   test("unknown name errors", async () => {
     const base = makeRoot("dump-unknown");
-    makeFile(base, "AGENTS.md", "x\n");
+    makeFile({ base, rel: "AGENTS.md", content: "x\n" });
     const sentinel = exitSentinel();
     try {
       await expect(docs(["dump", "nope"], cfgFor(base))).rejects.toThrow("__exit:1");
@@ -388,7 +394,7 @@ describe("docs corpus edges", async () => {
   test("symlinks pointing outside the root are skipped", async () => {
     const base = makeRoot("symlink");
     const outside = makeRoot("symlink-outside");
-    makeFile(outside, "outside.md", "outside content\n");
+    makeFile({ base: outside, rel: "outside.md", content: "outside content\n" });
     mkdirSync(join(base, "docs"), { recursive: true });
     symlinkSync(join(outside, "outside.md"), join(base, "docs", "leak.md"));
     const cap = capture();
@@ -440,7 +446,7 @@ describe("docs error paths", async () => {
 
   test("docs list rejects positional args", async () => {
     const base = makeRoot("list-extra");
-    makeFile(base, "AGENTS.md", "x\n");
+    makeFile({ base, rel: "AGENTS.md", content: "x\n" });
     const sentinel = exitSentinel();
     const cap = capture();
     try {
@@ -455,7 +461,7 @@ describe("docs error paths", async () => {
 
   test("docs show without a name errors", async () => {
     const base = makeRoot("show-missing");
-    makeFile(base, "AGENTS.md", "x\n");
+    makeFile({ base, rel: "AGENTS.md", content: "x\n" });
     const sentinel = exitSentinel();
     const cap = capture();
     try {
@@ -470,7 +476,7 @@ describe("docs error paths", async () => {
 
   test("docs dump without a name errors", async () => {
     const base = makeRoot("dump-missing");
-    makeFile(base, "AGENTS.md", "x\n");
+    makeFile({ base, rel: "AGENTS.md", content: "x\n" });
     const sentinel = exitSentinel();
     try {
       await expect(docs(["dump"], cfgFor(base))).rejects.toThrow("__exit:1");
@@ -482,7 +488,7 @@ describe("docs error paths", async () => {
 
   test("docs show --json emits one JSON record with path and content", async () => {
     const base = makeRoot("show-json");
-    makeFile(base, "AGENTS.md", "# Agents\nbody line\n");
+    makeFile({ base, rel: "AGENTS.md", content: "# Agents\nbody line\n" });
     const cap = capture();
     try {
       await docs(["show", "agents", "--json"], cfgFor(base));
@@ -502,8 +508,8 @@ describe("docs error paths", async () => {
   test("search truncates at the hit cap and warns", async () => {
     const base = makeRoot("search-truncate");
     const lines = Array.from({ length: 210 }, (_, i) => `needle ${i}`);
-    makeFile(base, "docs/big.md", `${lines.join("\n")}\n`);
-    makeFile(base, "docs/other.md", "nothing relevant\n");
+    makeFile({ base, rel: "docs/big.md", content: `${lines.join("\n")}\n` });
+    makeFile({ base, rel: "docs/other.md", content: "nothing relevant\n" });
     const cap = capture();
     try {
       await docs(["search", "needle"], cfgFor(base));
@@ -519,9 +525,9 @@ describe("docs error paths", async () => {
 
   test("unreadable subdirectory is skipped silently", async () => {
     const base = makeRoot("locked-sub");
-    makeFile(base, "AGENTS.md", "readable\n");
+    makeFile({ base, rel: "AGENTS.md", content: "readable\n" });
     mkdirSync(join(base, "locked"), { recursive: true });
-    makeFile(base, "locked/secret.md", "hidden\n");
+    makeFile({ base, rel: "locked/secret.md", content: "hidden\n" });
     chmodSync(join(base, "locked"), 0o000);
     const cap = capture();
     try {
@@ -537,7 +543,7 @@ describe("docs error paths", async () => {
 
   test("dangling symlink is treated as escaping", async () => {
     const base = makeRoot("dangling-link");
-    makeFile(base, "AGENTS.md", "real\n");
+    makeFile({ base, rel: "AGENTS.md", content: "real\n" });
     mkdirSync(join(base, "docs"), { recursive: true });
     symlinkSync(join(base, "docs", "gone.md"), join(base, "docs", "dangling.md"));
     const cap = capture();
@@ -551,7 +557,7 @@ describe("docs error paths", async () => {
 
   test("symlinked root doc resolving inside the root is kept", async () => {
     const base = makeRoot("inside-link");
-    makeFile(base, "AGENTS.md", "target content\n");
+    makeFile({ base, rel: "AGENTS.md", content: "target content\n" });
     symlinkSync(join(base, "AGENTS.md"), join(base, "README.md"));
     const cap = capture();
     try {
@@ -565,9 +571,9 @@ describe("docs error paths", async () => {
 
   test("unreadable docs directory is skipped by the collector", async () => {
     const base = makeRoot("locked-docs");
-    makeFile(base, "AGENTS.md", "readable\n");
+    makeFile({ base, rel: "AGENTS.md", content: "readable\n" });
     mkdirSync(join(base, "docs"), { recursive: true });
-    makeFile(base, "docs/secret.md", "hidden\n");
+    makeFile({ base, rel: "docs/secret.md", content: "hidden\n" });
     chmodSync(join(base, "docs"), 0o000);
     const cap = capture();
     try {

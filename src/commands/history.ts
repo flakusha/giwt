@@ -109,7 +109,13 @@ function renderAuditHuman(report: AuditReport): string {
   return lines.join("\n");
 }
 
-async function runAudit(rest: string[], config: WorktreeConfig, format: OutFormat): Promise<void> {
+interface RunAuditOpts {
+  rest: string[];
+  config: WorktreeConfig;
+  format: OutFormat;
+}
+
+async function runAudit({ rest, config, format }: RunAuditOpts): Promise<void> {
   let branch: string | undefined;
   let onto: string | undefined;
   for (let i = 0; i < rest.length; i++) {
@@ -186,7 +192,13 @@ function verdictRecord(verdict: SkipVerdict): Record<string, unknown> {
   };
 }
 
-async function runSkips(rest: string[], config: WorktreeConfig, format: OutFormat): Promise<void> {
+interface RunSkipsOpts {
+  rest: string[];
+  config: WorktreeConfig;
+  format: OutFormat;
+}
+
+async function runSkips({ rest, config, format }: RunSkipsOpts): Promise<void> {
   if (!skipLedgerApplicable({ settings: config.settings })) {
     log("info", "pijul has immutable change hashes — no rebase skip ledger applies");
     return;
@@ -261,15 +273,15 @@ export async function history(
     || subcommand === "compare"
   ) {
     rest.shift();
-    if (subcommand === "audit") return runAudit(rest, config, format);
+    if (subcommand === "audit") return runAudit({ rest, config, format });
     if (subcommand === "dedupe") {
       return runHistoryDedupe({ rest, config, format, usageError });
     }
-    if (subcommand === "skips") return runSkips(rest, config, format);
-    if (subcommand === "resurrected") return runResurrected(rest, config, format);
+    if (subcommand === "skips") return runSkips({ rest, config, format });
+    if (subcommand === "resurrected") return runResurrected({ rest, config, format });
     if (subcommand === "search") return runHistorySearch(rest, config);
     if (subcommand === "compare") return runHistoryCompare(rest, config);
-    return runWeave(rest, config, format);
+    return runWeave({ rest, config, format });
   }
   if (subcommand !== undefined) usageError(`unknown subcommand '${subcommand}'`);
   usageError("a subcommand is required");

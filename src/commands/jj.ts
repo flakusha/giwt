@@ -19,14 +19,18 @@ import { applyTrailerPolicy, removeTempFiles } from "./git-trailers";
 
 const JJ_BYPASS_ENV = ["JJ_CONFIG", "JJ_USER", "JJ_EMAIL", "JJ_EDITOR"] as const;
 
+interface JjMessageArgsOpts {
+  args: readonly string[];
+  config: WorktreeConfig;
+  rec?: RunRecorder | null;
+}
+
 /** Strip LLM Co-Authored-By trailers from jj -m/--message arguments with the
  *  shared git trailer policy (real co-authors survive, -F files rewritten). */
 export async function jjMessageArgs(
-  args: readonly string[],
-  config: WorktreeConfig,
-  rec: RunRecorder | null = null,
+  { args, config, rec = null }: JjMessageArgsOpts,
 ): Promise<{ args: string[]; tempFiles: string[]; }> {
-  const policy = await applyTrailerPolicy(args, "commit", config, rec);
+  const policy = await applyTrailerPolicy({ args, subcommand: "commit", config, rec });
   return { args: policy.args, tempFiles: policy.tempFiles };
 }
 
@@ -59,7 +63,7 @@ export async function jjPassthrough(args: string[], config: WorktreeConfig): Pro
     return;
   }
 
-  const message = await jjMessageArgs(rest, config, rec);
+  const message = await jjMessageArgs({ args: rest, config, rec });
   const proc = Bun.spawnSync(["jj", ...message.args], {
     cwd: config.worktreeRoot,
     stdout: "pipe",
@@ -72,7 +76,7 @@ export async function jjPassthrough(args: string[], config: WorktreeConfig): Pro
   const out = proc.stdout.toString();
   const err = proc.stderr.toString();
 
-  captureOutput(rec, exit, out, err);
+  captureOutput({ rec, exit, out, err });
   rec?.event(
     `jj:${verdict.subcommand}`,
     exit === 0 ? "ok" : "fail",
@@ -83,7 +87,14 @@ export async function jjPassthrough(args: string[], config: WorktreeConfig): Pro
   if (exit !== 0) process.exitCode = exit;
 }
 
-function captureOutput(rec: RunRecorder | null, exit: number, out: string, err: string): void {
+interface CaptureOutputOpts {
+  rec: RunRecorder | null;
+  exit: number;
+  out: string;
+  err: string;
+}
+
+function captureOutput({ rec, exit, out, err }: CaptureOutputOpts): void {
   if (rec === null) return;
   try {
     writeFileSync(

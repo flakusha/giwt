@@ -50,11 +50,13 @@ export function resurrectedScanOptions(config: WorktreeConfig, dirs: readonly st
   return { repoRoot, dirs, ...pijulResurrectedProviders({ root: repoRoot }) };
 }
 
-export async function runResurrected(
-  rest: string[],
-  config: WorktreeConfig,
-  format: OutFormat,
-): Promise<void> {
+interface RunResurrectedOpts {
+  rest: string[];
+  config: WorktreeConfig;
+  format: OutFormat;
+}
+
+export async function runResurrected({ rest, config, format }: RunResurrectedOpts): Promise<void> {
   const dirs: string[] = [];
   for (let i = 0; i < rest.length; i++) {
     const arg = rest[i]!;
@@ -84,11 +86,13 @@ export async function runResurrected(
   process.exitCode = findings.length > 0 ? 1 : 0;
 }
 
-export async function runWeave(
-  rest: string[],
-  config: WorktreeConfig,
-  format: OutFormat,
-): Promise<void> {
+interface RunWeaveOpts {
+  rest: string[];
+  config: WorktreeConfig;
+  format: OutFormat;
+}
+
+export async function runWeave({ rest, config, format }: RunWeaveOpts): Promise<void> {
   const files: string[] = [];
   let baseline: string | undefined;
   for (let i = 0; i < rest.length; i++) {

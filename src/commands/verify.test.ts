@@ -53,8 +53,15 @@ function makeRoot(slug: string): string {
   return root;
 }
 
+interface WriteScriptOpts {
+  base: string;
+  rel: string;
+  body: string;
+  mode?: number;
+}
+
 /** Executable `#!/bin/sh` script at root/rel. */
-function writeScript(base: string, rel: string, body: string, mode = 0o755): string {
+function writeScript({ base, rel, body, mode = 0o755 }: WriteScriptOpts): string {
   const p = join(base, rel);
   mkdirSync(dirname(p), { recursive: true });
   writeFileSync(p, `#!/bin/sh\n${body}\n`);
@@ -123,12 +130,12 @@ function exitSentinel(): { codes: number[]; restore: () => void; } {
 describe("discoverScripts", () => {
   test("sorted deterministically; non-executable, hidden, and non-matching skipped", () => {
     const base = makeRoot("discovery");
-    writeScript(base, ".tmp/verify-b.sh", "true");
-    writeScript(base, ".tmp/verify-a.sh", "true");
-    writeScript(base, ".tmp/verify-noexec.sh", "true", 0o644);
-    writeScript(base, ".tmp/.verify-hidden.sh", "true");
-    writeScript(base, "scripts/verify-c.sh", "true");
-    writeScript(base, "scripts/other.sh", "true");
+    writeScript({ base, rel: ".tmp/verify-b.sh", body: "true" });
+    writeScript({ base, rel: ".tmp/verify-a.sh", body: "true" });
+    writeScript({ base, rel: ".tmp/verify-noexec.sh", body: "true", mode: 0o644 });
+    writeScript({ base, rel: ".tmp/.verify-hidden.sh", body: "true" });
+    writeScript({ base, rel: "scripts/verify-c.sh", body: "true" });
+    writeScript({ base, rel: "scripts/other.sh", body: "true" });
 
     const found = discoverScripts(base, [".tmp/verify*", "scripts/verify*"]);
 
@@ -137,10 +144,10 @@ describe("discoverScripts", () => {
 
   test("directory patterns recurse; duplicates dedupe; ? matches one char", () => {
     const base = makeRoot("dir-pattern");
-    writeScript(base, "probes/nested/deep.sh", "true");
-    writeScript(base, "probes/nested/.hidden.sh", "true");
-    writeScript(base, "scripts/verify-a.sh", "true");
-    writeScript(base, "scripts/verify-ab.sh", "true");
+    writeScript({ base, rel: "probes/nested/deep.sh", body: "true" });
+    writeScript({ base, rel: "probes/nested/.hidden.sh", body: "true" });
+    writeScript({ base, rel: "scripts/verify-a.sh", body: "true" });
+    writeScript({ base, rel: "scripts/verify-ab.sh", body: "true" });
 
     // Plain directory pattern collects executables recursively (hidden skipped).
     expect(discoverScripts(base, ["probes"])).toEqual(["probes/nested/deep.sh"]);
@@ -155,7 +162,7 @@ describe("discoverScripts", () => {
 
   test("escaping patterns are refused with a warn", () => {
     const base = makeRoot("escape");
-    writeScript(base, "outside/x.sh", "true");
+    writeScript({ base, rel: "outside/x.sh", body: "true" });
     const cap = capture();
     try {
       expect(discoverScripts(base, ["../outside/*"])).toEqual([]);
@@ -167,7 +174,7 @@ describe("discoverScripts", () => {
 
   test("unreadable pattern intermediates (file in path, missing dir) yield nothing", () => {
     const base = makeRoot("enotdir");
-    writeScript(base, "settings.ts", "true");
+    writeScript({ base, rel: "settings.ts", body: "true" });
     // readdirSync on a regular file throws ENOTDIR: the walk skips it.
     expect(discoverScripts(base, ["settings.ts/verify*"])).toEqual([]);
     expect(discoverScripts(base, ["no-such-dir/verify*"])).toEqual([]);
@@ -205,8 +212,8 @@ describe("selectScripts", () => {
 describe("runVerifyScripts", () => {
   test("aggregates pass/fail with tail caps via the injected spawn seam", async () => {
     const base = makeRoot("stub-run");
-    writeScript(base, "scripts/verify-ok.sh", "true");
-    writeScript(base, "scripts/verify-bad.sh", "true");
+    writeScript({ base, rel: "scripts/verify-ok.sh", body: "true" });
+    writeScript({ base, rel: "scripts/verify-bad.sh", body: "true" });
     const ran: string[] = [];
     const stub = (cmd: string[]): SpawnResult => {
       ran.push(cmd[0] ?? "");
@@ -249,9 +256,13 @@ describe("runVerifyScripts", () => {
     const base = makeRoot("real-run");
     // Pass scripts discard their output (tail is a failure contract), so the
     // cwd probe fails on purpose to surface its own cwd echo.
-    writeScript(base, "scripts/verify-cwd.sh", "echo \"at $(basename \"$PWD\")\"; exit 1");
-    writeScript(base, "scripts/verify-fail.sh", "echo out; echo err >&2; exit 3");
-    writeScript(base, "scripts/verify-ok.sh", "true");
+    writeScript({
+      base,
+      rel: "scripts/verify-cwd.sh",
+      body: "echo \"at $(basename \"$PWD\")\"; exit 1",
+    });
+    writeScript({ base, rel: "scripts/verify-fail.sh", body: "echo out; echo err >&2; exit 3" });
+    writeScript({ base, rel: "scripts/verify-ok.sh", body: "true" });
 
     const report = await runVerifyScripts({
       root: base,
@@ -282,7 +293,7 @@ describe("runVerifyScripts", () => {
     writeFileSync(garbage, "this is not a script\n");
     chmodSync(garbage, 0o755);
     // Broken shebang interpreter is the ENOENT sibling of the same crash.
-    writeScript(base, "scripts/verify-broken-shebang.sh", "true");
+    writeScript({ base, rel: "scripts/verify-broken-shebang.sh", body: "true" });
     writeFileSync(join(base, "scripts/verify-broken-shebang.sh"), "#!/bin/no-such-interpreter\n");
 
     const report = await runVerifyScripts({
@@ -307,7 +318,7 @@ describe("runVerifyScripts", () => {
     const base = makeRoot("timeout");
     // sleep 5 (not 30): far above the 300ms budget for determinism, but if a
     // hard kill ever orphaned the child it lingers seconds, not half a minute.
-    writeScript(base, "scripts/verify-slow.sh", "sleep 5");
+    writeScript({ base, rel: "scripts/verify-slow.sh", body: "sleep 5" });
 
     const report = await runVerifyScripts({
       root: base,
@@ -332,7 +343,11 @@ describe("runVerifyScripts", () => {
     // takes it out with the child. Parallel-safe: mkdtemp-private marker
     // path, bounded sleeps (2s horizon; the direct child dies at 300ms).
     const marker = join(base, "grandchild-marker");
-    writeScript(base, "scripts/verify-orphan.sh", `(sleep 2; touch "${marker}") & sleep 30`);
+    writeScript({
+      base,
+      rel: "scripts/verify-orphan.sh",
+      body: `(sleep 2; touch "${marker}") & sleep 30`,
+    });
 
     const report = await runVerifyScripts({
       root: base,
@@ -356,11 +371,11 @@ describe("runVerifyScripts", () => {
     // Print to both streams, then wedge. The budget-won result used to drop
     // the captured streams (empty tail); the seam now merges them into the
     // timeout result so the [TIMEOUT] report stays diagnosable.
-    writeScript(
+    writeScript({
       base,
-      "scripts/verify-chatty.sh",
-      "echo alpha; echo beta >&2; echo gamma; sleep 30",
-    );
+      rel: "scripts/verify-chatty.sh",
+      body: "echo alpha; echo beta >&2; echo gamma; sleep 30",
+    });
 
     const report = await runVerifyScripts({
       root: base,
@@ -383,11 +398,11 @@ describe("runVerifyScripts", () => {
     // stdout/stderr, so the pipes never reach EOF; the merge must be
     // grace-bounded and the report still return on time (sleep 5, not 30:
     // bounded orphan risk, still ≫ budget + grace).
-    writeScript(
+    writeScript({
       base,
-      "scripts/verify-escaper.sh",
-      "echo pre-kill-output; setsid sleep 5 & sleep 5",
-    );
+      rel: "scripts/verify-escaper.sh",
+      body: "echo pre-kill-output; setsid sleep 5 & sleep 5",
+    });
 
     const report = await runVerifyScripts({
       root: base,
@@ -410,8 +425,12 @@ describe("runVerifyScripts", () => {
 describe("verify command", () => {
   test("human output: per-script lines, one outcome line, exit 1 on failure", async () => {
     const base = makeRoot("cmd-human");
-    writeScript(base, ".tmp/verify-pass.sh", "true");
-    writeScript(base, ".tmp/verify-fail.sh", "echo out-line; echo err-line >&2; exit 2");
+    writeScript({ base, rel: ".tmp/verify-pass.sh", body: "true" });
+    writeScript({
+      base,
+      rel: ".tmp/verify-fail.sh",
+      body: "echo out-line; echo err-line >&2; exit 2",
+    });
     const cap = capture();
     try {
       await verify([], cfgFor(base));
@@ -433,8 +452,8 @@ describe("verify command", () => {
 
   test("all green: ok outcome, exit code left untouched", async () => {
     const base = makeRoot("cmd-green");
-    writeScript(base, ".tmp/verify-a.sh", "true");
-    writeScript(base, ".tmp/verify-b.sh", "true");
+    writeScript({ base, rel: ".tmp/verify-a.sh", body: "true" });
+    writeScript({ base, rel: ".tmp/verify-b.sh", body: "true" });
     const cap = capture();
     try {
       // Ambient exitCode may carry garbage from sibling suites; the contract
@@ -451,8 +470,8 @@ describe("verify command", () => {
 
   test("--json: clean payload on stdout, outcome line on stderr", async () => {
     const base = makeRoot("cmd-json");
-    writeScript(base, ".tmp/verify-pass.sh", "true");
-    writeScript(base, ".tmp/verify-fail.sh", "echo boom >&2; exit 1");
+    writeScript({ base, rel: ".tmp/verify-pass.sh", body: "true" });
+    writeScript({ base, rel: ".tmp/verify-fail.sh", body: "echo boom >&2; exit 1" });
     const cap = capture();
     try {
       await verify(["--json"], cfgFor(base));
@@ -486,8 +505,8 @@ describe("verify command", () => {
 
   test("name filter: exact and unique-prefix select, none matches the rest", async () => {
     const base = makeRoot("cmd-filter");
-    writeScript(base, ".tmp/verify-keep.sh", "true");
-    writeScript(base, ".tmp/verify-other.sh", "true");
+    writeScript({ base, rel: ".tmp/verify-keep.sh", body: "true" });
+    writeScript({ base, rel: ".tmp/verify-other.sh", body: "true" });
     const cap = capture();
     try {
       await verify(["verify-keep.sh"], cfgFor(base));
@@ -508,8 +527,8 @@ describe("verify command", () => {
 
   test("ambiguous filter is a usage error (exit 1)", async () => {
     const base = makeRoot("cmd-ambiguous");
-    writeScript(base, ".tmp/verify-a1.sh", "true");
-    writeScript(base, ".tmp/verify-a2.sh", "true");
+    writeScript({ base, rel: ".tmp/verify-a1.sh", body: "true" });
+    writeScript({ base, rel: ".tmp/verify-a2.sh", body: "true" });
     const cap = capture();
     const sent = exitSentinel();
     try {
@@ -524,8 +543,8 @@ describe("verify command", () => {
 
   test("configured patterns replace the convention default", async () => {
     const base = makeRoot("cmd-patterns");
-    writeScript(base, ".tmp/verify-ignored.sh", "true");
-    writeScript(base, "probes/p.sh", "true");
+    writeScript({ base, rel: ".tmp/verify-ignored.sh", body: "true" });
+    writeScript({ base, rel: "probes/p.sh", body: "true" });
     const cap = capture();
     try {
       await verify([], cfgFor(base, { scripts: ["probes/*"] }));
@@ -581,7 +600,7 @@ describe("verify command", () => {
   test("--timeout override runs and names the budget in the TIMEOUT line", async () => {
     const base = makeRoot("cmd-timeout");
     // sleep 5: bounded orphan risk under load, still ≫ the 400ms budget.
-    writeScript(base, ".tmp/verify-slow.sh", "sleep 5");
+    writeScript({ base, rel: ".tmp/verify-slow.sh", body: "sleep 5" });
     const cap = capture();
     try {
       await verify(["--timeout=400"], cfgFor(base));

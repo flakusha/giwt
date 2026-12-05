@@ -53,7 +53,13 @@ export function formatFromExtension(file: string): DocumentFormat {
   return format;
 }
 
-export function canonical(file: string, from: DocumentFormat, to: string): string {
+interface CanonicalOpts {
+  file: string;
+  from: DocumentFormat;
+  to: string;
+}
+
+export function canonical({ file, from, to }: CanonicalOpts): string {
   const text = readInput(file);
   try {
     const doc = parseDocument(text, { format: from, strict: true, source: file });
@@ -64,7 +70,14 @@ export function canonical(file: string, from: DocumentFormat, to: string): strin
   }
 }
 
-export function unifiedDiff(a: string, b: string, la: string, lb: string): string {
+interface UnifiedDiffOpts {
+  a: string;
+  b: string;
+  la: string;
+  lb: string;
+}
+
+export function unifiedDiff({ a, b, la, lb }: UnifiedDiffOpts): string {
   const al = a.split("\n");
   const bl = b.split("\n");
   const lines: string[] = [`--- ${la}`, `+++ ${lb}`];

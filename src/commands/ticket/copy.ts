@@ -88,7 +88,7 @@ export async function copyTickets(args: string[], config: WorktreeConfig): Promi
 
   const records: CopyRecord[] = [];
   for (const id of ids) {
-    const hit = lookupTicket(index, id, sourceRoot);
+    const hit = lookupTicket({ index, input: id, registryRoot: sourceRoot });
     if (!hit) {
       throw new Error(
         `${id}: no ticket index entry in ${resolve(sourceRoot, ticketsPath, "index.json")}`,

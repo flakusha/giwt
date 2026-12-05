@@ -63,7 +63,14 @@ function countUnmanaged(dir: string, managed: Map<string, Doc>): number {
   return unmanaged;
 }
 
-export function syncAgents(corpus: Doc[], root: string, args: string[], format: OutFormat): void {
+interface SyncAgentsOpts {
+  corpus: Doc[];
+  root: string;
+  args: string[];
+  format: OutFormat;
+}
+
+export function syncAgents({ corpus, root, args, format }: SyncAgentsOpts): void {
   let dirValue = DEFAULT_DIR;
   for (let i = 0; i < args.length; i++) {
     const a = args[i]!;

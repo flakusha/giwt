@@ -19,6 +19,7 @@ function fake() {
   const events: { step: string; status: string; detail?: string; }[] = [];
   const captures: string[] = [];
   const rec = {
+    // oxlint-disable-next-line giwt-style/options-object-params -- interface-pinned RunRecorder.event implementation
     event: (step: string, status: string, detail?: string) =>
       events.push({ step, status, ...(detail !== undefined ? { detail } : {}) }),
     capturePath: (name: string) => {

@@ -35,7 +35,13 @@ function git(root: string, args: string[]): string {
   return result.stdout.toString();
 }
 
-function commit(root: string, path: string, message: string): void {
+interface CommitOpts {
+  root: string;
+  path: string;
+  message: string;
+}
+
+function commit({ root, path, message }: CommitOpts): void {
   writeFileSync(join(root, path), `${message}\n`);
   git(root, ["add", path]);
   git(root, ["commit", "-qm", message]);
@@ -48,7 +54,7 @@ function makeRepo(): { root: string; config: WorktreeConfig; } {
   git(root, ["config", "user.email", "giwt-test@localhost"]);
   git(root, ["config", "user.name", "giwt test"]);
   git(root, ["config", "commit.gpgsign", "false"]);
-  commit(root, "base.txt", "base");
+  commit({ root, path: "base.txt", message: "base" });
   const config: WorktreeConfig = {
     repoRoot: root,
     worktreeRoot: root,
@@ -62,7 +68,7 @@ function makeRepo(): { root: string; config: WorktreeConfig; } {
 function makeSuspicious(root: string): void {
   git(root, ["branch", "target"]);
   git(root, ["checkout", "-q", "target"]);
-  commit(root, "shared.txt", "shared change");
+  commit({ root, path: "shared.txt", message: "shared change" });
   git(root, ["checkout", "-qb", "feature", "main"]);
   writeFileSync(join(root, "shared.txt"), "shared change\n");
   git(root, ["add", "shared.txt"]);
@@ -132,7 +138,7 @@ describe("history audit (command)", () => {
     const { root, config } = makeRepo();
     git(root, ["branch", "target"]);
     git(root, ["checkout", "-qb", "feature", "main"]);
-    commit(root, "feat.txt", "fresh work");
+    commit({ root, path: "feat.txt", message: "fresh work" });
     git(root, ["checkout", "-q", "main"]);
 
     const cap = capture();
@@ -190,7 +196,7 @@ describe("history audit (command)", () => {
     const { root, config } = makeRepo();
     git(root, ["branch", "target"]);
     git(root, ["checkout", "-qb", "feature", "main"]);
-    commit(root, "feat.txt", "fresh work");
+    commit({ root, path: "feat.txt", message: "fresh work" });
     git(root, ["checkout", "-q", "main"]);
 
     const cap = capture();
@@ -219,7 +225,7 @@ describe("history audit (command)", () => {
     const { root, config } = makeRepo();
     git(root, ["branch", "target"]);
     git(root, ["checkout", "-qb", "feature", "main"]);
-    commit(root, "feat.txt", "fresh work");
+    commit({ root, path: "feat.txt", message: "fresh work" });
 
     const cap = capture();
     try {
@@ -405,7 +411,7 @@ describe("history skips (command)", () => {
     const { root, config } = makeRepo();
     git(root, ["branch", "target"]);
     git(root, ["checkout", "-q", "target"]);
-    commit(root, "shared.txt", "shared change");
+    commit({ root, path: "shared.txt", message: "shared change" });
     git(root, ["checkout", "-qb", "feature", "main"]);
     writeFileSync(join(root, "shared.txt"), "shared change\n");
     git(root, ["add", "shared.txt"]);
@@ -451,7 +457,7 @@ describe("history skips (command)", () => {
     // A real feature commit whose change is NOT in main — a planted skip
     // claiming it was a duplicate must fail verification.
     git(root, ["checkout", "-qb", "feature", "main"]);
-    commit(root, "feature.txt", "feature work");
+    commit({ root, path: "feature.txt", message: "feature work" });
     const sha = git(root, ["rev-list", "--reverse", "-n", "1", "main..feature"]).trim();
     const pid = Bun.spawnSync(
       ["git", "-C", root, "show", sha, "--format=", "-p"],
@@ -491,7 +497,7 @@ describe("history skips (command)", () => {
     git(root, ["checkout", "-qb", "feature", "main"]);
     git(root, ["commit", "-q", "--allow-empty", "-m", "empty marker"]);
     const emptySha = git(root, ["rev-list", "-n", "1", "HEAD"]).trim();
-    commit(root, "feature.txt", "feature work");
+    commit({ root, path: "feature.txt", message: "feature work" });
     const realSha = git(root, ["rev-list", "-n", "1", "HEAD"]).trim();
     const pid = Bun.spawnSync(
       ["git", "-C", root, "show", realSha, "--format=", "-p"],
@@ -1079,7 +1085,7 @@ describe("history audit backend dispatch", () => {
 describe("history search", () => {
   test("returns matching commits with their subject", async () => {
     const { root, config } = makeRepo();
-    commit(root, "needle.txt", "needle subject");
+    commit({ root, path: "needle.txt", message: "needle subject" });
     const sha = git(root, ["rev-parse", "HEAD"]).trim();
     const cap = capture();
     try {
@@ -1095,10 +1101,10 @@ describe("history compare", () => {
   test("renders patch-id-grouped commit sets for both refs", async () => {
     const { root, config } = makeRepo();
     git(root, ["branch", "other"]);
-    commit(root, "left.txt", "left only");
+    commit({ root, path: "left.txt", message: "left only" });
     const left = git(root, ["rev-parse", "HEAD"]).trim();
     git(root, ["checkout", "-q", "other"]);
-    commit(root, "right.txt", "right only");
+    commit({ root, path: "right.txt", message: "right only" });
     const right = git(root, ["rev-parse", "HEAD"]).trim();
     git(root, ["checkout", "-q", "main"]);
 

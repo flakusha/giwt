@@ -56,12 +56,14 @@ function collectTicketStatuses(ticketsDir: string): TicketStatusRecord[] {
   return records;
 }
 
+interface RunStatusTicketsOpts {
+  format: ReturnType<typeof parseOutFlags>["format"];
+  ticketsDir: string;
+  config: WorktreeConfig;
+}
+
 /** `plan status --tickets` — per-ticket lines + status rollup. */
-function runStatusTickets(
-  format: ReturnType<typeof parseOutFlags>["format"],
-  ticketsDir: string,
-  config: WorktreeConfig,
-): void {
+function runStatusTickets({ format, ticketsDir, config }: RunStatusTicketsOpts): void {
   const records = collectTicketStatuses(ticketsDir);
 
   if (format !== "human") {
@@ -133,7 +135,7 @@ export async function runStatus(
   const ticketsDir = join(planDir, "tickets");
 
   if (ticketsFlag) {
-    runStatusTickets(format, ticketsDir, config);
+    runStatusTickets({ format, ticketsDir, config });
     return;
   }
 

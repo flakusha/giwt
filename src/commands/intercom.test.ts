@@ -56,7 +56,13 @@ function makeRoot(): string {
 
 type Captured = { out: string; err: string; code: number; };
 
-function run(args: string[], root: string, extraEnv: Record<string, string> = {}): Captured {
+interface RunOpts {
+  args: string[];
+  root: string;
+  extraEnv?: Record<string, string>;
+}
+
+function run({ args, root, extraEnv = {} }: RunOpts): Captured {
   const stateDir = join(root, "state");
   mkdirSync(stateDir, { recursive: true });
   const proc = Bun.spawnSync(["bun", CLI, "intercom", ...args], {
@@ -100,14 +106,14 @@ function ledgerLines(root: string): Array<Record<string, unknown>> {
 describe("giwt intercom end-to-end", () => {
   it("init creates the store + link with an outcome line; re-init is a no-op", () => {
     const root = makeRoot();
-    const first = run(["init"], root);
+    const first = run({ args: ["init"], root });
     expect(first.code).toBe(0);
     expect(first.out).toContain("store: ");
     expect(first.out).toMatch(/ok intercom created \S+ · run \w/);
     expect(first.out).toContain("backend: jsonl");
     const link = `${root}/.tmp/intercom`;
     expect(existsSync(link)).toBe(true);
-    const second = run(["init"], root);
+    const second = run({ args: ["init"], root });
     expect(second.code).toBe(0);
     expect(second.out).toContain("verified");
     // No ledger record for init (family is ledger-silent; init self-manages
@@ -117,8 +123,8 @@ describe("giwt intercom end-to-end", () => {
 
   it("claim then double-claim fails loudly with the existing owner named", () => {
     const root = makeRoot();
-    run(["init"], root);
-    const claim = run(["claim", "lane-a", "--owner", "agent-1", "--scope", "prep"], root);
+    run({ args: ["init"], root });
+    const claim = run({ args: ["claim", "lane-a", "--owner", "agent-1", "--scope", "prep"], root });
     expect(claim.code).toBe(0);
     expect(claim.out).toMatch(/ok intercom claimed lane-a \(owner agent-1\) · run/);
     const store = storeDir(root);
@@ -140,7 +146,7 @@ describe("giwt intercom end-to-end", () => {
     expect(ledger[0]).toMatchObject({ cmd: "intercom", state: "finished" });
     expect(ledger[0]?.msg).toBe("intercom claim :: ok");
     // Double claim: exit 1, fail outcome, owner named, ledger line terminal.
-    const again = run(["claim", "lane-a", "--owner", "agent-2"], root);
+    const again = run({ args: ["claim", "lane-a", "--owner", "agent-2"], root });
     expect(again.code).toBe(1);
     expect(again.out).toContain("fail intercom");
     expect(again.err).toContain("already claimed");
@@ -151,17 +157,17 @@ describe("giwt intercom end-to-end", () => {
 
   it("actor stamps from GIWT_AGENT when --owner is absent", () => {
     const root = makeRoot();
-    run(["init"], root);
-    const claim = run(["claim", "lane-x"], root);
+    run({ args: ["init"], root });
+    const claim = run({ args: ["claim", "lane-x"], root });
     expect(claim.code).toBe(0);
     expect(claim.out).toContain("owner test-agent");
   });
 
   it("done records completion, pairing with the claim; orphan done works too", () => {
     const root = makeRoot();
-    run(["init"], root);
-    run(["claim", "lane-a", "--owner", "agent-1"], root);
-    const done = run(["done", "lane-a", "--note", "landed 81d6ce4"], root);
+    run({ args: ["init"], root });
+    run({ args: ["claim", "lane-a", "--owner", "agent-1"], root });
+    const done = run({ args: ["done", "lane-a", "--note", "landed 81d6ce4"], root });
     expect(done.code).toBe(0);
     expect(done.out).toMatch(/ok intercom done lane-a · run/);
     const store = storeDir(root);
@@ -170,7 +176,7 @@ describe("giwt intercom end-to-end", () => {
     const fixed = readFileSync(join(store, "FIXED-lane-a.md"), "utf8");
     expect(fixed).toContain("owner=test-agent");
     expect(fixed).toContain("landed 81d6ce4");
-    const orphan = run(["done", "no-such-lane"], root);
+    const orphan = run({ args: ["done", "no-such-lane"], root });
     expect(orphan.code).toBe(0);
     expect(orphan.out).toContain("no claim file");
     expect(ledgerLines(root).filter((l) => l.cmd === "intercom")).toHaveLength(3);
@@ -178,17 +184,17 @@ describe("giwt intercom end-to-end", () => {
 
   it("ls prints the derived board; --json round-trips", () => {
     const root = makeRoot();
-    run(["init"], root);
-    run(["claim", "lane-a", "--owner", "agent-1"], root);
-    run(["done", "lane-a"], root);
-    run(["claim", "lane-b", "--owner", "agent-2"], root);
-    const ls = run(["ls"], root);
+    run({ args: ["init"], root });
+    run({ args: ["claim", "lane-a", "--owner", "agent-1"], root });
+    run({ args: ["done", "lane-a"], root });
+    run({ args: ["claim", "lane-b", "--owner", "agent-2"], root });
+    const ls = run({ args: ["ls"], root });
     expect(ls.code).toBe(0);
     expect(ls.out).toContain("WHO-DOES-WHAT");
     expect(ls.out).toContain("lane-a  agent-1");
     expect(ls.out).toContain("lane-b  agent-2");
     expect(ls.out).toContain("2 lane(s): 1 done, 1 active, 0 stale");
-    const json = run(["ls", "--json"], root);
+    const json = run({ args: ["ls", "--json"], root });
     const payload = JSON.parse(json.out) as Array<Record<string, unknown>>;
     expect(payload).toHaveLength(2);
     expect(payload[0]).toMatchObject({ lane: "lane-a", status: "done", owner: "agent-1" });
@@ -199,14 +205,14 @@ describe("giwt intercom end-to-end", () => {
 
   it("read dumps the event tail and counts malformed lines", () => {
     const root = makeRoot();
-    run(["init"], root);
-    run(["claim", "lane-a", "--owner", "a"], root);
-    run(["done", "lane-a", "--note", "ok"], root);
-    const read = run(["read", "--last", "10"], root);
+    run({ args: ["init"], root });
+    run({ args: ["claim", "lane-a", "--owner", "a"], root });
+    run({ args: ["done", "lane-a", "--note", "ok"], root });
+    const read = run({ args: ["read", "--last", "10"], root });
     expect(read.code).toBe(0);
     expect(read.out).toContain("claim lane-a");
     expect(read.out).toContain("done  lane-a");
-    const json = JSON.parse(run(["read", "--json"], root).out) as {
+    const json = JSON.parse(run({ args: ["read", "--json"], root }).out) as {
       events: Array<Record<string, unknown>>;
       malformed: number;
     };
@@ -215,22 +221,22 @@ describe("giwt intercom end-to-end", () => {
     // Torn tail is skipped and counted.
     const store = storeDir(root);
     appendFileSync(join(store, "events.jsonl"), "{torn");
-    const after = JSON.parse(run(["read", "--json"], root).out) as { malformed: number; };
+    const after = JSON.parse(run({ args: ["read", "--json"], root }).out) as { malformed: number; };
     expect(after.malformed).toBe(1);
   });
 
   it("gc is dry-run by default and --apply archives/stamps/compacts", () => {
     const root = makeRoot();
-    run(["init"], root);
+    run({ args: ["init"], root });
     const store = storeDir(root);
     writeFileSync(join(store, "FIXED-old.md"), "# FIXED: old\n");
     const past = new Date(Date.now() - 20 * 24 * 60 * 60 * 1000);
     utimesSync(join(store, "FIXED-old.md"), past, past);
-    const dry = run(["gc"], root);
+    const dry = run({ args: ["gc"], root });
     expect(dry.code).toBe(0);
     expect(dry.out).toContain("would archive: FIXED-old.md");
     expect(existsSync(join(store, "FIXED-old.md"))).toBe(true);
-    const applied = run(["gc", "--apply"], root);
+    const applied = run({ args: ["gc", "--apply"], root });
     expect(applied.code).toBe(0);
     expect(applied.out).toMatch(/ok intercom applied: 1 archived.* · run/);
     expect(existsSync(join(store, "archive", "FIXED-old.md"))).toBe(true);
@@ -239,16 +245,16 @@ describe("giwt intercom end-to-end", () => {
 
   it("fails with the init remedy before the store exists", () => {
     const root = makeRoot();
-    const claim = run(["claim", "lane-a"], root);
+    const claim = run({ args: ["claim", "lane-a"], root });
     expect(claim.code).toBe(1);
     expect(claim.err).toContain("giwt intercom init");
-    expect(run(["ls"], root).code).toBe(1);
-    expect(run(["gc", "--apply"], root).code).toBe(1);
+    expect(run({ args: ["ls"], root }).code).toBe(1);
+    expect(run({ args: ["gc", "--apply"], root }).code).toBe(1);
   });
 
   it("worktrees share one store with the root checkout", () => {
     const root = makeRoot();
-    run(["init"], root);
+    run({ args: ["init"], root });
     const wt = join(root, "tree", "lane-wt");
     execFileSync("git", ["-C", root, "worktree", "add", "-q", wt, "-b", "lane-wt"], {
       env: isolatedGitEnv(),
@@ -287,7 +293,7 @@ describe("giwt intercom end-to-end", () => {
 
   it("doctor check --checks intercom reports the store health as JSON", () => {
     const root = makeRoot();
-    run(["init"], root);
+    run({ args: ["init"], root });
     const proc = Bun.spawnSync(["bun", CLI, "doctor", "check", "--checks", "intercom", "--json"], {
       cwd: root,
       env: {
@@ -312,7 +318,7 @@ describe("giwt intercom end-to-end", () => {
 
   it("clean never touches the store contents through the .tmp/intercom link", () => {
     const root = makeRoot();
-    run(["init"], root);
+    run({ args: ["init"], root });
     const store = storeDir(root);
     // A deletable class lives INSIDE the store target: an aged orphan *.tmp.
     const victim = join(store, "orphan.tmp");

@@ -86,7 +86,7 @@ export async function doctor(
   const toolFilter = opts.tools && opts.tools.length > 0
     ? new Set(opts.tools)
     : null;
-  const files = collectFiles(report, opts, toolFilter);
+  const files = collectFiles({ report, opts, filter: toolFilter });
 
   // Validate --tool ids against the union of all known recommendation ids
   // (recommendations + skipped). Unknown ids are an error, not a silent

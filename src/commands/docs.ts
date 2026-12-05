@@ -72,7 +72,13 @@ function listCorpus(corpus: Doc[], format: OutFormat): void {
   raw(renderTable([["Name", "Title"], ...rows.map(([n, t]) => [n, t])], { pad: 2 }));
 }
 
-function searchCorpus(corpus: Doc[], term: string, format: OutFormat): void {
+interface SearchCorpusOpts {
+  corpus: Doc[];
+  term: string;
+  format: OutFormat;
+}
+
+function searchCorpus({ corpus, term, format }: SearchCorpusOpts): void {
   if (corpus.length === 0) exitWithError("no docs found");
   const needle = term.toLowerCase();
   const hits: Hit[] = [];
@@ -108,7 +114,13 @@ function searchCorpus(corpus: Doc[], term: string, format: OutFormat): void {
   }
 }
 
-function showDoc(corpus: Doc[], name: string, format: OutFormat): void {
+interface ShowDocOpts {
+  corpus: Doc[];
+  name: string;
+  format: OutFormat;
+}
+
+function showDoc({ corpus, name, format }: ShowDocOpts): void {
   if (corpus.length === 0) exitWithError("no docs found");
   const doc = resolveName(corpus, name);
   if (!doc) {
@@ -171,14 +183,14 @@ export async function docs(args: string[], config: WorktreeConfig): Promise<void
       if (positionals.length !== 1) {
         exitWithError("docs show requires exactly one <name> argument");
       }
-      showDoc(loadCorpus(root), positionals[0]!, format);
+      showDoc({ corpus: loadCorpus(root), name: positionals[0]!, format });
       return;
     }
     case "search": {
       if (positionals.length !== 1) {
         exitWithError("docs search requires exactly one <term> argument");
       }
-      searchCorpus(loadCorpus(root), positionals[0]!, format);
+      searchCorpus({ corpus: loadCorpus(root), term: positionals[0]!, format });
       return;
     }
     case "dump": {
@@ -190,8 +202,8 @@ export async function docs(args: string[], config: WorktreeConfig): Promise<void
     }
     case "sync-agents": {
       // No positional args allowed; --dir etc. are parsed inside
-      // syncAgents (parseOutFlags only lifts the out-format flags).
-      syncAgents(loadCorpus(root), root, rest, format);
+      // syncAgents ({ corpus: parseOutFlags only lifts the out-format flags }).
+      syncAgents({ corpus: loadCorpus(root), root, args: rest, format });
       return;
     }
     default:

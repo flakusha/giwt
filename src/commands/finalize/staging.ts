@@ -34,19 +34,24 @@ export interface StagingMergeResult {
   devSync: DevSyncResult;
 }
 
+interface ExecuteStagingMergeOpts {
+  branch: string;
+  mergeStrategy: string;
+  force: boolean;
+  config: WorktreeConfig;
+  targetBranch: string;
+  alreadyMerged: boolean;
+  args: string[];
+}
+
 /**
  * Step 5: integrate `branch` into `targetBranch` inside the staging
  * worktree. Returns null when the target already contains the branch
  * (`alreadyMerged`) — teardown still runs, nothing is merged or moved.
  */
 export function executeStagingMerge(
-  branch: string,
-  mergeStrategy: string,
-  force: boolean,
-  config: WorktreeConfig,
-  targetBranch: string,
-  alreadyMerged: boolean,
-  args: string[],
+  { branch, mergeStrategy, force, config, targetBranch, alreadyMerged, args }:
+    ExecuteStagingMergeOpts,
 ): StagingMergeResult | null {
   if (alreadyMerged) return null;
 
@@ -134,9 +139,9 @@ export function executeStagingMerge(
   const readiness = snapshotDevReadiness(config, targetBranch);
   let finalSha = newTip;
   if (mergeStrategy === "squash") {
-    finalSha = squashInStaging(branch, config, stagingDir, targetBranch, newTip);
+    finalSha = squashInStaging({ branch, config, stagingDir, targetBranch, newTip });
   } else if (mergeStrategy === "direct") {
-    finalSha = directMergeInStaging(branch, config, stagingDir, targetBranch, newTip);
+    finalSha = directMergeInStaging({ branch, config, stagingDir, targetBranch, newTip });
   }
 
   // Atomic CAS move of the target ref: a concurrent mover between our
@@ -158,7 +163,7 @@ export function executeStagingMerge(
   }
   log("success", `${targetBranch} moved to ${finalSha.slice(0, 8)}`);
 
-  const devSync = syncDevLazily(config, targetBranch, readiness);
+  const devSync = syncDevLazily({ config, targetBranch, readiness });
   removeStaging(config, stagingDir);
   publishActiveStagingTeardown(null);
   return { targetSha: finalSha, devSync };

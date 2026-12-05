@@ -34,7 +34,15 @@ function cfg(treeDir: string): WorktreeConfig {
   } as unknown as WorktreeConfig;
 }
 
-function rec(pid: number, cmd: string, branch: string, msg: string, state: string): string {
+interface RecOpts {
+  pid: number;
+  cmd: string;
+  branch: string;
+  msg: string;
+  state: string;
+}
+
+function rec({ pid, cmd, branch, msg, state }: RecOpts): string {
   return JSON.stringify({
     v: 2,
     ts: "2026-10-16T07:00:00Z",
@@ -53,9 +61,9 @@ function seedLedger(dir: string): void {
   writeFileSync(
     join(dir, LEDGER_FILENAME),
     [
-      rec(1, "sync", "dev", "sync", "finished"),
-      rec(2, "sync", "feat", "sync", "finished"),
-      rec(3, "commit", "feat", "commit x :: exit 1", "postponed"),
+      rec({ pid: 1, cmd: "sync", branch: "dev", msg: "sync", state: "finished" }),
+      rec({ pid: 2, cmd: "sync", branch: "feat", msg: "sync", state: "finished" }),
+      rec({ pid: 3, cmd: "commit", branch: "feat", msg: "commit x :: exit 1", state: "postponed" }),
     ].join("\n") + "\n",
   );
 }

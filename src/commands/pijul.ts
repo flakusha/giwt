@@ -47,7 +47,7 @@ export async function pijulPassthrough(args: string[], config: WorktreeConfig): 
   const out = proc.stdout.toString();
   const err = proc.stderr.toString();
 
-  captureOutput(rec, exit, out, err);
+  captureOutput({ rec, exit, out, err });
   surfacePullConflicts({ rec, out });
   rec?.event(
     `pijul:${verdict.subcommand}`,
@@ -59,7 +59,14 @@ export async function pijulPassthrough(args: string[], config: WorktreeConfig): 
   if (exit !== 0) process.exitCode = exit;
 }
 
-function captureOutput(rec: RunRecorder | null, exit: number, out: string, err: string): void {
+interface CaptureOutputOpts {
+  rec: RunRecorder | null;
+  exit: number;
+  out: string;
+  err: string;
+}
+
+function captureOutput({ rec, exit, out, err }: CaptureOutputOpts): void {
   if (rec === null) return;
   try {
     writeFileSync(

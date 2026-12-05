@@ -84,7 +84,14 @@ function cfgFor(
   };
 }
 
-function makeFile(base: string, rel: string, size: number, ageDays: number): string {
+interface MakeFileOpts {
+  base: string;
+  rel: string;
+  size: number;
+  ageDays: number;
+}
+
+function makeFile({ base, rel, size, ageDays }: MakeFileOpts): string {
   const p = join(base, rel);
   mkdirSync(dirname(p), { recursive: true });
   writeFileSync(p, Buffer.alloc(size, 0x61));
@@ -92,7 +99,13 @@ function makeFile(base: string, rel: string, size: number, ageDays: number): str
   return p;
 }
 
-function makeDir(base: string, rel: string, ageDays: number): string {
+interface MakeDirOpts {
+  base: string;
+  rel: string;
+  ageDays: number;
+}
+
+function makeDir({ base, rel, ageDays }: MakeDirOpts): string {
   const p = join(base, rel);
   mkdirSync(p, { recursive: true });
   utimesSync(p, new Date(NOW - ageDays * DAY), new Date(NOW - ageDays * DAY));
@@ -105,23 +118,23 @@ function makeDir(base: string, rel: string, ageDays: number): string {
  *  22 check reports (cap 20), and a symlink that must be ignored. */
 function seedScratch(base: string): void {
   const tmp = scratchDir(base);
-  makeDir(base, DEFAULT_SETTINGS.scratch.root, 0);
-  makeFile(tmp, "fresh.tmp", 10, 1);
-  makeFile(tmp, "old.tmp", 10, 10);
-  makeDir(tmp, "cov-a", 1);
-  makeFile(tmp, join("cov-a", "lcov.info"), 100, 1);
-  makeDir(tmp, "cov-b", 2);
-  makeFile(tmp, join("cov-b", "lcov.info"), 200, 2);
-  makeDir(tmp, "cov-c", 3);
-  makeFile(tmp, join("cov-c", "lcov.info"), 300, 3);
-  makeFile(tmp, join("cov-a", ".lcov.info.deadbeef.tmp"), 40, 1);
-  makeFile(tmp, join("inner", "lcov.extra.tmp"), 30, 1);
-  makeFile(tmp, "jscpd-report.json", 500, 10);
-  makeFile(tmp, join("jscpd", "jscpd-report.json"), 700, 10); // nested, aged
-  makeFile(tmp, join("jscpd-archive", "jscpd-report.json"), 800, 0); // jscpd* dir, fresh
-  makeFile(tmp, join("jscpd", "deep", "jscpd-report.json"), 900, 10); // too deep: ignored
+  makeDir({ base, rel: DEFAULT_SETTINGS.scratch.root, ageDays: 0 });
+  makeFile({ base: tmp, rel: "fresh.tmp", size: 10, ageDays: 1 });
+  makeFile({ base: tmp, rel: "old.tmp", size: 10, ageDays: 10 });
+  makeDir({ base: tmp, rel: "cov-a", ageDays: 1 });
+  makeFile({ base: tmp, rel: join("cov-a", "lcov.info"), size: 100, ageDays: 1 });
+  makeDir({ base: tmp, rel: "cov-b", ageDays: 2 });
+  makeFile({ base: tmp, rel: join("cov-b", "lcov.info"), size: 200, ageDays: 2 });
+  makeDir({ base: tmp, rel: "cov-c", ageDays: 3 });
+  makeFile({ base: tmp, rel: join("cov-c", "lcov.info"), size: 300, ageDays: 3 });
+  makeFile({ base: tmp, rel: join("cov-a", ".lcov.info.deadbeef.tmp"), size: 40, ageDays: 1 });
+  makeFile({ base: tmp, rel: join("inner", "lcov.extra.tmp"), size: 30, ageDays: 1 });
+  makeFile({ base: tmp, rel: "jscpd-report.json", size: 500, ageDays: 10 });
+  makeFile({ base: tmp, rel: join("jscpd", "jscpd-report.json"), size: 700, ageDays: 10 }); // nested, aged
+  makeFile({ base: tmp, rel: join("jscpd-archive", "jscpd-report.json"), size: 800, ageDays: 0 }); // jscpd* dir, fresh
+  makeFile({ base: tmp, rel: join("jscpd", "deep", "jscpd-report.json"), size: 900, ageDays: 10 }); // too deep: ignored
   for (let age = 1; age <= 22; age++) {
-    makeFile(tmp, `check-report-${age}.json`, 1000 + age, age);
+    makeFile({ base: tmp, rel: `check-report-${age}.json`, size: 1000 + age, ageDays: age });
   }
   symlinkSync("fresh.tmp", join(tmp, "link.tmp"));
   // Directory mtimes LAST: writing children bumps a dir's mtime, which
@@ -132,11 +145,13 @@ function seedScratch(base: string): void {
   utimesSync(tmp, new Date(), new Date());
 }
 
-function pathsOf(
-  scan: ScratchScan,
-  name: ScratchClass["name"],
-  field: "candidates" | "keep",
-): string[] {
+interface PathsOfOpts {
+  scan: ScratchScan;
+  name: ScratchClass["name"];
+  field: "candidates" | "keep";
+}
+
+function pathsOf({ scan, name, field }: PathsOfOpts): string[] {
   return (scan.classes.find((c) => c.name === name)?.[field] ?? []).map((e) => e.path);
 }
 
@@ -197,19 +212,22 @@ describe("scanScratch", () => {
     expect(scan.classes.map((c) => c.name)).toEqual(["tmp", "lcov", "jscpd", "check-report"]);
 
     // tmp: fresh kept, old candidate, symlink ignored, cov-* excluded.
-    expect(pathsOf(scan, "tmp", "candidates")).toEqual([join(tmp, "old.tmp")]);
-    expect(pathsOf(scan, "tmp", "keep")).toEqual([join(tmp, "fresh.tmp")]);
-    const allListed = [...pathsOf(scan, "tmp", "candidates"), ...pathsOf(scan, "tmp", "keep")];
+    expect(pathsOf({ scan, name: "tmp", field: "candidates" })).toEqual([join(tmp, "old.tmp")]);
+    expect(pathsOf({ scan, name: "tmp", field: "keep" })).toEqual([join(tmp, "fresh.tmp")]);
+    const allListed = [
+      ...pathsOf({ scan, name: "tmp", field: "candidates" }),
+      ...pathsOf({ scan, name: "tmp", field: "keep" }),
+    ];
     expect(allListed).not.toContain(join(tmp, "link.tmp"));
 
     // lcov: spills always candidates (even inside a KEPT cov dir),
     // cov-* keep-latest-2 across 3 dirs by mtime — cov-c (oldest) pruned.
-    const lcovCandidates = pathsOf(scan, "lcov", "candidates");
+    const lcovCandidates = pathsOf({ scan, name: "lcov", field: "candidates" });
     expect(lcovCandidates).toContain(join(tmp, "cov-a", ".lcov.info.deadbeef.tmp"));
     expect(lcovCandidates).toContain(join(tmp, "inner", "lcov.extra.tmp"));
     expect(lcovCandidates).toContain(join(tmp, "cov-c"));
     expect(lcovCandidates).toHaveLength(3);
-    expect(pathsOf(scan, "lcov", "keep").map((p) => p.split("/").pop())).toEqual([
+    expect(pathsOf({ scan, name: "lcov", field: "keep" }).map((p) => p.split("/").pop())).toEqual([
       "cov-a",
       "cov-b",
     ]);
@@ -220,33 +238,33 @@ describe("scanScratch", () => {
     // jscpd: aged root AND nested jscpd*/ reports are candidates (newest
     // first, path tiebreak); a fresh prefix-dir report is kept, and
     // two-levels-deep nesting does not match at all.
-    expect(pathsOf(scan, "jscpd", "candidates")).toEqual([
+    expect(pathsOf({ scan, name: "jscpd", field: "candidates" })).toEqual([
       join(tmp, "jscpd-report.json"),
       join(tmp, "jscpd", "jscpd-report.json"),
     ]);
-    expect(pathsOf(scan, "jscpd", "keep")).toEqual([
+    expect(pathsOf({ scan, name: "jscpd", field: "keep" })).toEqual([
       join(tmp, "jscpd-archive", "jscpd-report.json"),
     ]);
     const allJscpd = [
-      ...pathsOf(scan, "jscpd", "candidates"),
-      ...pathsOf(scan, "jscpd", "keep"),
+      ...pathsOf({ scan, name: "jscpd", field: "candidates" }),
+      ...pathsOf({ scan, name: "jscpd", field: "keep" }),
     ];
     expect(allJscpd).not.toContain(join(tmp, "jscpd", "deep", "jscpd-report.json"));
     const youngGate = scanScratch(tmp, { ...CFG, jscpdMaxAgeDays: 30 }, NOW);
-    expect(pathsOf(youngGate, "jscpd", "candidates")).toEqual([]);
-    expect(pathsOf(youngGate, "jscpd", "keep")).toEqual([
+    expect(pathsOf({ scan: youngGate, name: "jscpd", field: "candidates" })).toEqual([]);
+    expect(pathsOf({ scan: youngGate, name: "jscpd", field: "keep" })).toEqual([
       join(tmp, "jscpd-archive", "jscpd-report.json"),
       join(tmp, "jscpd-report.json"),
       join(tmp, "jscpd", "jscpd-report.json"),
     ]);
 
     // check-report: 22 files, cap 20 → the two oldest are candidates.
-    const reportCandidates = pathsOf(scan, "check-report", "candidates");
+    const reportCandidates = pathsOf({ scan, name: "check-report", field: "candidates" });
     expect(reportCandidates).toEqual([
       join(tmp, "check-report-21.json"),
       join(tmp, "check-report-22.json"),
     ]);
-    expect(pathsOf(scan, "check-report", "keep")).toHaveLength(20);
+    expect(pathsOf({ scan, name: "check-report", field: "keep" })).toHaveLength(20);
 
     // Totals: classes are disjoint, so counts/bytes never double-count.
     // files: 10+10+100+200+300+40+30+500+700+800+900 + sum(1001..1022)
@@ -380,9 +398,9 @@ describe("clean handler", () => {
     if (typeof process.getuid === "function" && process.getuid() === 0) return;
     const base = makeRoot("failure");
     const tmp = scratchDir(base);
-    makeDir(base, DEFAULT_SETTINGS.scratch.root, 0);
-    makeFile(tmp, join("locked", "old.tmp"), 10, 10);
-    makeFile(tmp, "free.tmp", 10, 10);
+    makeDir({ base, rel: DEFAULT_SETTINGS.scratch.root, ageDays: 0 });
+    makeFile({ base: tmp, rel: join("locked", "old.tmp"), size: 10, ageDays: 10 });
+    makeFile({ base: tmp, rel: "free.tmp", size: 10, ageDays: 10 });
     chmodSync(join(tmp, "locked"), 0o555);
     const prevExit = process.exitCode;
     try {
@@ -469,22 +487,22 @@ describe("clean handler", () => {
   test("scratch settings values drive the plan", async () => {
     const base = makeRoot("plumbing");
     const tmp = scratchDir(base);
-    makeDir(base, DEFAULT_SETTINGS.scratch.root, 0);
-    makeFile(tmp, "aged.tmp", 10, 2);
-    makeFile(tmp, "young.tmp", 10, 0);
+    makeDir({ base, rel: DEFAULT_SETTINGS.scratch.root, ageDays: 0 });
+    makeFile({ base: tmp, rel: "aged.tmp", size: 10, ageDays: 2 });
+    makeFile({ base: tmp, rel: "young.tmp", size: 10, ageDays: 0 });
     for (const age of [1, 2, 3]) {
-      makeDir(tmp, `cov-${age}`, age);
-      makeFile(tmp, `cov-${age}/lcov.info`, 10, age);
+      makeDir({ base: tmp, rel: `cov-${age}`, ageDays: age });
+      makeFile({ base: tmp, rel: `cov-${age}/lcov.info`, size: 10, ageDays: age });
     }
     for (const age of [1, 2, 3]) {
-      makeFile(tmp, `check-report-${age}.json`, 10, age);
+      makeFile({ base: tmp, rel: `check-report-${age}.json`, size: 10, ageDays: age });
     }
 
     // Defaults keep everything here: 2d tmp < 7d, 3 cov dirs ≥ keep 2…
     const defaultScan = scanScratch(tmp, CFG, NOW);
-    expect(pathsOf(defaultScan, "tmp", "candidates")).toEqual([]);
-    expect(pathsOf(defaultScan, "lcov", "candidates")).toHaveLength(1);
-    expect(pathsOf(defaultScan, "check-report", "candidates")).toEqual([]);
+    expect(pathsOf({ scan: defaultScan, name: "tmp", field: "candidates" })).toEqual([]);
+    expect(pathsOf({ scan: defaultScan, name: "lcov", field: "candidates" })).toHaveLength(1);
+    expect(pathsOf({ scan: defaultScan, name: "check-report", field: "candidates" })).toEqual([]);
 
     // …tighter settings prune them: 1d tmp gate, keep 3 cov dirs, cap 1.
     const tight: Partial<GiwtSettings["scratch"]> = {
@@ -493,9 +511,11 @@ describe("clean handler", () => {
       checkReportKeep: 1,
     };
     const tightScan = scanScratch(tmp, { ...CFG, ...tight }, NOW);
-    expect(pathsOf(tightScan, "tmp", "candidates")).toEqual([join(tmp, "aged.tmp")]);
-    expect(pathsOf(tightScan, "lcov", "candidates")).toEqual([]);
-    expect(pathsOf(tightScan, "check-report", "candidates")).toEqual([
+    expect(pathsOf({ scan: tightScan, name: "tmp", field: "candidates" })).toEqual([
+      join(tmp, "aged.tmp"),
+    ]);
+    expect(pathsOf({ scan: tightScan, name: "lcov", field: "candidates" })).toEqual([]);
+    expect(pathsOf({ scan: tightScan, name: "check-report", field: "candidates" })).toEqual([
       join(tmp, "check-report-2.json"),
       join(tmp, "check-report-3.json"),
     ]);

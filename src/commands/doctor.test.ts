@@ -762,61 +762,67 @@ describe("collectFiles", () => {
 
   it("adds actionlint only for a git repo with workflows", () => {
     const bare = base();
-    const noWorkflows = collectFiles(
-      { ...bare, git: { ...bare.git, isGitRepo: true } },
-      { dryRun: true },
-      null,
-    );
+    const noWorkflows = collectFiles({
+      report: { ...bare, git: { ...bare.git, isGitRepo: true } },
+      opts: { dryRun: true },
+      filter: null,
+    });
     expect(noWorkflows.some((f) => f.path === ".github/actionlint.yaml")).toBe(false);
 
-    const withWorkflows = collectFiles(
-      {
+    const withWorkflows = collectFiles({
+      report: {
         ...bare,
         git: { ...bare.git, isGitRepo: true },
         existing: { ...bare.existing, workflows: true },
       },
-      { dryRun: true },
-      null,
-    );
+      opts: { dryRun: true },
+      filter: null,
+    });
     expect(withWorkflows.some((f) => f.path === ".github/actionlint.yaml")).toBe(true);
   });
 
   it("adds renovate/dependabot for a git repo without dep automation", () => {
     const bare = base();
-    const paths = collectFiles(
-      { ...bare, git: { ...bare.git, isGitRepo: true } },
-      { dryRun: true },
-      null,
-    ).map((f) => f.path);
+    const paths = collectFiles({
+      report: { ...bare, git: { ...bare.git, isGitRepo: true } },
+      opts: { dryRun: true },
+      filter: null,
+    }).map((f) => f.path);
     expect(paths).toContain("renovate.json");
     expect(paths).toContain(".github/dependabot.yml");
   });
 
   it("adds lefthook/eslint only when explicitly requested", () => {
     const bare = base();
-    const without = collectFiles(bare, { dryRun: true }, null).map((f) => f.path);
+    const without = collectFiles({ report: bare, opts: { dryRun: true }, filter: null }).map((f) =>
+      f.path
+    );
     expect(without).not.toContain("lefthook.yml");
     expect(without).not.toContain("eslint.config.mjs");
 
-    const withOptIn = collectFiles(
-      bare,
-      { dryRun: true, tools: ["lefthook", "eslint"] },
-      null,
-    ).map((f) => f.path);
+    const withOptIn = collectFiles({
+      report: bare,
+      opts: { dryRun: true, tools: ["lefthook", "eslint"] },
+      filter: null,
+    }).map((f) => f.path);
     expect(withOptIn).toContain("lefthook.yml");
     expect(withOptIn).toContain("eslint.config.mjs");
   });
 
   it("honors a tool filter and skips tools that already exist", () => {
     const bare = base();
-    const filtered = collectFiles(bare, { dryRun: true }, new Set(["knip"]));
+    const filtered = collectFiles({
+      report: bare,
+      opts: { dryRun: true },
+      filter: new Set(["knip"]),
+    });
     expect(filtered.map((f) => f.path)).toEqual(["knip.json"]);
 
-    const existing = collectFiles(
-      { ...bare, existing: { ...bare.existing, knip: true } },
-      { dryRun: true },
-      new Set(["knip"]),
-    );
+    const existing = collectFiles({
+      report: { ...bare, existing: { ...bare.existing, knip: true } },
+      opts: { dryRun: true },
+      filter: new Set(["knip"]),
+    });
     expect(existing).toEqual([]);
   });
 });
