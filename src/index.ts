@@ -18,7 +18,7 @@
  * Trust boundary: library consumers invoking giwt runners execute
  * git/annex/transfer commands in-process with the caller's privileges.
  * Every git/annex mutation path exported here routes through the
- * classifier contract (`classifyGit` / `classifyGitInvocation`, err-closed)
+ * classifier contract (`classifyGit`, err-closed)
  * — never a raw spawn.
  */
 
@@ -199,8 +199,8 @@ export type {
 } from "./plan/interconnect";
 
 // History & weave audit detectors (src/audit/) — pure libraries returning
-// structured findings; a later workstream wires them into the `giwt history
-// audit` umbrella and standalone gates.
+// structured findings. Wired into `giwt history audit` (fingerprint),
+// `giwt history resurrected`, and `giwt history weave`.
 export type { ChangeKind, FingerprintEntry } from "./audit/diff-tree";
 export {
   commitFingerprint,

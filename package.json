@@ -1,7 +1,7 @@
 {
   "$schema": "https://raw.githubusercontent.com/SchemaStore/schemastore/master/src/schemas/json/package.json",
   "name": "giwt",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "git worktree / commit / GPG / git-issue management CLI (bun-only)",
   "license": "AGPL-3.0-or-later",
   "type": "module",

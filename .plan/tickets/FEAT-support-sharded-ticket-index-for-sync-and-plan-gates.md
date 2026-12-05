@@ -16,7 +16,7 @@ Add first-class read/write support for a sharded `.plan/tickets/index.json` layo
 
 **Context:**
 
-Operator ruling 2026-11-19: loop-lore must split its tracked `.plan/tickets/index.json` (about 2.2 MB, rewritten on every plan sync) into per-type shards before release 1.0.0. giwt owns the sync/index tooling, so this is the prerequisite for loop-lore's `TASK-split-ticket-index-before-1-0-0` (git issue `f7e7988`).
+Operator ruling 2026-11-19: loop-lore must split its tracked `.plan/tickets/index.json` (about 2.2 MB, rewritten on every plan sync) into per-type shards before **loop-lore's** 1.0.0 — a loop-lore release prerequisite, not a giwt release target. giwt owns the sync/index tooling, so this is the prerequisite for loop-lore's `TASK-split-ticket-index-before-1-0-0` (git issue `f7e7988`).
 
 This reverses the 2026-10-04 decision in `TASK-shard-tickets-index-or-stop-per-branch-index-commits` (461e906), which chose regen-only (direction 2) instead of sharding. The linked-worktree write deferral and post-merge reconciliation from that decision must remain intact.
 
