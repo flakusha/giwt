@@ -4,33 +4,42 @@
 /**
  * Ticket index storage seam: legacy single index.json or a sharded layout
  * described by index.shards.json. Both expose the same Record<extid, entry>
- * shape, so consumers never branch on layout.
+ * shape, so consumers never branch on layout. The shard format primitives
+ * live in index-shards.ts; this module orchestrates read/write/migrate.
  */
 
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
-import { basename, dirname, resolve } from "node:path";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { log, raw } from "../utils/output";
 import { isLinkedWorktree } from "../utils/worktree-probe";
+import {
+  atomicWrite,
+  type IndexEntries,
+  isObject,
+  LEGACY_INDEX,
+  legacyIndexPath,
+  MANIFEST_NAME,
+  manifestPathOf,
+  parseJson,
+  readManifest,
+  sha256,
+  shardBytesFor,
+  shardPathOf,
+  shardPrefixFor,
+  ticketsDirOf,
+  writeManifest,
+  writeShards,
+} from "./index-shards";
 import { assertIndexUnedited, manualEditError, writeIndexStamp } from "./index-stamp";
 
-export const LEGACY_INDEX = "index.json";
-export const MANIFEST_NAME = "index.shards.json";
-const MANIFEST_VERSION = 1;
-const SHARD_RE = /^index\.([A-Z][A-Z0-9_-]*)\.json$/;
-
-export interface ShardRecord {
-  prefix: string;
-  path: string;
-  count: number;
-  sha256: string;
-}
-
-interface Manifest {
-  version: number;
-  shards: ShardRecord[];
-}
-
-export type IndexEntries = Record<string, unknown>;
+export {
+  type IndexEntries,
+  LEGACY_INDEX,
+  legacyIndexPath,
+  MANIFEST_NAME,
+  manifestPathOf,
+  ticketsDirOf,
+};
 
 export interface WriteIndexStoreOpts {
   repoRoot: string;
@@ -38,68 +47,17 @@ export interface WriteIndexStoreOpts {
   sorted: IndexEntries;
 }
 
-function sha256(text: string): string {
-  return new Bun.CryptoHasher("sha256").update(text).digest("hex");
-}
-
-function isObject(value: unknown): value is IndexEntries {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function parseJson(path: string): unknown {
-  let text: string;
-  try {
-    text = readFileSync(path, "utf8");
-  } catch (error) {
-    throw new Error(`${path}: unreadable (${(error as Error).message})`, { cause: error });
+/** Refuse the ambiguous state where both layouts claim authority. */
+export function assertNoMixedLayout(ticketsDir: string): void {
+  const legacy = legacyIndexPath(ticketsDir);
+  const manifest = manifestPathOf(ticketsDir);
+  if (existsSync(legacy) && existsSync(manifest)) {
+    throw new Error(
+      `${legacy}: mixed ticket index layout — legacy ${LEGACY_INDEX} and shard manifest ${manifest} `
+        + `are both present; delete ${LEGACY_INDEX} to keep the shards, or delete the manifest `
+        + "and index.*.json shards to roll back",
+    );
   }
-  try {
-    return JSON.parse(text) as unknown;
-  } catch (error) {
-    throw new Error(`${path}: invalid JSON (${(error as Error).message})`, { cause: error });
-  }
-}
-
-/** Accept either a tickets dir or a legacy index path — call sites use both. */
-export function ticketsDirOf(pathLike: string): string {
-  const name = basename(pathLike);
-  return resolve(name === LEGACY_INDEX || name === MANIFEST_NAME ? dirname(pathLike) : pathLike);
-}
-
-export function legacyIndexPath(ticketsDir: string): string {
-  return resolve(ticketsDir, LEGACY_INDEX);
-}
-
-export function manifestPathOf(ticketsDir: string): string {
-  return resolve(ticketsDir, MANIFEST_NAME);
-}
-
-function shardPathOf(ticketsDir: string, path: string): string {
-  // Manifest paths are basenames only: no traversal, no subdirectories.
-  if (typeof path !== "string" || path !== basename(path) || !SHARD_RE.test(path)) {
-    throw new Error(`${manifestPathOf(ticketsDir)}: unsafe shard path ${String(path)}`);
-  }
-  return resolve(ticketsDir, path);
-}
-
-function readManifest(ticketsDir: string): Manifest {
-  const path = manifestPathOf(ticketsDir);
-  const parsed = parseJson(path);
-  if (
-    !isObject(parsed)
-    || parsed.version !== MANIFEST_VERSION
-    || !Array.isArray(parsed.shards)
-    || parsed.shards.some((s) => !isObject(s))
-  ) {
-    throw new Error(`${path}: malformed shard manifest`);
-  }
-  return parsed as unknown as Manifest;
-}
-
-function atomicWrite(path: string, bytes: string): void {
-  const tmp = `${path}.tmp-${process.pid}`;
-  writeFileSync(tmp, bytes);
-  renameSync(tmp, path);
 }
 
 /** Merge the active layout into one entry map. Missing/corrupt shards and
@@ -107,6 +65,7 @@ function atomicWrite(path: string, bytes: string): void {
 export function readIndexStore(pathLike: string): IndexEntries {
   const ticketsDir = ticketsDirOf(pathLike);
   const mfPath = manifestPathOf(ticketsDir);
+  if (existsSync(mfPath)) assertNoMixedLayout(ticketsDir);
   if (!existsSync(mfPath)) {
     const indexPath = legacyIndexPath(ticketsDir);
     if (!existsSync(indexPath)) return {};
@@ -140,9 +99,9 @@ export function indexLayout(
   pathLike: string,
 ): { layout: "legacy" | "sharded"; shardCount: number; } {
   const ticketsDir = ticketsDirOf(pathLike);
-  return existsSync(manifestPathOf(ticketsDir))
-    ? { layout: "sharded", shardCount: readManifest(ticketsDir).shards.length }
-    : { layout: "legacy", shardCount: 0 };
+  if (!existsSync(manifestPathOf(ticketsDir))) return { layout: "legacy", shardCount: 0 };
+  assertNoMixedLayout(ticketsDir);
+  return { layout: "sharded", shardCount: readManifest(ticketsDir).shards.length };
 }
 
 /** Paths git must treat as generated index artifacts during conflict repair. */
@@ -153,52 +112,6 @@ export function indexArtifactPaths(ticketsDir: string): string[] {
     manifestPathOf(dir),
     ...readManifest(dir).shards.map((shard) => shardPathOf(dir, shard.path)),
   ];
-}
-
-function shardBytesFor(
-  sorted: IndexEntries,
-  prefixes: string[],
-): Map<string, { prefix: string; bytes: string; }> {
-  const grouped = new Map<string, IndexEntries>();
-  for (const prefix of prefixes) grouped.set(prefix, {});
-  for (const [key, entry] of Object.entries(sorted)) {
-    const prefix = key.split("-")[0] || "MISC";
-    const bucket = grouped.get(prefix) ?? {};
-    bucket[key] = entry;
-    grouped.set(prefix, bucket);
-  }
-  const result = new Map<string, { prefix: string; bytes: string; }>();
-  for (const [prefix, entries] of grouped) {
-    result.set(`index.${prefix}.json`, { prefix, bytes: `${JSON.stringify(entries, null, 2)}\n` });
-  }
-  return result;
-}
-
-function writeShards(
-  ticketsDir: string,
-  shards: Map<string, { prefix: string; bytes: string; }>,
-): ShardRecord[] {
-  const staged: Array<{ path: string; bytes: string; }> = [];
-  for (const [name, { bytes }] of shards) {
-    const path = resolve(ticketsDir, name);
-    writeFileSync(`${path}.tmp-${process.pid}`, bytes);
-    staged.push({ path, bytes });
-  }
-  for (const { path } of staged) renameSync(`${path}.tmp-${process.pid}`, path);
-  return staged.map(({ path, bytes }) => ({
-    prefix: basename(path).replace(/^index\./, "").replace(/\.json$/, ""),
-    path: basename(path),
-    count: Object.keys(JSON.parse(bytes) as IndexEntries).length,
-    sha256: sha256(bytes),
-  }));
-}
-
-function writeManifest(ticketsDir: string, records: ShardRecord[]): void {
-  const sorted = [...records].sort((a, b) => a.path.localeCompare(b.path));
-  atomicWrite(
-    manifestPathOf(ticketsDir),
-    `${JSON.stringify({ version: MANIFEST_VERSION, shards: sorted }, null, 2)}\n`,
-  );
 }
 
 /** Write through the active layout. Linked worktrees defer every index write
@@ -213,6 +126,7 @@ export function writeIndexStore({ repoRoot, indexPath, sorted }: WriteIndexStore
   }
   const ticketsDir = ticketsDirOf(indexPath);
   const mfPath = manifestPathOf(ticketsDir);
+  assertNoMixedLayout(ticketsDir);
   if (!existsSync(mfPath)) {
     atomicWrite(indexPath, `${JSON.stringify(sorted, null, 2)}\n`);
     writeIndexStamp(indexPath);
@@ -221,7 +135,7 @@ export function writeIndexStore({ repoRoot, indexPath, sorted }: WriteIndexStore
   }
   const old = readManifest(ticketsDir).shards.map((shard) => shard.prefix);
   const prefixes = [
-    ...new Set([...old, ...Object.keys(sorted).map((k) => k.split("-")[0] || "MISC")]),
+    ...new Set([...old, ...Object.keys(sorted).map((k) => shardPrefixFor(k))]),
   ];
   const records = writeShards(ticketsDir, shardBytesFor(sorted, prefixes));
   writeManifest(ticketsDir, records);
@@ -233,18 +147,18 @@ export function migrateToShards(pathLike: string): { changed: boolean; shards: n
   const ticketsDir = ticketsDirOf(pathLike);
   const mfPath = manifestPathOf(ticketsDir);
   if (existsSync(mfPath)) {
+    assertNoMixedLayout(ticketsDir);
     return { changed: false, shards: readManifest(ticketsDir).shards.length };
   }
   const indexPath = legacyIndexPath(ticketsDir);
   const parsed = parseJson(indexPath);
   assertIndexUnedited(indexPath);
   const entries = isObject(parsed) ? parsed : {};
-  const prefixes = [...new Set(Object.keys(entries).map((k) => k.split("-")[0] || "MISC"))];
-  const created = [...shardBytesFor(entries, prefixes).keys()].map((name) =>
-    resolve(ticketsDir, name)
-  );
+  const prefixes = [...new Set(Object.keys(entries).map((k) => shardPrefixFor(k)))];
+  const shardMap = shardBytesFor(entries, prefixes);
+  const created = [...shardMap.keys()].map((name) => resolve(ticketsDir, name));
   try {
-    const records = writeShards(ticketsDir, shardBytesFor(entries, prefixes));
+    const records = writeShards(ticketsDir, shardMap);
     writeManifest(ticketsDir, records);
     rmSync(indexPath, { force: true });
     rmSync(`${indexPath}.stamp`, { force: true });
@@ -259,6 +173,7 @@ export function migrateToShards(pathLike: string): { changed: boolean; shards: n
 /** Recompute manifest counts/checksums after an external shard repair. */
 export function refreshShardManifest(pathLike: string): void {
   const ticketsDir = ticketsDirOf(pathLike);
+  assertNoMixedLayout(ticketsDir);
   const records = readManifest(ticketsDir).shards.map((shard) => {
     const path = shardPathOf(ticketsDir, shard.path);
     const text = readFileSync(path, "utf8");

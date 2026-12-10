@@ -20,7 +20,16 @@
 
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { isolatedGitEnv } from "../utils/git";
 import { resolveLogLevel, setLogLevel } from "../utils/output";
@@ -512,5 +521,98 @@ describe("index-store layout reporting and repair", () => {
     expect(readIndexStore(td)).toEqual(entries);
     expect(existsSync(join(td, MANIFEST_NAME))).toBe(false);
     expect(existsSync(join(td, "index.TASK.json"))).toBe(false);
+  });
+});
+
+describe("index-store mixed layout and rewrite discipline", () => {
+  test("legacy index.json beside shards is refused by every seam entry point", () => {
+    const td = ticketsDir();
+    writeFileSync(
+      join(td, LEGACY_INDEX),
+      `${JSON.stringify({ "BUG-1": { extid: "BUG-1" } }, null, 2)}\n`,
+    );
+    migrateToShards(td);
+    writeFileSync(join(td, LEGACY_INDEX), "{}\n");
+
+    expect(() => readIndexStore(td)).toThrow(/mixed ticket index layout/);
+    expect(() => readIndexStore(td)).toThrow(/index[.]shards[.]json/);
+    expect(() => indexLayout(td)).toThrow(/mixed ticket index layout/);
+    expect(() => migrateToShards(td)).toThrow(/mixed ticket index layout/);
+    const silencer = quiet();
+    try {
+      expect(() =>
+        writeIndexStore({ repoRoot: dir, indexPath: join(td, LEGACY_INDEX), sorted: {} })
+      ).toThrow(/mixed ticket index layout/);
+    } finally {
+      silencer.restore();
+    }
+  });
+
+  test("only the changed shard is rewritten; a repeat write is byte-stable", () => {
+    const td = ticketsDir();
+    const entries = { "BUG-1": { extid: "BUG-1" }, "TASK-1": { extid: "TASK-1" } };
+    writeFileSync(join(td, LEGACY_INDEX), `${JSON.stringify(entries, null, 2)}\n`);
+    migrateToShards(td);
+    const bugPath = join(td, "index.BUG.json");
+    const taskPath = join(td, "index.TASK.json");
+    const past = new Date("2001-01-01T00:00:00.000Z");
+    utimesSync(bugPath, past, past);
+    utimesSync(taskPath, past, past);
+    const bugMtime = statSync(bugPath).mtimeMs;
+    const taskMtime = statSync(taskPath).mtimeMs;
+
+    const writeAll = (sorted: typeof entries & Record<string, unknown>): void => {
+      const silencer = quiet();
+      try {
+        writeIndexStore({ repoRoot: dir, indexPath: join(td, LEGACY_INDEX), sorted });
+      } finally {
+        silencer.restore();
+      }
+    };
+    writeAll(entries);
+    expect(statSync(bugPath).mtimeMs).toBe(bugMtime);
+    expect(statSync(taskPath).mtimeMs).toBe(taskMtime);
+
+    const before = {
+      bug: readBytes(bugPath),
+      task: readBytes(taskPath),
+      manifest: readBytes(join(td, MANIFEST_NAME)),
+    };
+    writeAll(entries);
+    expect(readBytes(bugPath)).toBe(before.bug);
+    expect(readBytes(taskPath)).toBe(before.task);
+    expect(readBytes(join(td, MANIFEST_NAME))).toBe(before.manifest);
+
+    const changed = { ...entries, "BUG-2": { extid: "BUG-2" } };
+    writeAll(changed);
+    expect(statSync(bugPath).mtimeMs).toBeGreaterThan(bugMtime);
+    expect(statSync(taskPath).mtimeMs).toBe(taskMtime);
+    expect(readIndexStore(td)).toEqual(changed);
+  });
+
+  test("migration sorts shard keys and sanitizes bucket prefixes", () => {
+    const td = ticketsDir();
+    const entries = {
+      "task-b": { extid: "task-b" },
+      "BUG-2": { extid: "BUG-2" },
+      "9lives-x": { extid: "9lives-x" },
+      "task-a": { extid: "task-a" },
+      "BUG-1": { extid: "BUG-1" },
+    };
+    writeFileSync(join(td, LEGACY_INDEX), `${JSON.stringify(entries, null, 2)}\n`);
+    migrateToShards(td);
+
+    expect(existsSync(join(td, "index.TASK.json"))).toBe(true);
+    expect(existsSync(join(td, "index.BUG.json"))).toBe(true);
+    expect(existsSync(join(td, "index.MISC.json"))).toBe(true);
+    expect(Object.keys(JSON.parse(readBytes(join(td, "index.TASK.json"))))).toEqual([
+      "task-a",
+      "task-b",
+    ]);
+    expect(Object.keys(JSON.parse(readBytes(join(td, "index.BUG.json"))))).toEqual([
+      "BUG-1",
+      "BUG-2",
+    ]);
+    expect(readIndexStore(td)).toEqual(entries);
   });
 });

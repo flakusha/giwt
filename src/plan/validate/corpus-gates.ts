@@ -12,6 +12,7 @@
 
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { readIndexStore } from "../../tickets/index-store";
 import {
   CAVEATS_REQUIRED_TYPES,
   guessType,
@@ -140,16 +141,12 @@ export function checkTitleDrift(
   const findings: Finding[] = [];
   if (!existsSync(ticketsDir)) return findings;
   let indexTitles: Record<string, IndexTitleEntry> = {};
-  const indexPath = join(ticketsDir, "index.json");
-  if (existsSync(indexPath)) {
-    try {
-      indexTitles = JSON.parse(readFileSync(indexPath, "utf8")) as Record<
-        string,
-        IndexTitleEntry
-      >;
-    } catch {
-      return findings;
-    }
+  try {
+    // Shared seam: legacy index.json and sharded layouts both merge here;
+    // a corrupt/mixed index stays silent (the tickets gate owns health).
+    indexTitles = readIndexStore(ticketsDir) as Record<string, IndexTitleEntry>;
+  } catch {
+    return findings;
   }
   for (const f of readdirSync(ticketsDir)) {
     if (!f.endsWith(".md")) continue;

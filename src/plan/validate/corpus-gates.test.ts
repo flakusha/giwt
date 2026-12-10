@@ -7,9 +7,10 @@
  * every finding is warn-level, on fixtures and on the repo's own corpus.
  */
 import { describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { migrateToShards } from "../../tickets/index-store";
 import { checkCaveatsCoverage, checkTitleDrift, checkUnknownHeaders } from "./corpus-gates";
 
 function fixture(files: Record<string, string>): string {
@@ -160,6 +161,21 @@ describe("checkTitleDrift", () => {
       expect(findings.length).toBe(1);
       expect(findings[0]!.level).toBe("warn");
       expect(findings[0]!.message).toContain("index title differs");
+    } finally {
+      rmSync(join(tickets, ".."), { recursive: true, force: true });
+    }
+  });
+
+  test("sharded index titles are read through the shared store", () => {
+    const tickets = fixture({
+      "TASK-known-headers-pass.md": KNOWN_TICKET,
+      "index.json": JSON.stringify({ "TASK-KNOWN-HEADERS-PASS": { title: "TASK: stale title" } }),
+    });
+    try {
+      migrateToShards(tickets);
+      expect(existsSync(join(tickets, "index.json"))).toBe(false);
+      const findings = checkTitleDrift(tickets);
+      expect(findings.some((f) => f.message.includes("index title differs"))).toBe(true);
     } finally {
       rmSync(join(tickets, ".."), { recursive: true, force: true });
     }
