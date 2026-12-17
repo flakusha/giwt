@@ -64,6 +64,9 @@ export function parseFinalizeArgs(args: string[]): {
   planGatesFilter: string;
   jobs: string;
   onto: string;
+  author?: string;
+  coAuthors: string[];
+  credentialsFile?: string;
 } {
   const nonFlagArgs: string[] = [];
   let mergeStrategy = "rebase";
@@ -73,6 +76,9 @@ export function parseFinalizeArgs(args: string[]): {
   let planGatesFilter = "";
   let jobs = "";
   let onto = "";
+  let author = "";
+  const coAuthors: string[] = [];
+  let credentialsFile = "";
   for (let i = 0; i < args.length; i++) {
     const arg = args[i];
     if (arg === undefined) break;
@@ -89,6 +95,12 @@ export function parseFinalizeArgs(args: string[]): {
       skipGatesFilter = args[++i] || "";
     } else if (arg === "--plan-gates") {
       planGatesFilter = args[++i] || "";
+    } else if (arg === "--author") {
+      author = args[++i] || "";
+    } else if (arg === "--co-author") {
+      coAuthors.push(args[++i] || "");
+    } else if (arg === "--credentials-file") {
+      credentialsFile = args[++i] || "";
     } else if (arg === "--jobs") {
       // Check runners default their gate fan-out to 1 (serial) because
       // agents finalize worktrees concurrently and co-scheduled heavy gates
@@ -122,5 +134,8 @@ export function parseFinalizeArgs(args: string[]): {
     planGatesFilter,
     jobs,
     onto,
+    ...(author ? { author } : {}),
+    coAuthors,
+    ...(credentialsFile ? { credentialsFile } : {}),
   };
 }

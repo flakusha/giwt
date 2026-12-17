@@ -10,7 +10,13 @@ import { resolve } from "path";
 import { assertAuthorMatchesCommitter } from "../utils/author-guard";
 import { branchToPath, type WorktreeConfig } from "../utils/config";
 import { credentials } from "../utils/credentials";
+import {
+  loadCredentialsFile,
+  parseCredentialsArgs,
+  resolveCredentialsFileFromEnvOrFlag,
+} from "../utils/credentials-file";
 import { gitSyncQuiet, isolatedGitEnv, isProtected, stagedDependencyPaths } from "../utils/git";
+import { appendCoAuthorTrailers, parseAuthorString } from "../utils/git-identity";
 import { assertGpgUnlocked } from "../utils/gpg";
 import { appendCommitOutcome } from "../utils/ledger";
 import { extractMessageInput, validateMessage } from "../utils/message";
@@ -22,6 +28,7 @@ export async function commitWt(
   config: WorktreeConfig,
 ): Promise<void> {
   assertGitMutationAllowed({ settings: config.settings, where: "giwt commit-wt" });
+  const parsedArgs = parseCredentialsArgs(args);
   const onProtected = args.includes("--on-protected");
   const noVerify = args.includes("--no-verify");
 
@@ -36,7 +43,7 @@ export async function commitWt(
     process.exit(1);
   }
   const { rest, message: messageInput } = await extractMessageInput(
-    args.filter((a) =>
+    parsedArgs.rest.filter((a: string) =>
       a !== "--on-protected" && a !== "--no-verify" && a !== "--allow-author-override"
     ),
   );
@@ -117,6 +124,20 @@ export async function commitWt(
     process.exit(1);
   }
 
+  // Load optional credentials file (flag or env).
+  let credsFile: ReturnType<typeof loadCredentialsFile> | undefined;
+  const cfPath = resolveCredentialsFileFromEnvOrFlag(parsedArgs.credentialsFile);
+  if (cfPath) {
+    try {
+      credsFile = loadCredentialsFile(cfPath);
+    } catch (e) {
+      log("error", String(e instanceof Error ? e.message : e));
+      process.exit(1);
+    }
+  }
+  const coAuthors = [...parsedArgs.coAuthors, ...(credsFile?.coAuthors ?? [])];
+  const authorOverride = parsedArgs.author ?? credsFile?.author;
+
   // Verify credentials
   if (!credentials.found) {
     log("error", "AGENT_GPG_KEY_ID/NAME/EMAIL not set — check .credentials.env");
@@ -127,9 +148,16 @@ export async function commitWt(
     process.exit(1);
   }
 
-  // Get author from worktree's local git config
-  const authorName = gitSyncQuiet(wtPath, "config", "user.name");
-  const authorEmail = gitSyncQuiet(wtPath, "config", "user.email");
+  // Get author from worktree's local git config, overridden by flags/creds.
+  let authorName = gitSyncQuiet(wtPath, "config", "user.name");
+  let authorEmail = gitSyncQuiet(wtPath, "config", "user.email");
+  if (authorOverride) {
+    const p = parseAuthorString(authorOverride);
+    if (p) {
+      authorName = p.name;
+      authorEmail = p.email;
+    }
+  }
 
   if (!authorName || !authorEmail) {
     log("error", "worktree user.name/user.email not configured");
@@ -166,6 +194,8 @@ export async function commitWt(
       + "  Message:   " + (message.split("\n")[0] ?? ""),
   );
 
+  const finalMessage = appendCoAuthorTrailers(message, coAuthors);
+
   // Execute commit. By default the consuming repo's pre-commit hook runs
   // (git honours core.hooksPath itself); --no-verify is an explicit opt-out.
   // isolatedGitEnv() stripping GIT_*/harness vars does not starve the hook:
@@ -183,12 +213,19 @@ export async function commitWt(
     ...(noVerify ? ["--no-verify"] : []),
     `--author=${authorName} <${authorEmail}>`,
     "-m",
-    message,
+    finalMessage,
   ];
+  const commitEnv = {
+    ...isolatedGitEnv(),
+    GIT_AUTHOR_NAME: authorName ?? "",
+    GIT_AUTHOR_EMAIL: authorEmail ?? "",
+    GIT_COMMITTER_NAME: authorName ?? "",
+    GIT_COMMITTER_EMAIL: authorEmail ?? "",
+  };
   const result = Bun.spawnSync(commitArgs, {
     stdout: "pipe",
     stderr: "pipe",
-    env: isolatedGitEnv(),
+    env: commitEnv,
   });
 
   if (result.exitCode !== 0) {
@@ -214,7 +251,7 @@ export async function commitWt(
   // enrichment (appendCommitOutcome); the old multi-line git-log dump
   // moved to the run record's noise budget.
   const commitSha = gitSyncQuiet(wtPath, "rev-parse", "HEAD") ?? "";
-  const commitSubject = (message.split("\n")[0] ?? "").trim();
+  const commitSubject = (finalMessage.split("\n")[0] ?? "").trim();
   if (output.includes("Good signature")) {
     log("success", `✅ ${commitSha.slice(0, 9)} ${commitSubject}`);
   } else {
