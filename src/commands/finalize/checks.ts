@@ -53,10 +53,12 @@ export interface RunCheckOptions {
    * teardown removes the worktree, so the console-printed report must
    * have an outliving copy next to check.log. */
   reportCapturePath?: string;
+  /** Extra environment merged into the check subprocess (preserves process.env). */
+  env?: Record<string, string>;
 }
 
 export function runCheck(
-  { wtPath, diffBase, extraCheckArgs = [], config, capturePath, reportCapturePath }:
+  { wtPath, diffBase, extraCheckArgs = [], config, capturePath, reportCapturePath, env }:
     RunCheckOptions,
 ): boolean {
   // The check command is user-configurable (settings.commands.check); the
@@ -72,7 +74,7 @@ export function runCheck(
     : ["--diff-base", diffBase];
   const result = Bun.spawnSync(
     [...cmdWords, ...diffBaseArgs, ...extraCheckArgs],
-    { stdout: "pipe", stderr: "pipe", cwd: wtPath },
+    { stdout: "pipe", stderr: "pipe", cwd: wtPath, env: { ...process.env, ...(env ?? {}) } },
   );
   if (capturePath) {
     try {

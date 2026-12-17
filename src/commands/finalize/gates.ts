@@ -34,7 +34,7 @@ interface RunCheckGateStepOpts {
 export function runCheckGateStep(
   { wtPath, targetBranch, checkArgs, config }: RunCheckGateStepOpts,
 ): void {
-  holdCheckFanoutSlot(config);
+  const admission = holdCheckFanoutSlot(config);
   try {
     // resolveDiffBase validates the ref and returns the requested target
     // itself (BUG-resolvediffbase: the merge-base mis-scoped the diff).
@@ -48,6 +48,11 @@ export function runCheckGateStep(
         diffBase,
         extraCheckArgs: checkArgs,
         config,
+        env: {
+          GIWT_CHECK_SLOT_HELD: admission.held ? "1" : "0",
+          GIWT_CHECK_AVAILABLE_MEM_MB: String(admission.availableMemMb),
+          GIWT_CHECK_SLOT_CAPACITY: String(admission.capacity),
+        },
         ...(rec !== null
           ? {
             capturePath: rec.capturePath("check.log"),
@@ -78,20 +83,24 @@ export function runCheckGateStep(
  * the semaphore shapes contention across giwt instances, it never blocks or
  * refuses a finalize.
  */
-export function holdCheckFanoutSlot(config: WorktreeConfig): void {
+export function holdCheckFanoutSlot(config: WorktreeConfig): {
+  held: boolean;
+  availableMemMb: number;
+  capacity: number;
+} {
   const budgetMb = config.settings.doctor.memoryBudgetMb;
   const availableMemMb = budgetMb > 0 ? budgetMb : Math.floor(freemem() / 2 ** 20);
+  const capacity = checkSlotCapacity(availableMemMb);
   const slot = acquireCheckSlot({ dir: checkSlotDir(), availableMemMb });
   if (!slot) {
     log(
       "warn",
-      `check-fanout slots busy — proceeding without a slot (cap ${
-        checkSlotCapacity(availableMemMb)
-      } tree(s) at ${availableMemMb} MB available)`,
+      `check-fanout slots busy — proceeding without a slot (cap ${capacity} tree(s) at ${availableMemMb} MB available)`,
     );
-    return;
+    return { held: false, availableMemMb, capacity };
   }
   publishActiveCheckSlotRelease(slot.release);
+  return { held: true, availableMemMb, capacity };
 }
 /**
  * Precheck: refuse to start if the dev checkout is mid-merge / mid-rebase /

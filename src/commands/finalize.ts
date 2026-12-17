@@ -253,7 +253,7 @@ async function runNativeFinalize({
     // giwt's bounded check pool is the gate substrate (never `jj run`).
     // runCheckGateStep is git-only (merge-base), so hold the same slot here
     // and pass the target ref directly as the diff base.
-    holdCheckFanoutSlot(config);
+    const admission = holdCheckFanoutSlot(config);
     try {
       const rec = activeRun();
       if (
@@ -262,6 +262,11 @@ async function runNativeFinalize({
           diffBase: target,
           extraCheckArgs: checkArgs,
           config,
+          env: {
+            GIWT_CHECK_SLOT_HELD: admission.held ? "1" : "0",
+            GIWT_CHECK_AVAILABLE_MEM_MB: String(admission.availableMemMb),
+            GIWT_CHECK_SLOT_CAPACITY: String(admission.capacity),
+          },
           ...(rec !== null
             ? {
               capturePath: rec.capturePath("check.log"),
