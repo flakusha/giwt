@@ -6,7 +6,7 @@
  */
 
 import { existsSync, symlinkSync } from "fs";
-import { dirname, resolve } from "path";
+import { basename, dirname, resolve } from "path";
 import { gitConfigSet } from "./config-writes";
 import { findRepoRoot, getWorktreeRoot, gitSync, gitSyncQuiet } from "./git";
 import { log } from "./output";
@@ -20,6 +20,11 @@ export interface WorktreeConfig {
    *  repoRoot so a finalize that removes this tree keeps its evidence. */
   worktreeRoot: string;
   treeDir: string;
+  /** Dir holding .ledger.jsonl. Defaults to treeDir (today's behaviour
+   *  exactly); set via [paths] ledger_dir / GIWT_LEDGER_DIR to decouple the
+   *  ledger from tree moves. Optional so test literals keep compiling —
+   *  ledgerDirOf() falls back to treeDir. */
+  ledgerDir?: string;
   /** Effective layered settings (defaults < global < local file). */
   settings: GiwtSettings;
   agentGpgKeyId?: string;
@@ -64,6 +69,8 @@ export async function loadConfig(): Promise<WorktreeConfig> {
   const worktreeRoot = process.env.REPO_ROOT ? repoRoot : getWorktreeRoot();
   const settings = loadSettings(repoRoot);
   const treeDir = process.env.TREE_DIR ?? resolve(repoRoot, settings.paths.tree);
+  const ledgerDir = process.env.GIWT_LEDGER_DIR
+    ?? (settings.paths.ledgerDir ? resolve(repoRoot, settings.paths.ledgerDir) : treeDir);
 
   // Load agent credentials from main repo
   const mainRepoRoot = await findCredentials(repoRoot);
@@ -89,6 +96,7 @@ export async function loadConfig(): Promise<WorktreeConfig> {
     repoRoot,
     worktreeRoot,
     treeDir,
+    ledgerDir,
     settings,
     ...(agentGpgKeyId !== undefined && { agentGpgKeyId }),
     ...(agentGpgName !== undefined && { agentGpgName }),
@@ -192,6 +200,12 @@ function findListedWorktree(repoRoot: string, branch: string): string | null {
   return path && currentBranch === branch && !detached ? path : null;
 }
 
+/** Ledger dir for a config: explicit ledgerDir, else treeDir (back-compat
+ *  for configs built as literals without the field). */
+export function ledgerDirOf(config: WorktreeConfig): string {
+  return config.ledgerDir ?? config.treeDir;
+}
+
 /**
  * Symlink root `.credentials.env` into a worktree so worktree-local scripts
  * (gpg-unlock) find agent GPG identity without a
@@ -209,22 +223,40 @@ export function linkWorktreeCredentials(repoRoot: string, wtPath: string): void 
   }
 }
 
+// oxlint-disable-next-line giwt-style/options-object-params -- public API compatibility promise
 export async function resolveBranch(
   repoRoot: string,
   input: string,
+  treeDir?: string,
 ): Promise<string> {
   // Check if it's a valid branch
   try {
     gitSync(repoRoot, "rev-parse", "--verify", input);
     return input;
   } catch {
-    // Try as directory name
+    // Try as directory name, rooted at the configured treeDir (explicit arg
+    // > TREE_DIR env > [paths] tree; the legacy <repoRoot>/tree is probed
+    // second so pre-move worktrees still resolve during a placement move).
     const dirName = branchToPath(input);
-    const worktreePath = resolve(repoRoot, "tree", dirName);
-    const gitExists = await Bun.file(resolve(worktreePath, ".git")).exists();
-    if (gitExists) {
-      const headRef = gitSync(worktreePath, "symbolic-ref", "--short", "HEAD");
+    const root = treeDir ?? process.env.TREE_DIR
+      ?? resolve(repoRoot, loadSettings(repoRoot).paths.tree);
+    const candidates = [...new Set([resolve(root, dirName), resolve(repoRoot, "tree", dirName)])];
+    for (const worktreePath of candidates) {
+      const gitExists = await Bun.file(resolve(worktreePath, ".git")).exists();
+      if (!gitExists) continue;
+      const headRef = gitSyncQuiet(worktreePath, "symbolic-ref", "--short", "HEAD");
       if (headRef) return headRef;
+    }
+    // Placement-agnostic fallback: a registered worktree whose directory is
+    // named dirName, wherever it lives — its porcelain branch is the answer.
+    let path = "";
+    for (const line of gitSyncQuiet(repoRoot, "worktree", "list", "--porcelain").split("\n")) {
+      const trimmed = line.trim();
+      if (trimmed.startsWith("worktree ")) {
+        path = trimmed.slice(9);
+      } else if (trimmed.startsWith("branch ") && path && basename(path) === dirName) {
+        return trimmed.slice(7).replace(/^refs\/heads\//, "");
+      }
     }
     return "";
   }

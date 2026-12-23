@@ -13,7 +13,7 @@
  * generic auto-append for this command (see LEDGER_SILENT_COMMANDS).
  */
 
-import type { WorktreeConfig } from "../utils/config";
+import { ledgerDirOf, type WorktreeConfig } from "../utils/config";
 import { appendGripe, formatRecord, readLedger } from "../utils/ledger";
 import { log, outcomeLine, raw } from "../utils/output";
 
@@ -49,8 +49,8 @@ export async function gripe(
     process.exit(1);
   }
 
-  appendGripe(config.treeDir, at, message);
-  const latest = readLedger(config.treeDir, 1).at(-1);
+  appendGripe(ledgerDirOf(config), at, message);
+  const latest = readLedger(ledgerDirOf(config), 1).at(-1);
   if (latest) raw(`  ${formatRecord(latest)}`);
   // One clear ending line via the shared outcome contract
   // (FEAT-one-line-outcome-contract-for-direct-cli-calls).

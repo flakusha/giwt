@@ -14,6 +14,7 @@ export const SCHEMA: Record<keyof GiwtSettings, Record<string, string>> = {
   branches: { protected: "protected", root: "root" },
   paths: {
     tree: "tree",
+    ledger_dir: "ledgerDir",
     tickets: "tickets",
     plan: "planDir",
     runlog: "runlog",
@@ -80,6 +81,7 @@ export const EXPECTED: Record<
   branches: { protected: "string[]", root: "string" },
   paths: {
     tree: "string",
+    ledgerDir: "string",
     tickets: "string",
     planDir: "string",
     runlog: "string",

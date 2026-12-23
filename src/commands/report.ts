@@ -15,6 +15,7 @@ import { resolve } from "path";
 import { type WorktreeConfig } from "../utils/config";
 import { type OutFormat, parseOutFlags } from "../utils/emit";
 import { colorize, log, raw, section } from "../utils/output";
+import { discoverWorktreeDirs } from "../utils/worktree-discovery";
 import { type NormalizedReport, parseReport } from "./report-parse";
 import { printProfile, profileGates, type ProfileInput } from "./report-profile";
 
@@ -108,14 +109,11 @@ async function collectReports(
   const rows: WalkRow[] = [
     await readOne("(main)", resolve(config.repoRoot, config.settings.paths.checkReport)),
   ];
-  if (!existsSync(config.treeDir)) return { rows, treeMissing: true };
-  const entries = await readdir(config.treeDir, { withFileTypes: true });
-  for (const wt of entries.filter((e) => e.isDirectory())) {
-    rows.push(
-      await readOne(wt.name, resolve(config.treeDir, wt.name, config.settings.paths.checkReport)),
-    );
+  const dirs = discoverWorktreeDirs(config);
+  for (const wt of dirs) {
+    rows.push(await readOne(wt.name, resolve(wt.path, config.settings.paths.checkReport)));
   }
-  return { rows, treeMissing: false };
+  return { rows, treeMissing: dirs.length === 0 && !existsSync(config.treeDir) };
 }
 
 /** The per-run report files the runner leaves in a checkout's scratchpad. */
@@ -170,12 +168,8 @@ async function collectProfileInputs(
   }
   const scratchOf = (dir: string): string => resolve(dir, config.settings.scratch.root);
   for (const input of await readArchive("(main)", scratchOf(config.repoRoot))) keep(input);
-  if (!existsSync(config.treeDir)) return [...byRun.values()];
-  for (const wt of await readdir(config.treeDir, { withFileTypes: true })) {
-    if (!wt.isDirectory()) continue;
-    for (const input of await readArchive(wt.name, scratchOf(resolve(config.treeDir, wt.name)))) {
-      keep(input);
-    }
+  for (const wt of discoverWorktreeDirs(config)) {
+    for (const input of await readArchive(wt.name, scratchOf(wt.path))) keep(input);
   }
   return [...byRun.values()];
 }

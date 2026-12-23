@@ -42,8 +42,15 @@ export { loadSettings } from "./utils/settings";
 export type { GiwtSettings, SettingsPaths } from "./utils/settings";
 
 // Resolved worktree configuration
-export { branchToPath, linkWorktreeCredentials, loadConfig, resolveBranch } from "./utils/config";
+export {
+  branchToPath,
+  ledgerDirOf,
+  linkWorktreeCredentials,
+  loadConfig,
+  resolveBranch,
+} from "./utils/config";
 export type { WorktreeConfig } from "./utils/config";
+export { discoverWorktreeDirs } from "./utils/worktree-discovery";
 
 // Agent ledger (shared .ledger.jsonl)
 export {

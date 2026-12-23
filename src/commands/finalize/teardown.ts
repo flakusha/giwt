@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 giwt Contributors
 
 import { existsSync } from "fs";
-import type { WorktreeConfig } from "../../utils/config";
+import { ledgerDirOf, type WorktreeConfig } from "../../utils/config";
 import { isolatedGitEnv } from "../../utils/git";
 import { appendGripe } from "../../utils/ledger";
 import { log, outcomeLine, raw } from "../../utils/output";
@@ -67,7 +67,7 @@ export function teardownFinalizedWorktree({
       log("error", `Failed to remove worktree: ${stderr}`);
       raw(`  Remove manually: git worktree remove ${wtPath}`);
       appendGripe(
-        config.treeDir,
+        ledgerDirOf(config),
         branch,
         `finalize ${branch}: failed to remove worktree: ${stderr}`,
       );
@@ -110,7 +110,7 @@ export function teardownFinalizedWorktree({
       log("error", `Failed to delete branch '${branch}': ${stderr}`);
       raw(`  Delete manually: git branch ${branch} ${tip}`);
       appendGripe(
-        config.treeDir,
+        ledgerDirOf(config),
         branch,
         `finalize ${branch}: failed to delete branch: ${stderr}`,
       );

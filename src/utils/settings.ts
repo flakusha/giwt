@@ -17,7 +17,21 @@
  *   protected = ["master", "main", "stg", "dev"]
  *   root      = "dev"          # fork-base default for `giwt new`
  *   [paths]
- *   tree         = "tree"
+ *   tree         = "tree"           # worktree root: "tree" -> <repoRoot>/tree
+ *                                   # (default); "../x.tree" -> sibling of the
+ *                                   # project (resolved vs repoRoot); an absolute
+ *                                   # path is used as-is; TREE_DIR env wins over
+ *                                   # this key
+ *   ledger_dir   = ""               # dir holding .ledger.jsonl; "" (default)
+ *                                   # follows treeDir exactly (today's behavior);
+ *                                   # set to decouple the ledger from tree moves
+ *                                   # (relative -> vs repoRoot; GIWT_LEDGER_DIR
+ *                                   # env wins). A missing ledger dir keeps the
+ *                                   # historical no-op: writes are dropped, never
+ *                                   # mkdir'd as a side effect — create the dir
+ *                                   # when pinning a custom ledger_dir. No
+ *                                   # migration/dual-read (P1): existing ledger
+ *                                   # files stay where they are.
  *   tickets      = ".plan/tickets"
  *   plan         = ".plan"          # plan root dir (epics, backlog, tickets)
  *   runlog       = ".tmp/giwt"

@@ -5,6 +5,7 @@ import { existsSync, readdirSync, rmSync } from "fs";
 import { resolve } from "path";
 import { getWorktrees, gitSync, isolatedGitEnv } from "../utils/git";
 import { colorize, log, raw } from "../utils/output";
+import { discoverWorktreeDirs } from "../utils/worktree-discovery";
 import { assertGitMutationAllowed } from "../vcs/guard";
 
 export async function execute(
@@ -12,22 +13,20 @@ export async function execute(
   config: Awaited<ReturnType<typeof import("../index").loadConfig>>,
 ): Promise<void> {
   assertGitMutationAllowed({ settings: config.settings, where: "giwt cleanup" });
-  if (!existsSync(config.treeDir)) {
-    log("info", "no tree/ directory — nothing to clean");
-    return;
-  }
-
   log("info", "Checking for stale worktrees...");
   const worktrees = await getWorktrees(config.repoRoot);
   let removed = 0;
 
-  const entries = readdirSync(config.treeDir, { withFileTypes: true });
-  for (const entry of entries) {
-    if (!entry.isDirectory()) continue;
-    const wtPath = resolve(config.treeDir, entry.name);
-
+  // Placement-agnostic: union of treeDir entries and every registered
+  // worktree (porcelain), so sibling/outside-treeDir trees are reaped too.
+  const dirs = discoverWorktreeDirs(config);
+  if (!existsSync(config.treeDir) && dirs.length === 0) {
+    log("info", "no tree/ directory — nothing to clean");
+    return;
+  }
+  for (const { path: wtPath } of dirs) {
     // Find matching worktree entry
-    const wt = worktrees.find(w => w.path === wtPath);
+    const wt = worktrees.find(w => resolve(w.path) === wtPath);
     if (!wt || !wt.branch) {
       raw(`  ${colorize("Skipped (detached HEAD):", "yellow")} ${wtPath}`);
       continue;
@@ -52,8 +51,12 @@ export async function execute(
     }
   }
 
-  // Clean up empty directories
-  for (const entry of readdirSync(config.treeDir, { withFileTypes: true })) {
+  // Clean up empty directories (treeDir-scoped: husk dirs only exist there)
+  for (
+    const entry of existsSync(config.treeDir)
+      ? readdirSync(config.treeDir, { withFileTypes: true })
+      : []
+  ) {
     if (!entry.isDirectory()) continue;
     const dirPath = resolve(config.treeDir, entry.name);
     try {

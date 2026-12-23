@@ -22,7 +22,7 @@ export async function execute(
     process.exit(1);
   }
 
-  const branch = await resolveBranch(repoRoot, args[0]!);
+  const branch = await resolveBranch(repoRoot, args[0]!, config.treeDir);
   if (!branch) {
     log("error", `branch '${args[0]}' not found`);
     process.exit(1);

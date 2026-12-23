@@ -3,9 +3,11 @@
 /**
  * Agent ledger — shared "agent chat" for worktree CLI invocations.
  *
- * Every CLI run appends one compact record to `<treeDir>/.ledger.jsonl`
- * (JSONL, one object per line). `tree/` is gitignored, so the ledger is
- * shared root state on this host without ever entering a commit.
+ * Every CLI run appends one compact record to `<ledgerDir>/.ledger.jsonl`
+ * (JSONL, one object per line; ledgerDir defaults to treeDir — see
+ * `[paths] ledger_dir` in settings.ts). `tree/` is gitignored, so the ledger
+ * is shared root state on this host without ever entering a commit. Callers
+ * pass `ledgerDirOf(config)`; the dir-taking functions below accept any dir.
  *
  * Record (single line, chat-compact):
  *   {"v":2,"ts":"2026-09-10T06:55:01Z","pid":1234,"agent":"host:1234","cmd":"new","branch":"foo","msg":"new foo :: working on auth","state":"in-progress","seq":7}

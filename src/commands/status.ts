@@ -18,7 +18,7 @@ export async function execute(
 
   let branch = "";
   if (args.length > 0) {
-    branch = await resolveBranch(repoRoot, args[0]!);
+    branch = await resolveBranch(repoRoot, args[0]!, config.treeDir);
     if (!branch) {
       log("error", `branch '${args[0]}' not found`);
       process.exit(1);

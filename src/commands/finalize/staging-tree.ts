@@ -12,11 +12,12 @@
  * stashed or reset.
  */
 
-import { existsSync, readdirSync, rmSync } from "node:fs";
+import { rmSync } from "node:fs";
 import { join } from "node:path";
 import { branchToPath, type WorktreeConfig } from "../../utils/config";
 import { isolatedGitEnv } from "../../utils/git";
 import { log, raw } from "../../utils/output";
+import { discoverWorktreeDirs } from "../../utils/worktree-discovery";
 
 export function spawnGit(
   args: string[],
@@ -45,13 +46,16 @@ export function stagingDirFor(config: WorktreeConfig, branch: string): string {
  * stale attempts before starting); without it, `giwt abort` prunes every
  * `.finalize-*` orphan in the tree dir.
  */
-export function pruneStagingWorktrees(config: WorktreeConfig, branch?: string): void {
-  if (!existsSync(config.treeDir)) return;
+/** Staging-shaped dirs anywhere registered: treeDir entries union porcelain
+ *  worktrees outside treeDir (placement-agnostic discovery), prefix-filtered. */
+export function findStagingDirs(config: WorktreeConfig, branch?: string): string[] {
   const prefix = branch === undefined ? ".finalize-" : `.finalize-${branchToPath(branch)}-`;
+  return discoverWorktreeDirs(config).filter((d) => d.name.startsWith(prefix)).map((d) => d.path);
+}
+
+export function pruneStagingWorktrees(config: WorktreeConfig, branch?: string): void {
   let removed = false;
-  for (const entry of readdirSync(config.treeDir)) {
-    if (!entry.startsWith(prefix)) continue;
-    const dir = join(config.treeDir, entry);
+  for (const dir of findStagingDirs(config, branch)) {
     const result = spawnGit(["worktree", "remove", "--force", dir], config.repoRoot);
     if (result.exitCode !== 0) {
       // Not a registered worktree (e.g. SIGKILL between mkdir and register):

@@ -8,7 +8,7 @@
 import { existsSync } from "fs";
 import { resolve } from "path";
 import { assertAuthorMatchesCommitter } from "../utils/author-guard";
-import { branchToPath, type WorktreeConfig } from "../utils/config";
+import { branchToPath, ledgerDirOf, type WorktreeConfig } from "../utils/config";
 import { credentials } from "../utils/credentials";
 import {
   loadCredentialsFile,
@@ -259,6 +259,6 @@ export async function commitWt(
   }
   // Outcome dispatch: the generic auto-append in index.ts recorded the
   // invocation; this records what landed (short SHA + subject).
-  appendCommitOutcome(config.treeDir, "commit-wt", branch, commitSha, message);
+  appendCommitOutcome(ledgerDirOf(config), "commit-wt", branch, commitSha, message);
   outcomeLine(true, `${commitSha.slice(0, 9)} ${commitSubject}`);
 }

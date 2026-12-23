@@ -23,7 +23,7 @@
 
 import { existsSync } from "fs";
 import { resolve } from "path";
-import { branchToPath, findWorktree, type WorktreeConfig } from "../utils/config";
+import { branchToPath, findWorktree, ledgerDirOf, type WorktreeConfig } from "../utils/config";
 import { gitSync, isolatedGitEnv, isProtected } from "../utils/git";
 import { appendGripe } from "../utils/ledger";
 import { log, raw } from "../utils/output";
@@ -66,7 +66,7 @@ export async function finalize(
   // preflight, so it could not fire first).
   rejectLegacyDryRun(args);
   let gripeBranch = "";
-  installFailureGripe(config.treeDir, () => gripeBranch);
+  installFailureGripe(ledgerDirOf(config), () => gripeBranch);
   // finalize is allowed from inside the worktree (e.g. while iterating on it):
   // the explicit branch arg identifies the target worktree, and loadConfig now
   // resolves repoRoot correctly via --git-common-dir regardless of cwd.
@@ -220,7 +220,7 @@ export async function finalize(
     });
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    appendGripe(config.treeDir, branch, `finalize ${branch} failed: ${reason}`);
+    appendGripe(ledgerDirOf(config), branch, `finalize ${branch} failed: ${reason}`);
     throw error;
   }
 }

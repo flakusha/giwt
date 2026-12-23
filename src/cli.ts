@@ -28,7 +28,7 @@ import pkg from "../package.json" with { type: "json" };
 import { type CommandHandler, commands } from "./cli-registry";
 import { USAGE } from "./cli-usage";
 import { isNoColor } from "./utils/colors";
-import { loadConfig } from "./utils/config";
+import { ledgerDirOf, loadConfig } from "./utils/config";
 import { assertNotInWorktree } from "./utils/git";
 import {
   appendLedger,
@@ -179,7 +179,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
   // each other (FEAT-ledger-lifecycle-truthfulness).
   if (!silent) {
     const record = appendLedger(
-      config.treeDir,
+      ledgerDirOf(config),
       cmdName,
       cleanArgs,
       said,
@@ -197,7 +197,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
       process.on("exit", () => {
         if (dispatchFinished) return;
         finishOwnLedger(
-          config.treeDir,
+          ledgerDirOf(config),
           cmdName,
           typeof process.exitCode === "number" ? process.exitCode : 0,
         );
@@ -214,7 +214,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
     // Terminal ledger state for THIS invocation (no line survives a run
     // as in-progress); command enrichers already-terminal lines no-op.
     if (!silent) {
-      finishOwnLedger(config.treeDir, cmdName, code);
+      finishOwnLedger(ledgerDirOf(config), cmdName, code);
       dispatchFinished = true;
     }
   } catch (error) {
@@ -222,7 +222,7 @@ export async function main(argv: string[] = process.argv.slice(2)): Promise<void
     log("error", msg);
     runRec?.finish(1);
     if (!silent) {
-      finishOwnLedger(config.treeDir, cmdName, 1, msg);
+      finishOwnLedger(ledgerDirOf(config), cmdName, 1, msg);
       dispatchFinished = true;
     }
     process.exit(1);

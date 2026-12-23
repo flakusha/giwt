@@ -8,7 +8,7 @@
  */
 
 import { scanFlags, type ScanResult } from "../utils/args-scan";
-import type { WorktreeConfig } from "../utils/config";
+import { ledgerDirOf, type WorktreeConfig } from "../utils/config";
 import {
   formatRecord,
   LEDGER_DUMP_DEFAULT,
@@ -82,7 +82,7 @@ export async function ledger(
 ): Promise<void> {
   const { json, last, filter } = parseLedgerArgs(args);
 
-  const records = applyFilter(readLedger(config.treeDir, last), filter);
+  const records = applyFilter(readLedger(ledgerDirOf(config), last), filter);
   if (json) {
     raw(JSON.stringify(records, null, 2));
     return;

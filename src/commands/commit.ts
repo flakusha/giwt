@@ -8,7 +8,7 @@
 import { existsSync } from "fs";
 import { resolve } from "path";
 import { assertAuthorMatchesCommitter } from "../utils/author-guard";
-import { type WorktreeConfig } from "../utils/config";
+import { ledgerDirOf, type WorktreeConfig } from "../utils/config";
 import {
   gitSync,
   gitSyncQuiet,
@@ -194,6 +194,6 @@ export async function commit(
   }
   // Outcome dispatch: the generic auto-append in index.ts recorded the
   // invocation; this records what landed (short SHA + subject).
-  appendCommitOutcome(config.treeDir, "commit", currentBranch, commitSha, message);
+  appendCommitOutcome(ledgerDirOf(config), "commit", currentBranch, commitSha, message);
   outcomeLine(true, `${commitSha.slice(0, 9)} ${commitSubject}`);
 }

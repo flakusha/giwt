@@ -27,7 +27,7 @@ import { runLs, runRead } from "../intercom/cmd-report";
 import { printInitSummary, runInit } from "../intercom/cmd-store";
 import { parseWatchArgs, streamStoreEvents } from "../intercom/cmd-watch";
 import { resolveExistingStore } from "../intercom/store";
-import type { WorktreeConfig } from "../utils/config";
+import { ledgerDirOf, type WorktreeConfig } from "../utils/config";
 import { parseOutFlags } from "../utils/emit";
 import { gitSyncQuiet } from "../utils/git";
 import { appendLedger, finishOwnLedger } from "../utils/ledger";
@@ -61,7 +61,7 @@ async function mutating({ config, opts, rest, action }: MutatingOpts): Promise<v
   const rec = beginRun(config, "intercom", [opts.sub, ...rest], null, branch);
   const record = opts.ledger
     ? appendLedger(
-      config.treeDir,
+      ledgerDirOf(config),
       "intercom",
       [opts.sub, ...rest],
       null,
@@ -83,7 +83,7 @@ async function mutating({ config, opts, rest, action }: MutatingOpts): Promise<v
     code = 1;
   }
   rec?.finish(code);
-  if (record !== null) finishOwnLedger(config.treeDir, "intercom", code);
+  if (record !== null) finishOwnLedger(ledgerDirOf(config), "intercom", code);
   if (code !== 0) process.exit(1);
 }
 

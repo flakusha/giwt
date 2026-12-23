@@ -23,7 +23,14 @@ export type IntercomBackend = "jsonl" | "pijul";
 
 export interface GiwtSettings {
   branches: { protected: string[]; root: string; };
-  paths: { tree: string; tickets: string; planDir: string; runlog: string; checkReport: string; };
+  paths: {
+    tree: string;
+    ledgerDir: string;
+    tickets: string;
+    planDir: string;
+    runlog: string;
+    checkReport: string;
+  };
   commands: { check: string; test: string; diffBase: boolean; };
   doctor: {
     jobs: number;
@@ -95,6 +102,7 @@ export const DEFAULT_SETTINGS: GiwtSettings = {
   branches: { protected: ["master", "main", "stg", "dev"], root: "dev" },
   paths: {
     tree: "tree",
+    ledgerDir: "",
     tickets: ".plan/tickets",
     planDir: ".plan",
     runlog: ".tmp/giwt",
