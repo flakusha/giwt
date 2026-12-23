@@ -18,6 +18,7 @@ import { branchToPath, type WorktreeConfig } from "../../utils/config";
 import { isolatedGitEnv } from "../../utils/git";
 import { log, raw } from "../../utils/output";
 import { discoverWorktreeDirs } from "../../utils/worktree-discovery";
+import { normalizeDotGitFile } from "../worktree-registry";
 
 export function spawnGit(
   args: string[],
@@ -56,6 +57,7 @@ export function findStagingDirs(config: WorktreeConfig, branch?: string): string
 export function pruneStagingWorktrees(config: WorktreeConfig, branch?: string): void {
   let removed = false;
   for (const dir of findStagingDirs(config, branch)) {
+    normalizeDotGitFile(dir);
     const result = spawnGit(["worktree", "remove", "--force", dir], config.repoRoot);
     if (result.exitCode !== 0) {
       // Not a registered worktree (e.g. SIGKILL between mkdir and register):
@@ -70,6 +72,7 @@ export function pruneStagingWorktrees(config: WorktreeConfig, branch?: string): 
 }
 
 export function removeStaging(config: WorktreeConfig, stagingDir: string): void {
+  normalizeDotGitFile(stagingDir);
   spawnGit(["worktree", "remove", "--force", stagingDir], config.repoRoot);
   spawnGit(["worktree", "prune"], config.repoRoot);
 }

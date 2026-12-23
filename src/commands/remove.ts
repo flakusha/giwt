@@ -5,7 +5,12 @@ import { resolve } from "path";
 import { branchToPath, type WorktreeConfig } from "../utils/config";
 import { isolatedGitEnv } from "../utils/git";
 import { log, raw } from "../utils/output";
-import { hasWorktreeDir, pruneStaleRegistrations, registrationFor } from "./worktree-registry";
+import {
+  hasWorktreeDir,
+  normalizeDotGitFile,
+  pruneStaleRegistrations,
+  registrationFor,
+} from "./worktree-registry";
 
 const USAGE = "  Usage: giwt remove <branch|path> [--branch-only] [--force]";
 
@@ -94,6 +99,7 @@ export async function execute(args: string[], config: WorktreeConfig): Promise<v
 
   log("info", `Removing worktree: ${wtPath}`);
 
+  normalizeDotGitFile(wtPath);
   const result = Bun.spawnSync(["git", "-C", config.repoRoot, "worktree", "remove", wtPath], {
     env: isolatedGitEnv(),
     stdout: "pipe",

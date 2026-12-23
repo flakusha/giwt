@@ -20,7 +20,7 @@
  * - `git worktree prune`     -> drops exactly the dir-missing registrations
  */
 
-import { existsSync, readdirSync } from "fs";
+import { existsSync, lstatSync, readdirSync, readlinkSync, unlinkSync, writeFileSync } from "fs";
 import { resolve } from "path";
 import { getWorktrees, gitSync, type GitWorktree } from "../utils/git";
 
@@ -38,6 +38,28 @@ export interface StaleReasons {
  */
 export function hasWorktreeDir(wtPath: string): boolean {
   return existsSync(resolve(wtPath, ".git"));
+}
+
+/**
+ * git-annex smudge can replace a linked worktree `.git` pointer file with
+ * a symlink to its admin dir (.git/worktrees/<id>); git >=2.56
+ * `worktree remove` then refuses (.git is not a .git file). Restore the
+ * canonical `gitdir: <admin>` regular file. Only a symlink whose target
+ * is a linked-worktree admin dir (has `commondir`) is touched. Never
+ * throws. Returns true when a symlink was replaced.
+ */
+export function normalizeDotGitFile(wtPath: string): boolean {
+  try {
+    const dotGit = resolve(wtPath, ".git");
+    if (!lstatSync(dotGit).isSymbolicLink()) return false;
+    const admin = resolve(wtPath, readlinkSync(dotGit));
+    if (!existsSync(resolve(admin, "commondir"))) return false;
+    unlinkSync(dotGit);
+    writeFileSync(dotGit, `gitdir: ${admin}\n`);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** True when the directory exists and holds no entries (leftover husk). */

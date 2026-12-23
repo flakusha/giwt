@@ -21,7 +21,17 @@ import { scratchRoot } from "../utils/scratch-tmp";
  */
 
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  unlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 
 import { branchToPath, type WorktreeConfig } from "../utils/config";
@@ -31,7 +41,13 @@ import { DEFAULT_SETTINGS } from "../utils/settings";
 import { execute as createExecute } from "./create";
 import { listWorktrees } from "./list";
 import { execute as removeExecute } from "./remove";
-import { findRegistration, isDirEmpty, recoverableHead, staleReasons } from "./worktree-registry";
+import {
+  findRegistration,
+  isDirEmpty,
+  normalizeDotGitFile,
+  recoverableHead,
+  staleReasons,
+} from "./worktree-registry";
 
 let root: string;
 let treeDir: string;
@@ -348,5 +364,89 @@ describe("staleReasons / recoverableHead", () => {
     expect(isDirEmpty(husk)).toBe(false);
     // A directory that does not exist is not an empty leftover husk
     expect(isDirEmpty(resolve(treeDir, "never-existed"))).toBe(false);
+  });
+});
+
+describe("normalizeDotGitFile", () => {
+  function fakeWt(
+    opts: { commondir?: boolean; relative?: boolean; name?: string; } = {},
+  ): { wtPath: string; admin: string; } {
+    const base = resolve(root, opts.name ?? "fake");
+    const wtPath = resolve(base, "tree/wt");
+    const admin = resolve(base, "main/.git/worktrees/x");
+    mkdirSync(wtPath, { recursive: true });
+    mkdirSync(admin, { recursive: true });
+    if (opts.commondir !== false) writeFileSync(resolve(admin, "commondir"), "../..\n");
+    symlinkSync(
+      opts.relative === false ? admin : "../../main/.git/worktrees/x",
+      resolve(wtPath, ".git"),
+    );
+    return { wtPath, admin };
+  }
+
+  test("relative symlink to linked admin dir (commondir) becomes regular gitdir file; idempotent", () => {
+    const { wtPath, admin } = fakeWt();
+    expect(normalizeDotGitFile(wtPath)).toBe(true);
+    const dotGit = resolve(wtPath, ".git");
+    expect(lstatSync(dotGit).isSymbolicLink()).toBe(false);
+    expect(lstatSync(dotGit).isFile()).toBe(true);
+    expect(readFileSync(dotGit, "utf8")).toBe(`gitdir: ${admin}\n`);
+    expect(normalizeDotGitFile(wtPath)).toBe(false);
+    expect(readFileSync(dotGit, "utf8")).toBe(`gitdir: ${admin}\n`);
+  });
+
+  test("absolute symlink to linked admin dir also converts", () => {
+    const { wtPath, admin } = fakeWt({ relative: false, name: "fake-abs" });
+    expect(normalizeDotGitFile(wtPath)).toBe(true);
+    expect(readFileSync(resolve(wtPath, ".git"), "utf8")).toBe(`gitdir: ${admin}\n`);
+  });
+
+  test("regular .git file is untouched", () => {
+    const wtPath = resolve(root, "plain-wt");
+    mkdirSync(wtPath, { recursive: true });
+    writeFileSync(resolve(wtPath, ".git"), "gitdir: /elsewhere\n");
+    expect(normalizeDotGitFile(wtPath)).toBe(false);
+    expect(readFileSync(resolve(wtPath, ".git"), "utf8")).toBe("gitdir: /elsewhere\n");
+  });
+
+  test("symlink to dir without commondir is untouched (foreign symlink)", () => {
+    const { wtPath } = fakeWt({ commondir: false, name: "fake-foreign" });
+    expect(normalizeDotGitFile(wtPath)).toBe(false);
+    expect(lstatSync(resolve(wtPath, ".git")).isSymbolicLink()).toBe(true);
+  });
+
+  test("dangling symlink and missing .git are no-ops, no throw", () => {
+    const wtPath = resolve(root, "dangling-wt");
+    mkdirSync(wtPath, { recursive: true });
+    symlinkSync(resolve(root, "nope/admin"), resolve(wtPath, ".git"));
+    expect(normalizeDotGitFile(wtPath)).toBe(false);
+    expect(lstatSync(resolve(wtPath, ".git")).isSymbolicLink()).toBe(true);
+    expect(normalizeDotGitFile(resolve(root, "never-existed"))).toBe(false);
+  });
+
+  test("real worktree with .git swapped for admin symlink: normalize then worktree remove succeeds", async () => {
+    const wtPath = addWorktree("symlink-gitdir");
+    const dotGit = resolve(wtPath, ".git");
+    const admin = readFileSync(dotGit, "utf8").trim().replace(/^gitdir: /, "");
+    unlinkSync(dotGit);
+    symlinkSync(admin, dotGit);
+    expect(normalizeDotGitFile(wtPath)).toBe(true);
+    expect(lstatSync(dotGit).isFile()).toBe(true);
+    expect(readFileSync(dotGit, "utf8")).toBe(`gitdir: ${resolve(admin)}\n`);
+    git(["worktree", "remove", "--force", wtPath]);
+    expect(findRegistration(await getWorktrees(root), wtPath)).toBeUndefined();
+  });
+
+  test("bootstrap via giwt create leaves .git a regular file", async () => {
+    git(["branch", "boot-normal", "main"]);
+    const cap = captureOutput();
+    try {
+      await createExecute(["boot-normal"], config);
+    } finally {
+      cap.restore();
+    }
+    const dotGit = resolve(treeDir, "boot-normal", ".git");
+    expect(lstatSync(dotGit).isSymbolicLink()).toBe(false);
+    expect(lstatSync(dotGit).isFile()).toBe(true);
   });
 });

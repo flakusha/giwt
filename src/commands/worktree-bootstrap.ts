@@ -13,6 +13,7 @@ import { gitSyncQuiet, isolatedGitEnv, isProtected } from "../utils/git";
 import { linkNodeModules } from "../utils/modules";
 import { log, raw } from "../utils/output";
 import { assertGitMutationAllowed } from "../vcs/guard";
+import { normalizeDotGitFile } from "./worktree-registry";
 
 /** Protected-branch refusal shared by the create/new-branch pre-flights:
  *  must run before any git mutation and before the callers' own
@@ -63,6 +64,10 @@ export async function bootstrapWorktree(
     log("error", String(result.stderr.toString()).replace(/\n$/, ""));
     process.exit(1);
   }
+
+  // git-annex smudge may have swapped .git for a symlink during checkout;
+  // restore the regular gitdir file so later worktree-remove validates.
+  normalizeDotGitFile(wtPath);
 
   // Configure GPG signing (silent on cold cache — see configureGpgSigningSilently).
   configureGpgSigningSilently(wtPath, config.agentGpgKeyId);

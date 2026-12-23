@@ -7,6 +7,7 @@ import { isolatedGitEnv } from "../../utils/git";
 import { appendGripe } from "../../utils/ledger";
 import { log, outcomeLine, raw } from "../../utils/output";
 import { activeRun } from "../../utils/runlog";
+import { normalizeDotGitFile } from "../worktree-registry";
 import { pruneWorktreeScratch } from "./scratch-prune";
 
 export interface TeardownOptions {
@@ -56,6 +57,7 @@ export function teardownFinalizedWorktree({
       cwd: config.repoRoot,
     });
   } else {
+    normalizeDotGitFile(wtPath);
     const removeResult = Bun.spawnSync(["git", "worktree", "remove", wtPath, "--force"], {
       env: isolatedGitEnv(),
       stdout: "pipe",

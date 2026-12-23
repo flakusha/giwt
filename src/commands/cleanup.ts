@@ -7,6 +7,7 @@ import { getWorktrees, gitSync, isolatedGitEnv } from "../utils/git";
 import { colorize, log, raw } from "../utils/output";
 import { discoverWorktreeDirs } from "../utils/worktree-discovery";
 import { assertGitMutationAllowed } from "../vcs/guard";
+import { normalizeDotGitFile } from "./worktree-registry";
 
 export async function execute(
   _args: string[],
@@ -40,6 +41,7 @@ export async function execute(
       raw(`  ${colorize("Kept:", "green")} ${wtPath} (branch '${branch}' exists)`);
     } catch {
       raw(`  ${colorize("Removing stale:", "red")} ${wtPath} (branch '${branch}' deleted)`);
+      normalizeDotGitFile(wtPath);
       const result = Bun.spawnSync(["git", "-C", config.repoRoot, "worktree", "remove", wtPath], {
         env: isolatedGitEnv(),
         stdout: "pipe",
