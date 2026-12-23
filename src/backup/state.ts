@@ -19,6 +19,7 @@ import {
   closeSync,
   existsSync,
   fsyncSync,
+  mkdirSync,
   openSync,
   readFileSync,
   readSync,
@@ -46,9 +47,10 @@ export interface BackupEvent {
   note?: string;
 }
 
-/** Absolute path of the state ledger for a tree dir. */
-export function statePath(treeDir: string): string {
-  return join(treeDir, STATE_FILENAME);
+/** Absolute path of the state ledger for a state dir (the config ledger
+ *  dir — see ledgerDirOf; treeDir by default). */
+export function statePath(dir: string): string {
+  return join(dir, STATE_FILENAME);
 }
 
 /**
@@ -58,8 +60,11 @@ export function statePath(treeDir: string): string {
  * partial tail is sealed with a newline first, so the new event lands whole
  * (the corrupt fragment stays and readers skip it).
  */
-export function appendState(treeDir: string, event: BackupEvent): void {
-  const path = statePath(treeDir);
+export function appendState(dir: string, event: BackupEvent): void {
+  // The state dir (ledgerDir) may not exist yet on a pristine repo —
+  // create it; a lost beacon would make staleness lie.
+  mkdirSync(dir, { recursive: true });
+  const path = statePath(dir);
   let line = `${JSON.stringify(event)}\n`;
   if (existsSync(path) && statSync(path).size > 0 && !endsWithNewline(path)) {
     line = `\n${line}`;
@@ -85,8 +90,8 @@ function endsWithNewline(path: string): boolean {
 }
 
 /** Read all well-formed events; partial/corrupt tail lines are skipped. */
-export function readState(treeDir: string): BackupEvent[] {
-  const path = statePath(treeDir);
+export function readState(dir: string): BackupEvent[] {
+  const path = statePath(dir);
   if (!existsSync(path)) return [];
   const events: BackupEvent[] = [];
   for (const line of readFileSync(path, "utf8").split("\n")) {

@@ -3,7 +3,7 @@
 
 import { existsSync, mkdirSync } from "fs";
 import { resolve } from "path";
-import { branchToPath } from "../utils/config";
+import { branchToPath, findWorktree } from "../utils/config";
 import { isolatedGitEnv } from "../utils/git";
 import { linkNodeModules } from "../utils/modules";
 import { log, raw } from "../utils/output";
@@ -64,7 +64,9 @@ export async function execute(
     const dirName = branchToPath(pr.headRefName);
     const wtPath = resolve(config.treeDir, dirName);
 
-    if (existsSync(wtPath)) {
+    // Creation stays under treeDir, but a worktree already placed outside
+    // it (mid-migration window) must skip, not fail "already checked out".
+    if (existsSync(wtPath) || findWorktree(pr.headRefName, config) !== null) {
       log("warn", `Skipped: ${pr.headRefName} (already exists)`);
       skipped++;
       continue;

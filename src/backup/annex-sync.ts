@@ -33,8 +33,8 @@ export interface AnnexSyncSpawn {
 export interface AnnexSyncOptions {
   /** Repo root the sync runs in (also the ledger event path). */
   repoRoot: string;
-  /** Tree dir hosting .backup.jsonl. */
-  treeDir: string;
+  /** State dir hosting .backup.jsonl (the config's ledger dir). */
+  stateDir: string;
   /** Per-child budget for the probe + sync spawns (ms). */
   timeoutMs: number;
 }
@@ -63,7 +63,7 @@ export function runAnnexSync(
   },
 ): void {
   const spawn = deps?.spawn ?? defaultSpawn(options.timeoutMs);
-  const { repoRoot, treeDir } = options;
+  const { repoRoot, stateDir } = options;
 
   // 1. Authorization — server-side classification, no convenience check.
   const verdict: GitVerdict = classifyGit({
@@ -72,7 +72,7 @@ export function runAnnexSync(
   });
   if (verdict.verdict === "block") {
     fail({
-      treeDir: treeDir,
+      stateDir: stateDir,
       repoRoot: repoRoot,
       note: `authorization refused — ${verdict.reason}`,
     });
@@ -84,7 +84,7 @@ export function runAnnexSync(
   if (probe.exitCode !== 0) {
     const detail = probe.stderr.trim().split("\n")[0] ?? "no stderr";
     fail({
-      treeDir: treeDir,
+      stateDir: stateDir,
       repoRoot: repoRoot,
       note: `numcopies unverifiable — git-annex whereis probe failed: ${detail}`,
     });
@@ -100,7 +100,7 @@ export function runAnnexSync(
   if (sync.exitCode !== 0) {
     const tail = sync.stderr.trim().split("\n").slice(-2).join(" | ") || "no stderr";
     fail({
-      treeDir: treeDir,
+      stateDir: stateDir,
       repoRoot: repoRoot,
       note: `git annex sync --content exited ${sync.exitCode}: ${tail}`,
     });
@@ -108,7 +108,7 @@ export function runAnnexSync(
   }
   const copies = /^copy\s+\S+/m.exec(out);
   const note = copies !== null ? `converged; ${copies[0]}` : "converged";
-  appendState(treeDir, {
+  appendState(stateDir, {
     ts: new Date().toISOString(),
     kind: "sync",
     remote: "",
@@ -121,13 +121,13 @@ export function runAnnexSync(
 }
 
 interface FailOpts {
-  treeDir: string;
+  stateDir: string;
   repoRoot: string;
   note: string;
 }
 
-function fail({ treeDir, repoRoot, note }: FailOpts): void {
-  appendState(treeDir, {
+function fail({ stateDir, repoRoot, note }: FailOpts): void {
+  appendState(stateDir, {
     ts: new Date().toISOString(),
     kind: "sync",
     remote: "",

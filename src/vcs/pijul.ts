@@ -9,6 +9,7 @@
 
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { loadSettings } from "../utils/settings";
 import { type VcsBackend, vcsBackendRemedy, type VcsBranch, type VcsWorkspace } from "./types";
 
 /** Protocol/signature format changed between betas: pin one exact build. */
@@ -163,7 +164,11 @@ export function makePijulBackend(spawn: PijulSpawn): VcsBackend {
       const wanted = resolve(root);
       const workspaces: VcsWorkspace[] = [];
       const seen = new Set<string>();
-      for (const parent of new Set([dirname(root), join(root, "tree")])) {
+      // Configured treeDir (TREE_DIR / [paths] tree, same precedence as
+      // loadConfig) first, legacy literal "tree" as fallback probe.
+      const configuredTree = process.env.TREE_DIR
+        ?? resolve(root, loadSettings(root).paths.tree);
+      for (const parent of new Set([dirname(root), configuredTree, join(root, "tree")])) {
         if (!existsSync(parent)) continue;
         for (const entry of readdirSync(parent, { withFileTypes: true })) {
           if (!entry.isDirectory()) continue;

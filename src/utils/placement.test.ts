@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // SPDX-FileCopyrightText: 2026 giwt Contributors
-
 /**
  * P0 placement: worktrees living outside the configured treeDir (sibling
  * root via [paths] tree) must still resolve by directory name, be seen by
@@ -8,22 +7,27 @@
  * [paths] ledger_dir when pinned. Real scratch repos (mkdtemp under the
  * repo scratch root) driven by the real git binary.
  */
-
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
-import { abort } from "../commands/abort";
-import { execute as cleanup } from "../commands/cleanup";
-import { findStagingDirs } from "../commands/finalize/staging-tree";
-import { execute as newBranch } from "../commands/new-branch";
-import { report } from "../commands/report";
-import { ledgerDirOf, loadConfig, resolveBranch, type WorktreeConfig } from "./config";
-import { isolatedGitEnv } from "./git";
-import { appendLedger, readLedger } from "./ledger";
-import { setOutputFormat } from "./output";
-import { scratchRoot } from "./scratch-tmp";
 import { DEFAULT_SETTINGS } from "./settings";
+import { abort } from "../commands/abort";
+import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { appendLedger, readLedger } from "./ledger";
+import { basename, dirname, join, resolve } from "node:path";
+import { commitWt } from "../commands/commit-wt";
 import { discoverWorktreeDirs } from "./worktree-discovery";
+import { execute as cleanup } from "../commands/cleanup";
+import { execute as newBranch } from "../commands/new-branch";
+import { execute as signCmd } from "../commands/sign";
+import { execute as statusCmd } from "../commands/status";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { findStagingDirs } from "../commands/finalize/staging-tree";
+import { isolatedGitEnv } from "./git";
+import { ledgerDirOf, loadConfig, resolveBranch, type WorktreeConfig } from "./config";
+import { pijulBackend } from "../vcs/pijul";
+import { readState } from "../backup/state";
+import { report } from "../commands/report";
+import { runStatusCommand } from "../backup/orchestrate";
+import { scratchRoot } from "./scratch-tmp";
+import { setOutputFormat } from "./output";
 
 let outSpy: { mockRestore: () => void; } | null = null;
 let errSpy: { mockRestore: () => void; } | null = null;
@@ -297,6 +301,269 @@ describe("scanners see worktrees outside treeDir", () => {
       teardown(fx);
     }
   });
+});
+
+describe("backup state follows ledgerDir", () => {
+  test("status alert beacon lands in pinned ledgerDir, not worktreeRoot or treeDir", () => {
+    const fx = makeRepo();
+    try {
+      const pinned = join(fx.root, ".giwt-state");
+      const config: WorktreeConfig = { ...fx.config, ledgerDir: pinned };
+      capture();
+      const exit = runStatusCommand(config, {
+        staleness: "1s",
+        strict: false,
+        annex: false,
+        now: Date.now(),
+      });
+      expect(exit).toBe(0);
+      // appendState creates the pinned dir on demand (pristine-repo case).
+      expect(readState(pinned).some((e) => e.kind === "alert")).toBe(true);
+      expect(readState(fx.root)).toEqual([]);
+      expect(readState(fx.treeDir)).toEqual([]);
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("explicit ledgerDir under treeDir receives the beacon", () => {
+    const fx = makeRepo();
+    try {
+      const pinned = join(fx.treeDir, "state");
+      const config: WorktreeConfig = { ...fx.config, ledgerDir: pinned };
+      capture();
+      runStatusCommand(config, {
+        staleness: "1s",
+        strict: false,
+        annex: false,
+        now: Date.now(),
+      });
+      expect(readState(pinned).some((e) => e.kind === "alert")).toBe(true);
+    } finally {
+      teardown(fx);
+    }
+  });
+});
+
+describe("pijul workspace probe honours [paths] tree", () => {
+  test("finds clones under the configured tree dir and the legacy tree fallback", async () => {
+    const fx = makeRepo();
+    const savedTreeDir = process.env.TREE_DIR;
+    try {
+      delete process.env.TREE_DIR;
+      writeFileSync(
+        join(fx.root, "giwt.toml"),
+        `[paths]\ntree = "../${basename(fx.siblingRoot)}"\n`,
+      );
+      const configuredClone = join(fx.siblingRoot, "feat-out");
+      mkdirSync(configuredClone, { recursive: true });
+      writeFileSync(
+        join(configuredClone, ".giwt-pijul-clone.json"),
+        JSON.stringify({ root: fx.root, branch: "feat-out" }),
+      );
+      const legacyClone = join(fx.treeDir, "feat-legacy");
+      mkdirSync(legacyClone, { recursive: true });
+      writeFileSync(
+        join(legacyClone, ".giwt-pijul-clone.json"),
+        JSON.stringify({ root: fx.root, branch: "feat-legacy" }),
+      );
+      const workspaces = await pijulBackend.listWorkspaces(fx.root);
+      expect(workspaces.map((w) => w.path).sort()).toEqual(
+        [configuredClone, legacyClone].sort(),
+      );
+      expect(workspaces.map((w) => w.branch).sort()).toEqual(["feat-legacy", "feat-out"]);
+    } finally {
+      if (savedTreeDir === undefined) delete process.env.TREE_DIR;
+      else process.env.TREE_DIR = savedTreeDir;
+      teardown(fx);
+    }
+  });
+});
+
+describe("treeDir-only consumers find sibling-placed worktrees", () => {
+  test("status displays the sibling worktree path", async () => {
+    const fx = makeRepo();
+    try {
+      git(fx.root, ["branch", "feat-out"]);
+      const wtPath = join(fx.siblingRoot, "feat-out");
+      git(fx.root, ["worktree", "add", "-q", wtPath, "feat-out"]);
+      capture();
+      await statusCmd(["feat-out"], fx.config);
+      expect(captured()).toContain(`Worktree: ${wtPath}`);
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("sign resolves the sibling worktree (no-key warn, not not-found)", async () => {
+    const fx = makeRepo();
+    try {
+      git(fx.root, ["branch", "feat-out"]);
+      const wtPath = join(fx.siblingRoot, "feat-out");
+      git(fx.root, ["worktree", "add", "-q", wtPath, "feat-out"]);
+      capture();
+      await signCmd(["feat-out"], fx.config);
+      const out = captured();
+      expect(out).toContain("AGENT_GPG_KEY_ID not set");
+      expect(out).not.toContain("no worktree found");
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("commit-wt resolves the sibling worktree (staged-check error, not not-found)", async () => {
+    const fx = makeRepo();
+    const exitSpy = spyOn(process, "exit").mockImplementation(
+      (() => {
+        throw new Error("process.exit");
+      }) as never,
+    );
+    try {
+      git(fx.root, ["branch", "feat-out"]);
+      const wtPath = join(fx.siblingRoot, "feat-out");
+      git(fx.root, ["worktree", "add", "-q", wtPath, "feat-out"]);
+      capture();
+      await commitWt(["feat-out", "-m", "feat(out): seed"], fx.config).catch((e: unknown) => {
+        expect(e).toBeInstanceOf(Error);
+      });
+      const out = captured();
+      expect(out).toContain("no staged changes in worktree");
+      expect(out).not.toContain("worktree not found");
+    } finally {
+      exitSpy.mockRestore();
+      teardown(fx);
+    }
+  });
+
+  test("status with no arg reads the main checkout branch", async () => {
+    const fx = makeRepo();
+    try {
+      capture();
+      await statusCmd([], fx.config);
+      const out = captured();
+      expect(out).toContain("Branch: master");
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("status for a branch with no worktree omits the Worktree line", async () => {
+    const fx = makeRepo();
+    try {
+      git(fx.root, ["branch", "feat-bare"]);
+      capture();
+      await statusCmd(["feat-bare"], fx.config);
+      const out = captured();
+      expect(out).toContain("Branch: feat-bare");
+      expect(out).not.toContain("Worktree:");
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("status rejects an unknown branch", async () => {
+    const fx = makeRepo();
+    const exitSpy = spyOn(process, "exit").mockImplementation(
+      (() => {
+        throw new Error("process.exit");
+      }) as never,
+    );
+    try {
+      capture();
+      await statusCmd(["no-such-branch"], fx.config).catch(() => {});
+      expect(captured()).toContain("branch 'no-such-branch' not found");
+    } finally {
+      exitSpy.mockRestore();
+      teardown(fx);
+    }
+  });
+
+  test("sign without a branch exits with usage", async () => {
+    const fx = makeRepo();
+    const exitSpy = spyOn(process, "exit").mockImplementation(
+      (() => {
+        throw new Error("process.exit");
+      }) as never,
+    );
+    try {
+      capture();
+      await signCmd([], fx.config).catch(() => {});
+      expect(captured()).toContain("branch name required");
+    } finally {
+      exitSpy.mockRestore();
+      teardown(fx);
+    }
+  });
+
+  test("sign rejects an unknown branch and the main checkout root", async () => {
+    const fx = makeRepo();
+    const exitSpy = spyOn(process, "exit").mockImplementation(
+      (() => {
+        throw new Error("process.exit");
+      }) as never,
+    );
+    try {
+      capture();
+      await signCmd(["no-such-branch"], fx.config).catch(() => {});
+      expect(captured()).toContain("no worktree found for branch 'no-such-branch'");
+      capture();
+      await signCmd(["master"], fx.config).catch(() => {});
+      expect(captured()).toContain("refusing to configure signing on main repo root");
+    } finally {
+      exitSpy.mockRestore();
+      teardown(fx);
+    }
+  });
+
+  test("sign under the jj backend delegates and skips without identity", async () => {
+    const fx = makeRepo();
+    try {
+      const config: WorktreeConfig = {
+        ...fx.config,
+        settings: {
+          ...DEFAULT_SETTINGS,
+          vcs: { ...DEFAULT_SETTINGS.vcs, backend: "jj" },
+        },
+      };
+      capture();
+      await signCmd(["feat-out"], config);
+      expect(captured()).toContain("no agent identity configured");
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("sign configures signing and hooks on a sibling worktree", async () => {
+    const fx = makeRepo();
+    const savedSkip = process.env.GIWT_SKIP_GPG_PREFLIGHT;
+    try {
+      process.env.GIWT_SKIP_GPG_PREFLIGHT = "1";
+      git(fx.root, ["branch", "feat-out"]);
+      const wtPath = join(fx.siblingRoot, "feat-out");
+      git(fx.root, ["worktree", "add", "-q", wtPath, "feat-out"]);
+      mkdirSync(join(fx.root, ".githooks"), { recursive: true });
+      const config: WorktreeConfig = {
+        ...fx.config,
+        agentGpgKeyId: "0123456789ABCDEF0123456789ABCDEF01234567",
+        agentGpgName: "giwt test",
+        agentGpgEmail: "giwt-test@localhost",
+      };
+      capture();
+      await signCmd(["feat-out"], config);
+      const out = captured();
+      expect(out).toContain("GPG signing enabled");
+      expect(out).toContain("hooks configured");
+    } finally {
+      if (savedSkip === undefined) delete process.env.GIWT_SKIP_GPG_PREFLIGHT;
+      else process.env.GIWT_SKIP_GPG_PREFLIGHT = savedSkip;
+      teardown(fx);
+    }
+  });
+
+  // prs creation stays under treeDir; only its exists-skip gained the
+  // findWorktree fallback. Driving it needs a gh stub harness (spawn and
+  // auth) disproportionate to the one-line guard — covered by typecheck.
+  test.todo("prs skips a PR whose worktree exists outside treeDir (gh harness deferred)", () => {});
 });
 
 describe("GIWT_TREE_DIR precedence (P1)", () => {

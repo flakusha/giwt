@@ -10,7 +10,7 @@
 
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { type WorktreeConfig } from "../utils/config";
+import { ledgerDirOf, type WorktreeConfig } from "../utils/config";
 import { log, raw } from "../utils/output";
 import { type AnnexCounts, annexCounts } from "./annex-status";
 import { discoverPeers, type DiscoveryResult } from "./discover";
@@ -52,7 +52,7 @@ export function runStatusCommand(
   },
 ): number {
   const maxAgeMs = parseDuration(options.staleness) ?? STALENESS_DEFAULT_MS;
-  const events = readState(config.worktreeRoot);
+  const events = readState(ledgerDirOf(config));
   const now = options.now ?? Date.now();
   raw("backup status:");
   for (const kind of ["dump", "verify", "sync", "copy"] as const) {
@@ -65,7 +65,7 @@ export function runStatusCommand(
     log("info", `staleness: within budget (${options.staleness})`);
   } else {
     log("warn", `staleness: ${alert}`);
-    appendState(config.worktreeRoot, {
+    appendState(ledgerDirOf(config), {
       ts: new Date(now).toISOString(),
       kind: "alert",
       remote: "",
@@ -174,7 +174,7 @@ export async function runRemoteCommand(
   });
   const failed = verdicts.filter((v) => !v.ok);
   if (!advanceOffsite(failed.length === 0)) {
-    appendState(config.worktreeRoot, {
+    appendState(ledgerDirOf(config), {
       ts: new Date().toISOString(),
       kind: "verify",
       remote: options.dest,
@@ -207,7 +207,7 @@ export async function runRemoteCommand(
       `backup remote: ${options.kind} exited ${res.exitCode} (${res.stderr.trim().slice(0, 200)})`,
     );
   }
-  appendState(config.worktreeRoot, {
+  appendState(ledgerDirOf(config), {
     ts: new Date().toISOString(),
     kind: "sync",
     remote: options.dest,

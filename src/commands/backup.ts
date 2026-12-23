@@ -23,7 +23,7 @@ import { safeTargetName } from "../backup/plan";
 import { backupTool } from "../backup/remote";
 import { appendState } from "../backup/state";
 import { verifyRoot } from "../backup/verify";
-import type { WorktreeConfig } from "../utils/config";
+import { ledgerDirOf, type WorktreeConfig } from "../utils/config";
 import { log, outcomeLine, raw } from "../utils/output";
 import { activeRun } from "../utils/runlog";
 import { VCS_BACKUP_EXCLUDES } from "../vcs/types";
@@ -140,7 +140,7 @@ async function runDumpCommand({ config, rootAbs, targets }: RunDumpCommandOpts):
         }…)`,
       );
       // State beacon: one dump event per archive (single fsync append).
-      appendState(config.worktreeRoot, {
+      appendState(ledgerDirOf(config), {
         ts: new Date().toISOString(),
         kind: "dump",
         remote: "",
@@ -163,7 +163,7 @@ async function runDumpCommand({ config, rootAbs, targets }: RunDumpCommandOpts):
   } catch (err) {
     log("error", (err as Error).message);
     // Failure beacon BEFORE the exit code lands, so staleness sees truth.
-    appendState(config.worktreeRoot, {
+    appendState(ledgerDirOf(config), {
       ts: new Date().toISOString(),
       kind: "dump",
       remote: "",
@@ -202,7 +202,7 @@ async function runVerifyCommand({ config, rootAbs, targets }: RunVerifyCommandOp
   const summary = failed === 0
     ? `verified ${verdicts.length} chain(s)`
     : `verify failed for ${failed}/${verdicts.length} chain(s)`;
-  appendState(config.worktreeRoot, {
+  appendState(ledgerDirOf(config), {
     ts: new Date().toISOString(),
     kind: "verify",
     remote: "",

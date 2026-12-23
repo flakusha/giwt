@@ -12,7 +12,7 @@ import { runAnnexSync } from "../backup/annex-sync";
 import { runRemoteCommand, runScheduleCommand, runStatusCommand } from "../backup/orchestrate";
 import { OFFSITE_KINDS } from "../backup/remote";
 import { parseDuration } from "../backup/state";
-import type { WorktreeConfig } from "../utils/config";
+import { ledgerDirOf, type WorktreeConfig } from "../utils/config";
 
 export const HELP = `backup <dump|verify|annex-sync|status|schedule|remote> [flags]
   dump     tar.zst archive per target (weekly full + incremental .snar chain,
@@ -84,7 +84,7 @@ export function runAnnexSyncGate(rest: string[], config: WorktreeConfig): void {
   }
   runAnnexSync({
     repoRoot: config.repoRoot,
-    treeDir: config.worktreeRoot,
+    stateDir: ledgerDirOf(config),
     timeoutMs: config.settings.backup.timeoutMs,
   });
 }

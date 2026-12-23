@@ -6,7 +6,7 @@
  */
 
 import { resolve } from "path";
-import { branchToPath, resolveBranch } from "../utils/config";
+import { branchToPath, findWorktree, resolveBranch } from "../utils/config";
 import { getStatus, gitSync } from "../utils/git";
 import { log, raw } from "../utils/output";
 
@@ -43,7 +43,9 @@ export async function execute(
   raw(`  Behind: ${status.behind}`);
 
   // Check if in worktree
-  const worktreePath = `${config.treeDir}/${branchToPath(branch)}`;
+  // Porcelain fallback so a worktree outside treeDir still displays.
+  const worktreePath = findWorktree(branch, config)
+    ?? `${config.treeDir}/${branchToPath(branch)}`;
   const gitDirExists = await Bun.file(resolve(worktreePath, ".git")).exists();
   if (gitDirExists) {
     raw(`  Worktree: ${worktreePath}`);

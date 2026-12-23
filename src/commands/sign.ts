@@ -3,7 +3,7 @@
 
 import { existsSync } from "fs";
 import { resolve } from "path";
-import { branchToPath } from "../utils/config";
+import { branchToPath, findWorktree } from "../utils/config";
 import { gitConfigSet } from "../utils/config-writes";
 import { assertGpgUnlocked } from "../utils/gpg";
 import { log } from "../utils/output";
@@ -30,7 +30,8 @@ export async function execute(
   }
 
   const dirName = branchToPath(branch);
-  const wtPath = resolve(config.treeDir, dirName);
+  // Porcelain fallback for worktrees placed outside treeDir.
+  const wtPath = findWorktree(branch, config) ?? resolve(config.treeDir, dirName);
 
   if (!existsSync(resolve(wtPath, ".git"))) {
     log("error", `no worktree found for branch '${branch}'`);

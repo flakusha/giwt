@@ -50,8 +50,8 @@ function makeRepo(name: string, toml: string | null): string {
 const ALLOWED_TOML = "[git]\nallow = [\"annex sync\"]\n";
 const PLAIN_TOML = "[backup]\nroot = \"backups\"\n";
 
-function opts(repo: string): { repoRoot: string; treeDir: string; timeoutMs: number; } {
-  return { repoRoot: repo, treeDir: repo, timeoutMs: 60_000 };
+function opts(repo: string): { repoRoot: string; stateDir: string; timeoutMs: number; } {
+  return { repoRoot: repo, stateDir: repo, timeoutMs: 60_000 };
 }
 
 describe("runAnnexSync — authorization", () => {
@@ -201,7 +201,7 @@ describe("default-spawn wrapper and command gate", () => {
       const config = {
         repoRoot: repo,
         worktreeRoot: repo,
-        treeDir: repo,
+        ledgerDir: repo,
         settings: {
           ...loadSettings(repo),
           backup: { root: "backups", targets: [], timeoutMs: 1234 },
@@ -232,6 +232,7 @@ describe("annex-sync outcome visibility", () => {
           repoRoot: repo,
           worktreeRoot: repo,
           treeDir: repo,
+          ledgerDir: repo,
           settings: { git: { allow: ["annex sync"] } } as never,
         },
         { staleness: "24h", strict: false, annex: false },

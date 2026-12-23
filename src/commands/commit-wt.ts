@@ -8,7 +8,7 @@
 import { existsSync } from "fs";
 import { resolve } from "path";
 import { assertAuthorMatchesCommitter } from "../utils/author-guard";
-import { branchToPath, ledgerDirOf, type WorktreeConfig } from "../utils/config";
+import { branchToPath, findWorktree, ledgerDirOf, type WorktreeConfig } from "../utils/config";
 import { credentials } from "../utils/credentials";
 import {
   loadCredentialsFile,
@@ -91,7 +91,9 @@ export async function commitWt(
       raw("  Next: drop --on-protected to commit in the worktree, or name a protected branch.");
       process.exit(1);
     }
-    wtPath = resolve(config.treeDir, branchToPath(branch));
+    // Porcelain fallback: a worktree placed outside treeDir (mid-migration
+    // window) is still found; fast-path string kept for the not-found error.
+    wtPath = findWorktree(branch, config) ?? resolve(config.treeDir, branchToPath(branch));
   }
 
   if (!existsSync(resolve(wtPath, ".git"))) {
