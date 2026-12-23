@@ -53,21 +53,17 @@ export function writeScopedMeta(wtPath: string, meta: ScopedMeta): void {
 }
 
 export interface ParsedScopeArgs {
+  treeDir?: string;
   scope?: string;
   tickets?: string[];
   /** Remaining positional args (branch, base, ...). */
   rest: string[];
 }
 
-/**
- * Strip `--scope <text>` / `--tickets <csv>` from raw args. Flags may
- * precede or follow positionals. Exits 1 on an unknown flag or a missing
- * value — parse errors fire before any git mutation.
- */
+/** Strip --scope/--tickets/--tree-dir from raw args; exits 1 on unknown flag/missing value, before any git mutation. */
 export function parseScopeFlags(args: string[]): ParsedScopeArgs {
   const rest: string[] = [];
-  let scope: string | undefined;
-  let tickets: string[] | undefined;
+  let scope: string | undefined, tickets: string[] | undefined, treeDir: string | undefined;
   for (let i = 0; i < args.length; i++) {
     const a = args[i]!;
     if (a === "--scope") {
@@ -78,6 +74,14 @@ export function parseScopeFlags(args: string[]): ParsedScopeArgs {
       }
       scope = v;
       i++;
+    } else if (a === "--tree-dir" || a.startsWith("--tree-dir=")) {
+      const v = a === "--tree-dir" ? args[i + 1] : a.slice("--tree-dir=".length);
+      if (v === undefined || v === "" || v.startsWith("--")) {
+        log("error", "--tree-dir requires a path argument");
+        process.exit(1);
+      }
+      treeDir = v;
+      if (a === "--tree-dir") i++;
     } else if (a === "--tickets") {
       const v = args[i + 1];
       if (v === undefined || v.startsWith("--")) {
@@ -98,6 +102,7 @@ export function parseScopeFlags(args: string[]): ParsedScopeArgs {
     }
   }
   return {
+    ...(treeDir !== undefined ? { treeDir } : {}),
     ...(scope !== undefined ? { scope } : {}),
     ...(tickets !== undefined ? { tickets } : {}),
     rest,

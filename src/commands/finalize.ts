@@ -23,8 +23,8 @@
 
 import { existsSync } from "fs";
 import { resolve } from "path";
-import { branchToPath, findWorktree, ledgerDirOf, type WorktreeConfig } from "../utils/config";
-import { gitSync, isolatedGitEnv, isProtected } from "../utils/git";
+import { findWorktree, ledgerDirOf, resolveBranch, type WorktreeConfig } from "../utils/config";
+import { isolatedGitEnv, isProtected } from "../utils/git";
 import { appendGripe } from "../utils/ledger";
 import { log, raw } from "../utils/output";
 import { activeRun } from "../utils/runlog";
@@ -111,16 +111,14 @@ export async function finalize(
   // unregistered backend cannot fall through to the git finalize path.
   assertGitMutationAllowed({ settings: config.settings, where: "finalize" });
 
-  // Resolve directory name to branch name
-  const dirName = branchToPath(branch);
-  const dirPath = resolve(config.treeDir, dirName);
-  if (existsSync(resolve(dirPath, ".git"))) {
-    const headRef = gitSync(dirPath, "symbolic-ref", "--short", "HEAD");
-    if (headRef && headRef !== branch) {
-      log("info", `Resolved '${branch}' → branch '${headRef}'`);
-      branch = headRef;
-      gripeBranch = branch;
-    }
+  // Resolve directory name to branch name (placement-agnostic: any
+  // registered worktree dir, not only config.treeDir). A real branch
+  // resolves to itself; ignore the empty no-match result.
+  const resolvedBranch = await resolveBranch(config.repoRoot, branch, config.treeDir);
+  if (resolvedBranch && resolvedBranch !== branch) {
+    log("info", `Resolved '${branch}' → branch '${resolvedBranch}'`);
+    branch = resolvedBranch;
+    gripeBranch = branch;
   }
 
   if (isProtected(branch, config.settings.branches.protected)) {

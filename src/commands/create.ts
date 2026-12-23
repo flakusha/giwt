@@ -18,7 +18,7 @@ import {
 } from "./worktree-registry";
 
 export async function execute(args: string[], config: WorktreeConfig): Promise<void> {
-  const { scope, tickets, rest } = parseScopeFlags(args);
+  const { scope, tickets, treeDir, rest } = parseScopeFlags(args);
   const branch = rest[0];
   if (!branch) {
     log("error", "branch name required");
@@ -32,7 +32,7 @@ export async function execute(args: string[], config: WorktreeConfig): Promise<v
   refuseProtectedBranch(branch, config);
 
   const dirName = branchToPath(branch);
-  const wtPath = resolve(config.treeDir, dirName);
+  const wtPath = resolve(treeDir ? resolve(config.repoRoot, treeDir) : config.treeDir, dirName);
 
   // Verify branch exists. When the ref is gone but a stale worktree
   // registration survives (directory and ref deleted behind git's back),

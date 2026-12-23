@@ -35,7 +35,8 @@ export const USAGE: Record<string, string> = {
     "<branch> [-m <msg>|--message <msg>|-F <file>|--message-file <file>] \"<message>\" [--on-protected] [--no-verify] [--allow-author-override]\n  <branch>                    worktree branch (or protected branch with --on-protected)\n  -m, --message <msg>         message text (git-style; repeatable, joined with a blank line)\n  -F, --message-file <path>   read the message from file ('-' = stdin)\n  --on-protected              commit directly in the main checkout of a protected branch\n  --no-verify                 skip the consuming repo's pre-commit hook (opt-in;\n                              by default the hook runs via core.hooksPath)\n  --allow-author-override     bypass the author-identity guard (prints a loud warning)",
   "compare":
     "<ref-a> <ref-b>\n  alias for `giwt history compare` — commit-set diff by stable patch-id;\n  cherry-picks with the same patch-id are not reported as one-sided",
-  "create": "<branch>\n  <branch>   existing branch to check out as a worktree",
+  "create":
+    "<branch> [--tree-dir <path>]\n  <branch>   existing branch to check out as a worktree\n  --tree-dir <path>  worktree root for this creation (relative -> vs repoRoot; default: configured treeDir)",
   "deps":
     "outdated [--pm bun|uv|cargo|auto] [--json|--toml|--emoji] | audit [--pm bun|uv|cargo|auto] | lock --check [--pm bun|uv|cargo|auto]\n  outdated    list outdated dependencies normalized to {name,current,wanted,latest,severity}\n  audit       run the PM audit tool (bun/npm/uv/cargo); warn and skip if missing\n  lock --check  read-only lockfile sync check (bun frozen dry-run, uv lock --check, cargo metadata --locked --offline)",
   "diff": "<branch>\n  <branch>   worktree branch to diff against the root branch",
@@ -72,7 +73,7 @@ export const USAGE: Record<string, string> = {
   "merge":
     "<branch> <source> [--allow-author-override]\n  <branch>   target worktree branch\n  <source>   branch merged into it\n  --allow-author-override  bypass the author-identity guard (prints a loud warning)",
   "new":
-    "<branch> [base] [--scope <text>] [--tickets <csv>]\n  <branch>     new branch name\n  [base]       base ref (default: root branch)\n  --scope <t>  short explanation, persisted as **Scope:** header lines\n  --tickets <csv>  ticket ids (extid/slug/.md) copied in as In Progress + first commit; finalize closes them pre-merge and reconciles the plan post-merge",
+    "<branch> [base] [--scope <text>] [--tickets <csv>] [--tree-dir <path>]\n  <branch>     new branch name\n  [base]       base ref (default: root branch)\n  --scope <t>  short explanation, persisted as **Scope:** header lines\n  --tickets <csv>  ticket ids (extid/slug/.md) copied in as In Progress + first commit; finalize closes them pre-merge and reconciles the plan post-merge\n  --tree-dir <path>  worktree root for this creation (relative -> vs repoRoot; default: configured treeDir)",
   "pijul":
     "[--] <pijul args...>\n  Safety-gated pijul passthrough — every invocation is classified before pijul runs:\n  read-only and recoverable mutations pass, destructive verbs and bypass flags are refused,\n  unknown subcommands are refused. Full output is captured to the run record (pijul-output.txt).\n  Config: [pijul] safe=[...], allow=[...], deny=[...]",
   "plan":

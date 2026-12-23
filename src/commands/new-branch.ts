@@ -14,7 +14,7 @@ export async function execute(
   args: string[],
   config: WorktreeConfig,
 ): Promise<void> {
-  const { scope, tickets, rest } = parseScopeFlags(args);
+  const { scope, tickets, treeDir, rest } = parseScopeFlags(args);
   const branch = rest[0];
   const base = rest[1] ?? config.settings.branches.root;
 
@@ -46,7 +46,7 @@ export async function execute(
   }
 
   const dirName = branchToPath(branch);
-  const wtPath = resolve(config.treeDir, dirName);
+  const wtPath = resolve(treeDir ? resolve(config.repoRoot, treeDir) : config.treeDir, dirName);
 
   if (existsSync(wtPath)) {
     log("warn", `worktree already exists: ${wtPath}`);

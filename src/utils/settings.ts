@@ -7,8 +7,8 @@
  * Files (TOML, parsed with Bun.TOML):
  *   1. global: ${XDG_CONFIG_HOME|$HOME/.config}/giwt/config.toml
  *   2. local:  <repoRoot>/giwt.toml
- *   3. env:    REPO_ROOT / TREE_DIR (legacy escape hatches, applied in
- *              utils/config.ts loadConfig — above both files)
+ *   3. env:    REPO_ROOT / GIWT_TREE_DIR > TREE_DIR (legacy alias; applied
+ *              in utils/config.ts loadConfig — above both files)
  *
  * Precedence: defaults < global < local < env.
  *
@@ -20,8 +20,8 @@
  *   tree         = "tree"           # worktree root: "tree" -> <repoRoot>/tree
  *                                   # (default); "../x.tree" -> sibling of the
  *                                   # project (resolved vs repoRoot); an absolute
- *                                   # path is used as-is; TREE_DIR env wins over
- *                                   # this key
+ *                                   # path is used as-is; GIWT_TREE_DIR wins
+ *                                   # over TREE_DIR, both win over this key
  *   ledger_dir   = ""               # dir holding .ledger.jsonl; "" (default)
  *                                   # follows treeDir exactly (today's behavior);
  *                                   # set to decouple the ledger from tree moves

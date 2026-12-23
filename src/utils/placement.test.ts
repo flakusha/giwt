@@ -15,6 +15,7 @@ import { basename, dirname, join, resolve } from "node:path";
 import { abort } from "../commands/abort";
 import { execute as cleanup } from "../commands/cleanup";
 import { findStagingDirs } from "../commands/finalize/staging-tree";
+import { execute as newBranch } from "../commands/new-branch";
 import { report } from "../commands/report";
 import { ledgerDirOf, loadConfig, resolveBranch, type WorktreeConfig } from "./config";
 import { isolatedGitEnv } from "./git";
@@ -292,6 +293,116 @@ describe("scanners see worktrees outside treeDir", () => {
       expect(out).toContain("Found 1 orphan staging worktree(s)");
       expect(out).toContain(".finalize-feat-999");
       expect(existsSync(stagingPath)).toBe(true);
+    } finally {
+      teardown(fx);
+    }
+  });
+});
+
+describe("GIWT_TREE_DIR precedence (P1)", () => {
+  function saveEnv(keys: string[]): Record<string, string | undefined> {
+    const saved: Record<string, string | undefined> = {};
+    for (const k of keys) saved[k] = process.env[k];
+    return saved;
+  }
+  function restoreEnv(saved: Record<string, string | undefined>): void {
+    for (const [k, v] of Object.entries(saved)) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+  }
+
+  test("resolveBranch honors GIWT_TREE_DIR over TREE_DIR over [paths] tree", async () => {
+    const fx = makeRepo();
+    const saved = saveEnv(["GIWT_TREE_DIR", "TREE_DIR"]);
+    try {
+      const giwtRoot = join(dirname(fx.root), `${basename(fx.root)}.giwt-tree`);
+      const legacyRoot = join(dirname(fx.root), `${basename(fx.root)}.legacy-tree`);
+      for (const r of [giwtRoot, legacyRoot]) mkdirSync(r, { recursive: true });
+      writeFileSync(
+        join(fx.root, "giwt.toml"),
+        `[paths]\ntree = "../${basename(fx.siblingRoot)}"\n`,
+      );
+      git(fx.root, [
+        "worktree",
+        "add",
+        "-q",
+        "-b",
+        "feat/giwt",
+        join(giwtRoot, "feat-env"),
+        "master",
+      ]);
+      git(fx.root, [
+        "worktree",
+        "add",
+        "-q",
+        "-b",
+        "feat/legacy",
+        join(legacyRoot, "feat-env"),
+        "master",
+      ]);
+      git(fx.root, [
+        "worktree",
+        "add",
+        "-q",
+        "-b",
+        "feat/settings",
+        join(fx.siblingRoot, "feat-env"),
+        "master",
+      ]);
+      process.env.GIWT_TREE_DIR = giwtRoot;
+      process.env.TREE_DIR = legacyRoot;
+      expect(await resolveBranch(fx.root, "feat-env")).toBe("feat/giwt");
+      delete process.env.GIWT_TREE_DIR;
+      expect(await resolveBranch(fx.root, "feat-env")).toBe("feat/legacy");
+      delete process.env.TREE_DIR;
+      expect(await resolveBranch(fx.root, "feat-env")).toBe("feat/settings");
+    } finally {
+      restoreEnv(saved);
+      rmSync(join(dirname(fx.root), `${basename(fx.root)}.giwt-tree`), {
+        recursive: true,
+        force: true,
+      });
+      rmSync(join(dirname(fx.root), `${basename(fx.root)}.legacy-tree`), {
+        recursive: true,
+        force: true,
+      });
+      teardown(fx);
+    }
+  });
+
+  test("loadConfig honors GIWT_TREE_DIR over TREE_DIR over [paths] tree", async () => {
+    const fx = makeRepo();
+    const saved = saveEnv(["REPO_ROOT", "GIWT_TREE_DIR", "TREE_DIR", "GIWT_LEDGER_DIR"]);
+    try {
+      writeFileSync(
+        join(fx.root, "giwt.toml"),
+        `[paths]\ntree = "../${basename(fx.siblingRoot)}"\n`,
+      );
+      process.env.REPO_ROOT = fx.root;
+      delete process.env.GIWT_LEDGER_DIR;
+      process.env.GIWT_TREE_DIR = join(fx.root, "giwt-tree");
+      process.env.TREE_DIR = join(fx.root, "legacy-tree");
+      expect((await loadConfig()).treeDir).toBe(join(fx.root, "giwt-tree"));
+      delete process.env.GIWT_TREE_DIR;
+      expect((await loadConfig()).treeDir).toBe(join(fx.root, "legacy-tree"));
+      delete process.env.TREE_DIR;
+      expect((await loadConfig()).treeDir).toBe(resolve(fx.root, `../${basename(fx.siblingRoot)}`));
+    } finally {
+      restoreEnv(saved);
+      teardown(fx);
+    }
+  });
+
+  test("new-branch --tree-dir creates under the given root (absolute and relative)", async () => {
+    const fx = makeRepo();
+    try {
+      capture();
+      await newBranch(["feat/td", "master", "--tree-dir", fx.siblingRoot], fx.config);
+      await newBranch(["feat/td2", "master", "--tree-dir=rel-tree"], fx.config);
+      expect(existsSync(join(fx.siblingRoot, "feat-td", ".git"))).toBe(true);
+      expect(existsSync(join(fx.treeDir, "feat-td"))).toBe(false);
+      expect(existsSync(join(fx.root, "rel-tree", "feat-td2", ".git"))).toBe(true);
     } finally {
       teardown(fx);
     }

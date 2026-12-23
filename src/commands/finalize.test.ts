@@ -236,9 +236,8 @@ async function driveFinalize(args: string[], cfg: WorktreeConfig = config): Prom
 }
 
 /**
- * Pin the credentials singleton + GNUPGHOME to the fixture keyring for the
- * synchronous span of `finalize()` (its body runs synchronously up to the
- * first await), then restore before awaiting the promise.
+ * Pin the credentials singleton + GNUPGHOME to the fixture keyring until
+ * `finalize()` settles (its body may await before reaching the GPG check).
  */
 function driveGpgFinalize(
   args: string[],
@@ -253,35 +252,26 @@ function driveGpgFinalize(
     if (savedHome === undefined) delete process.env.GNUPGHOME;
     else process.env.GNUPGHOME = savedHome;
   };
-  let promise!: Promise<FinalizeRun>;
-  try {
-    credentials.found = true;
-    credentials.keyId = gpgKeyId;
-    process.env.GNUPGHOME = gpgHome;
-    promise = driveFinalize(args, cfg);
-  } finally {
-    restore();
-  }
-  return promise;
+  credentials.found = true;
+  credentials.keyId = gpgKeyId;
+  process.env.GNUPGHOME = gpgHome;
+  return driveFinalize(args, cfg).finally(restore);
 }
 
-/** Pin "no agent credentials loaded" for the synchronous span. */
+/** Pin "no agent credentials loaded" until finalize settles. */
 function driveWithoutGpgCredentials(
   args: string[],
   cfg: WorktreeConfig = config,
 ): Promise<FinalizeRun> {
   const savedFound = credentials.found;
   const savedKeyId = credentials.keyId;
-  let promise!: Promise<FinalizeRun>;
-  try {
-    credentials.found = false;
-    credentials.keyId = "";
-    promise = driveFinalize(args, cfg);
-  } finally {
+  const restore = (): void => {
     credentials.found = savedFound;
     credentials.keyId = savedKeyId;
-  }
-  return promise;
+  };
+  credentials.found = false;
+  credentials.keyId = "";
+  return driveFinalize(args, cfg).finally(restore);
 }
 
 // --------------------------------------------------------------------------

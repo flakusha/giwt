@@ -58,6 +58,11 @@ function unquote(value: string): string {
   return trimmed;
 }
 
+/** Canonical tree-dir env: GIWT_TREE_DIR wins over legacy TREE_DIR alias. */
+export function treeDirFromEnv(): string | undefined {
+  return process.env.GIWT_TREE_DIR ?? process.env.TREE_DIR;
+}
+
 export async function loadConfig(): Promise<WorktreeConfig> {
   // Resolve the main repo root via git so the CLI works correctly when
   // invoked from inside a linked worktree (tree/<branch>). REPO_ROOT remains
@@ -68,7 +73,7 @@ export async function loadConfig(): Promise<WorktreeConfig> {
   // keep their run records and plan files local.
   const worktreeRoot = process.env.REPO_ROOT ? repoRoot : getWorktreeRoot();
   const settings = loadSettings(repoRoot);
-  const treeDir = process.env.TREE_DIR ?? resolve(repoRoot, settings.paths.tree);
+  const treeDir = treeDirFromEnv() ?? resolve(repoRoot, settings.paths.tree);
   const ledgerDir = process.env.GIWT_LEDGER_DIR
     ?? (settings.paths.ledgerDir ? resolve(repoRoot, settings.paths.ledgerDir) : treeDir);
 
@@ -234,11 +239,9 @@ export async function resolveBranch(
     gitSync(repoRoot, "rev-parse", "--verify", input);
     return input;
   } catch {
-    // Try as directory name, rooted at the configured treeDir (explicit arg
-    // > TREE_DIR env > [paths] tree; the legacy <repoRoot>/tree is probed
-    // second so pre-move worktrees still resolve during a placement move).
+    // Directory name under configured treeDir (arg > env > settings); legacy tree/ probed second.
     const dirName = branchToPath(input);
-    const root = treeDir ?? process.env.TREE_DIR
+    const root = treeDir ?? treeDirFromEnv()
       ?? resolve(repoRoot, loadSettings(repoRoot).paths.tree);
     const candidates = [...new Set([resolve(root, dirName), resolve(repoRoot, "tree", dirName)])];
     for (const worktreePath of candidates) {
