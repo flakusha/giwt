@@ -12,6 +12,7 @@ import {
   closeSync,
   existsSync,
   fsyncSync,
+  mkdirSync,
   openSync,
   readFileSync,
   renameSync,
@@ -191,4 +192,53 @@ export function decideState(source: StateInfo, target: StateInfo): StateDecision
   if (target.comparable > source.comparable) return "refuse";
   if (target.comparable === source.comparable) return "skip";
   return "copy";
+}
+
+/** Next free archive path under targetDir for the given UTC date. */
+export function nextArchivePath(targetDir: string, date: string): string {
+  const base = join(targetDir, "archive", `${date}-legacy-ledger`);
+  let candidate = `${base}.jsonl`;
+  let n = 2;
+  while (existsSync(candidate)) candidate = `${base}-${n++}.jsonl`;
+  return candidate;
+}
+
+/**
+ * Archive the source ledger's current bytes under target archive dir
+ * (atomicWrite, byte-verified). Source never modified/deleted. Only
+ * called when the ledger was actually copied this run — on the
+ * already-migrated/skip path the source is superseded, so no archive.
+ */
+/** Archive only when the ledger file was copied this run; else null. */
+// oxlint-disable-next-line giwt-style/options-object-params -- positional path triple mirrors atomicWrite style
+export function archiveLedgerIfCopied(
+  copied: readonly string[],
+  sourceDir: string,
+  targetDir: string,
+  date: string,
+): string | null {
+  return copied.includes(LEDGER_FILENAME) ? archiveSourceLedger(sourceDir, targetDir, date) : null;
+}
+
+// oxlint-disable-next-line giwt-style/options-object-params -- positional path triple mirrors atomicWrite style
+export function archiveSourceLedger(sourceDir: string, targetDir: string, date: string): string {
+  const bytes = readFileSync(join(sourceDir, LEDGER_FILENAME));
+  const path = nextArchivePath(targetDir, date);
+  mkdirSync(join(targetDir, "archive"), { recursive: true });
+  atomicWrite(path, bytes);
+  if (!readFileSync(path).equals(bytes)) {
+    throw new Error(`archive verify failed for ${path}: bytes differ from source ledger`);
+  }
+  return path;
+}
+
+/** Target resolution: flag > GIWT_LEDGER_DIR > config ledgerDir > settings paths > treeDir. */
+export function resolveLedgerTargetDir(flag: string | undefined, config: WorktreeConfig): string {
+  if (flag !== undefined) return resolve(config.repoRoot, flag);
+  if (process.env.GIWT_LEDGER_DIR) return resolve(process.env.GIWT_LEDGER_DIR);
+  if (config.ledgerDir) return resolve(config.ledgerDir);
+  if (config.settings.paths.ledgerDir) {
+    return resolve(config.repoRoot, config.settings.paths.ledgerDir);
+  }
+  return resolve(config.treeDir);
 }

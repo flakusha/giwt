@@ -39,6 +39,27 @@ function normalizeAll(paths: string[]): number {
   return n;
 }
 
+/** Normalize → `git worktree repair` → normalize. Throws on repair failure. */
+export async function repairWorktrees(config: WorktreeConfig): Promise<{ normalized: number; }> {
+  const paths = (await getWorktrees(config.repoRoot)).map((w) => w.path);
+  // Normalize first: `git worktree repair` itself refuses a symlinked
+  // `.git` ("not a file"), so restore the shape before git will run;
+  // the post-repair pass catches any recurrence.
+  let normalized = normalizeAll(paths);
+  const res = Bun.spawnSync(["git", "-C", config.repoRoot, "worktree", "repair"], {
+    stdout: "pipe",
+    stderr: "pipe",
+    env: isolatedGitEnv(),
+  });
+  if (res.exitCode !== 0) {
+    throw new Error(
+      `git worktree repair failed (${res.exitCode}): ${res.stderr.toString().trim()}`,
+    );
+  }
+  normalized += normalizeAll(paths);
+  return { normalized };
+}
+
 export async function runRepair(args: string[], config: WorktreeConfig): Promise<void> {
   let dryRun = false;
   for (const arg of args) {
@@ -71,22 +92,14 @@ export async function runRepair(args: string[], config: WorktreeConfig): Promise
     raw("dry-run: nothing written (pass without --dry-run to execute)");
     return;
   }
-  const paths = worktrees.map((w) => w.path);
-  // Normalize first: `git worktree repair` itself refuses a symlinked
-  // `.git` ("not a file"), so restore the shape before git will run;
-  // the post-repair pass catches any recurrence.
-  let normalized = normalizeAll(paths);
-  const res = Bun.spawnSync(["git", "-C", config.repoRoot, "worktree", "repair"], {
-    stdout: "pipe",
-    stderr: "pipe",
-    env: isolatedGitEnv(),
-  });
-  if (res.exitCode !== 0) {
-    log("error", `git worktree repair failed (${res.exitCode}): ${res.stderr.toString().trim()}`);
+  let normalized: number;
+  try {
+    normalized = (await repairWorktrees(config)).normalized;
+  } catch (e) {
+    log("error", (e as Error).message);
     process.exitCode = 1;
     return;
   }
-  normalized += normalizeAll(paths);
   raw(`normalized: ${normalized} symlinked .git pointer(s)`);
   outcomeLine(true, `placement repair completed (${normalized} normalized)`);
 }

@@ -9,6 +9,7 @@
  */
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import {
+  chmodSync,
   existsSync,
   lstatSync,
   mkdirSync,
@@ -32,6 +33,7 @@ import { placement } from "../commands/placement";
 import {
   decideState,
   describeState,
+  nextArchivePath,
   placementWarnings,
   type StateInfo,
   stateInfo,
@@ -1194,6 +1196,497 @@ describe("placement repair (P2)", () => {
       expect(process.exitCode).toBe(1);
       expect(captured()).toContain("placement repair:");
     } finally {
+      teardown(fx);
+    }
+  });
+
+  test("apply repair fails when a worktree .git is a directory: exit 1", async () => {
+    const fx = makeRepo();
+    try {
+      git(fx.root, ["branch", "feat-dirgit"]);
+      const wtPath = join(fx.treeDir, "feat-dirgit");
+      git(fx.root, ["worktree", "add", "-q", wtPath, "feat-dirgit"]);
+      rmSync(join(wtPath, ".git"));
+      mkdirSync(join(wtPath, ".git"));
+      capture();
+      await placement(["repair"], fx.config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("git worktree repair failed");
+    } finally {
+      teardown(fx);
+    }
+  });
+});
+
+describe("placement move (P3)", () => {
+  // oxlint-disable-next-line giwt-style/options-object-params -- test fixture helper
+  function addWt(fx: Fixture, branch: string, at: string): string {
+    git(fx.root, ["branch", branch]);
+    git(fx.root, ["worktree", "add", "-q", at, branch]);
+    return at;
+  }
+
+  test("happy path: legacy tree/ worktree moves to sibling treeDir, registration repaired", async () => {
+    const fx = makeRepo();
+    try {
+      const config = { ...fx.config, treeDir: fx.siblingRoot };
+      const src = addWt(fx, "feat-move", join(fx.treeDir, "feat-move"));
+      const dst = join(fx.siblingRoot, "feat-move");
+      capture();
+      await placement(["move", "feat-move"], config);
+      const out = captured();
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(out).toContain(`old path: ${src}`);
+      expect(out).toContain(`new path: ${dst}`);
+      expect(out).toContain("close editors/agent sessions");
+      expect(out).toContain("stale path");
+      expect(out).toContain(`placement move feat-move -> ${dst}`);
+      expect(existsSync(src)).toBe(false);
+      expect(existsSync(dst)).toBe(true);
+      const porcelain = git(fx.root, ["worktree", "list", "--porcelain"]);
+      expect(porcelain).toContain(`worktree ${dst}`);
+      expect(porcelain).toContain("branch refs/heads/feat-move");
+      expect(lstatSync(join(dst, ".git")).isFile()).toBe(true);
+      expect(git(dst, ["rev-parse", "--show-toplevel"])).toBe(dst);
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("--to explicit nested missing parent is created; dirty advisory counts entries", async () => {
+    const fx = makeRepo();
+    try {
+      const src = addWt(fx, "feat-toto", join(fx.treeDir, "feat-toto"));
+      writeFileSync(join(src, "dirty.txt"), "x\n");
+      const dst = join(fx.root, "deep", "nested", "moved");
+      capture();
+      await placement(["move", "feat-toto", "--to", dst], fx.config);
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(captured()).toContain("dirty worktree: 1 uncommitted entry");
+      expect(existsSync(src)).toBe(false);
+      expect(existsSync(join(dst, "dirty.txt"))).toBe(true);
+      expect(git(dst, ["rev-parse", "--show-toplevel"])).toBe(dst);
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("usage errors exit 1 naming move usage", async () => {
+    const fx = makeRepo();
+    try {
+      for (
+        const args of [["move"], ["move", "x", "--nope"], ["move", "x", "--to"], ["move", "a", "b"]]
+      ) {
+        capture();
+        await placement(args, fx.config);
+        expect(process.exitCode).toBe(1);
+        expect(captured()).toContain("usage: giwt placement move <branch> [--to <dir>]");
+        process.exitCode = 0;
+      }
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("refusals: unknown branch, main worktree, locked, existing target, current checkout", async () => {
+    const fx = makeRepo();
+    try {
+      const config = { ...fx.config, treeDir: fx.siblingRoot };
+      capture();
+      await placement(["move", "no-such-branch"], config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("no-such-branch");
+      process.exitCode = 0;
+
+      capture();
+      await placement(["move", "master"], config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("cannot move the main worktree");
+      process.exitCode = 0;
+
+      const src = addWt(fx, "feat-locked", join(fx.treeDir, "feat-locked"));
+      git(fx.root, ["worktree", "lock", "--reason", "agent busy", src]);
+      capture();
+      await placement(["move", "feat-locked"], config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("locked");
+      expect(captured()).toContain("agent busy");
+      expect(existsSync(src)).toBe(true);
+      git(fx.root, ["worktree", "unlock", src]);
+      process.exitCode = 0;
+
+      mkdirSync(join(fx.siblingRoot, "feat-locked"), { recursive: true });
+      capture();
+      await placement(["move", "feat-locked"], config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("target already exists");
+      expect(existsSync(src)).toBe(true);
+      rmSync(join(fx.siblingRoot, "feat-locked"), { recursive: true, force: true });
+      process.exitCode = 0;
+
+      capture();
+      await placement(["move", "feat-locked"], { ...config, worktreeRoot: src });
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("run from repoRoot/another tree");
+      expect(existsSync(src)).toBe(true);
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("already-at-target is a no-op exit 0", async () => {
+    const fx = makeRepo();
+    try {
+      const src = addWt(fx, "feat-here", join(fx.treeDir, "feat-here"));
+      capture();
+      await placement(["move", "feat-here"], fx.config);
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(captured()).toContain("already at");
+      expect(existsSync(src)).toBe(true);
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("EXDEV path via /dev/shm when it is a different device (else skipped)", async () => {
+    const fx = makeRepo();
+    const shmDst = join("/dev/shm", `${basename(fx.root)}-moved`);
+    try {
+      if (existsSync("/dev/shm") && statSync("/dev/shm").dev !== statSync(fx.root).dev) {
+        const src = addWt(fx, "feat-shm", join(fx.treeDir, "feat-shm"));
+        const config = { ...fx.config, treeDir: dirname(shmDst) };
+        capture();
+        await placement(["move", "feat-shm", "--to", shmDst], config);
+        expect(process.exitCode ?? 0).toBe(0);
+        expect(existsSync(src)).toBe(false);
+        expect(existsSync(join(shmDst, ".git"))).toBe(true);
+        expect(git(shmDst, ["rev-parse", "--show-toplevel"])).toBe(shmDst);
+      }
+    } finally {
+      rmSync(shmDst, { recursive: true, force: true });
+      teardown(fx);
+    }
+  });
+
+  test("usage branches: --to= empty, --to without branch; --to=<path> happy form", async () => {
+    const fx = makeRepo();
+    try {
+      for (const args of [["move", "x", "--to="], ["move", "--to", "/tmp/nowhere"]]) {
+        capture();
+        await placement(args, fx.config);
+        expect(process.exitCode).toBe(1);
+        expect(captured()).toContain("usage: giwt placement move <branch> [--to <dir>]");
+        process.exitCode = 0;
+      }
+      const src = addWt(fx, "feat-eq", join(fx.treeDir, "feat-eq"));
+      const dst = join(fx.siblingRoot, "feat-eq");
+      capture();
+      await placement(["move", "feat-eq", `--to=${dst}`], fx.config);
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(existsSync(src)).toBe(false);
+      expect(existsSync(join(dst, ".git"))).toBe(true);
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("EXDEV staging pre-exists: refuse, staging and source untouched", async () => {
+    const fx = makeRepo();
+    const shmDst = join("/dev/shm", `${basename(fx.root)}-prestage`);
+    const staging = `${shmDst}.staging-${process.pid}`;
+    try {
+      if (existsSync("/dev/shm") && statSync("/dev/shm").dev !== statSync(fx.root).dev) {
+        const src = addWt(fx, "feat-prestage", join(fx.treeDir, "feat-prestage"));
+        mkdirSync(staging, { recursive: true });
+        writeFileSync(join(staging, "keep.txt"), "keep\n");
+        capture();
+        await placement(["move", "feat-prestage", "--to", shmDst], fx.config);
+        expect(process.exitCode).toBe(1);
+        expect(captured()).toContain("staging path already exists");
+        expect(readFileSync(join(staging, "keep.txt"), "utf8")).toBe("keep\n");
+        expect(existsSync(src)).toBe(true);
+        expect(existsSync(shmDst)).toBe(false);
+      }
+    } finally {
+      rmSync(staging, { recursive: true, force: true });
+      rmSync(shmDst, { recursive: true, force: true });
+      teardown(fx);
+    }
+  });
+
+  test("EXDEV cp -a failure (unreadable file): staging cleaned, source intact", async () => {
+    const fx = makeRepo();
+    const shmDst = join("/dev/shm", `${basename(fx.root)}-cpfail`);
+    const staging = `${shmDst}.staging-${process.pid}`;
+    const secret = join(fx.treeDir, "feat-cpfail", "secret.txt");
+    try {
+      if (existsSync("/dev/shm") && statSync("/dev/shm").dev !== statSync(fx.root).dev) {
+        const src = addWt(fx, "feat-cpfail", join(fx.treeDir, "feat-cpfail"));
+        writeFileSync(secret, "secret\n");
+        chmodSync(secret, 0o000);
+        capture();
+        await placement(["move", "feat-cpfail", "--to", shmDst], fx.config);
+        expect(process.exitCode).toBe(1);
+        expect(captured()).toContain("cp -a failed");
+        expect(existsSync(staging)).toBe(false);
+        expect(existsSync(shmDst)).toBe(false);
+        expect(existsSync(src)).toBe(true);
+      }
+    } finally {
+      try {
+        chmodSync(secret, 0o644);
+      } catch { /* secret may not exist when guard skipped */ }
+      rmSync(staging, { recursive: true, force: true });
+      rmSync(shmDst, { recursive: true, force: true });
+      teardown(fx);
+    }
+  });
+
+  test("EXDEV source-remove failure (read-only source parent): dst complete, exit 1", async () => {
+    const fx = makeRepo();
+    const shmDst = join("/dev/shm", `${basename(fx.root)}-rmfail`);
+    try {
+      if (existsSync("/dev/shm") && statSync("/dev/shm").dev !== statSync(fx.root).dev) {
+        const src = addWt(fx, "feat-rmfail", join(fx.treeDir, "feat-rmfail"));
+        chmodSync(fx.treeDir, 0o555);
+        capture();
+        await placement(["move", "feat-rmfail", "--to", shmDst], fx.config);
+        expect(process.exitCode).toBe(1);
+        expect(captured()).toContain("remove it manually");
+        expect(existsSync(join(shmDst, ".git"))).toBe(true);
+        expect(existsSync(src)).toBe(true);
+      }
+    } finally {
+      chmodSync(fx.treeDir, 0o755);
+      rmSync(shmDst, { recursive: true, force: true });
+      teardown(fx);
+    }
+  });
+
+  test("non-EXDEV rename failure (read-only target parent, same device): exit 1, source intact", async () => {
+    const fx = makeRepo();
+    const roDir = join(fx.root, "ro-target");
+    try {
+      const src = addWt(fx, "feat-ro", join(fx.treeDir, "feat-ro"));
+      mkdirSync(roDir, { recursive: true });
+      chmodSync(roDir, 0o555);
+      capture();
+      await placement(["move", "feat-ro", "--to", join(roDir, "moved")], fx.config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("rename");
+      expect(captured()).toContain("failed");
+      expect(existsSync(src)).toBe(true);
+      expect(existsSync(join(roDir, "moved"))).toBe(false);
+    } finally {
+      chmodSync(roDir, 0o755);
+      teardown(fx);
+    }
+  });
+
+  test("bad repoRoot: getWorktrees failure exits 1 naming placement move", async () => {
+    const fx = makeRepo();
+    try {
+      capture();
+      await placement(["move", "feat-x"], { ...fx.config, repoRoot: join(fx.root, "nope") });
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("placement move:");
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("EXDEV staged copy missing .git (dangling .git symlink): staging cleaned, source untouched", async () => {
+    const fx = makeRepo();
+    const shmDst = join("/dev/shm", `${basename(fx.root)}-nogit`);
+    const staging = `${shmDst}.staging-${process.pid}`;
+    try {
+      if (existsSync("/dev/shm") && statSync("/dev/shm").dev !== statSync(fx.root).dev) {
+        const src = addWt(fx, "feat-nogit", join(fx.treeDir, "feat-nogit"));
+        rmSync(join(src, ".git"));
+        symlinkSync("/nonexistent/admin", join(src, ".git"));
+        capture();
+        await placement(["move", "feat-nogit", "--to", shmDst], fx.config);
+        expect(process.exitCode).toBe(1);
+        expect(captured()).toContain("staged copy missing .git");
+        expect(existsSync(staging)).toBe(false);
+        expect(existsSync(shmDst)).toBe(false);
+        expect(lstatSync(join(src, ".git")).isSymbolicLink()).toBe(true);
+      }
+    } finally {
+      rmSync(staging, { recursive: true, force: true });
+      rmSync(shmDst, { recursive: true, force: true });
+      teardown(fx);
+    }
+  });
+
+  test("targeted repair fails (malformed .git file): moved tree reported, remedy named", async () => {
+    const fx = makeRepo();
+    try {
+      const config = { ...fx.config, treeDir: fx.siblingRoot };
+      const src = addWt(fx, "feat-badgit", join(fx.treeDir, "feat-badgit"));
+      const dst = join(fx.siblingRoot, "feat-badgit");
+      writeFileSync(join(src, ".git"), "junk\n");
+      capture();
+      await placement(["move", "feat-badgit"], config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("repair failed");
+      expect(captured()).toContain("remedy: giwt placement repair");
+      expect(existsSync(dst)).toBe(true);
+      expect(existsSync(src)).toBe(false);
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("post-move generic repair fails (broken sibling .git): moved but remedy named", async () => {
+    const fx = makeRepo();
+    try {
+      const config = { ...fx.config, treeDir: fx.siblingRoot };
+      const src = addWt(fx, "feat-ok", join(fx.treeDir, "feat-ok"));
+      const broken = addWt(fx, "feat-broken", join(fx.treeDir, "feat-broken"));
+      rmSync(join(broken, ".git"));
+      mkdirSync(join(broken, ".git"));
+      const dst = join(fx.siblingRoot, "feat-ok");
+      capture();
+      await placement(["move", "feat-ok"], config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain(`moved to ${dst} but repair failed`);
+      expect(captured()).toContain("remedy: giwt placement repair");
+      expect(existsSync(join(dst, ".git"))).toBe(true);
+      expect(existsSync(src)).toBe(false);
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("verify fails when git canonicalizes a symlinked target parent", async () => {
+    const fx = makeRepo();
+    try {
+      const src = addWt(fx, "feat-symlink", join(fx.treeDir, "feat-symlink"));
+      const real = join(fx.siblingRoot, "real");
+      mkdirSync(real, { recursive: true });
+      const link = join(fx.siblingRoot, "link");
+      symlinkSync(real, link);
+      const dst = join(link, "feat-symlink");
+      capture();
+      await placement(["move", "feat-symlink", "--to", dst], fx.config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("registration stale");
+      expect(captured()).toContain("remedy: giwt placement repair");
+      expect(existsSync(join(real, "feat-symlink", ".git"))).toBe(true);
+      expect(existsSync(src)).toBe(false);
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("locked without reason: refused with bare lock wording", async () => {
+    const fx = makeRepo();
+    try {
+      const config = { ...fx.config, treeDir: fx.siblingRoot };
+      const src = addWt(fx, "feat-barelock", join(fx.treeDir, "feat-barelock"));
+      git(fx.root, ["worktree", "lock", src]);
+      capture();
+      await placement(["move", "feat-barelock"], config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("is locked — refusing");
+      expect(existsSync(src)).toBe(true);
+      git(fx.root, ["worktree", "unlock", src]);
+    } finally {
+      teardown(fx);
+    }
+  });
+});
+
+describe("placement migrate archival (P3)", () => {
+  function seedLedger(treeDir: string): string {
+    const line = (seq: number) =>
+      JSON.stringify({
+        v: 2,
+        ts: `2026-01-01T00:00:0${seq}Z`,
+        pid: 7,
+        agent: "t:7",
+        cmd: "new",
+        branch: "x",
+        msg: `m${seq}`,
+        state: "finished",
+        seq,
+      });
+    const body = `${line(1)}\n${line(2)}\n`;
+    writeFileSync(join(treeDir, ".ledger.jsonl"), body);
+    writeFileSync(join(treeDir, ".backup.jsonl"), `${JSON.stringify({ kind: "dump" })}\n`);
+    return body;
+  }
+
+  test("dry-run mentions archive line and writes nothing", async () => {
+    const fx = makeRepo();
+    const saved = process.env.GIWT_LEDGER_DIR;
+    delete process.env.GIWT_LEDGER_DIR;
+    try {
+      seedLedger(fx.treeDir);
+      const target = join(fx.root, "migrated-ledger");
+      capture();
+      await placement(["migrate", "--ledger-dir", target], fx.config);
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(captured()).toContain(`archive: ${join(target, "archive")}`);
+      expect(captured()).toContain("-legacy-ledger.jsonl");
+      expect(existsSync(join(target, "archive"))).toBe(false);
+    } finally {
+      if (saved === undefined) delete process.env.GIWT_LEDGER_DIR;
+      else process.env.GIWT_LEDGER_DIR = saved;
+      teardown(fx);
+    }
+  });
+
+  test("apply archives source ledger bytes once; second apply adds no second archive", async () => {
+    const fx = makeRepo();
+    const saved = process.env.GIWT_LEDGER_DIR;
+    delete process.env.GIWT_LEDGER_DIR;
+    try {
+      const body = seedLedger(fx.treeDir);
+      const target = join(fx.root, "migrated-ledger");
+      capture();
+      await placement(["migrate", "--apply", "--ledger-dir", target], fx.config);
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(captured()).toContain("archive:");
+      const archiveDir = join(target, "archive");
+      const files = readdirSync(archiveDir);
+      expect(files).toHaveLength(1);
+      expect(files[0]).toMatch(/^\d{4}-\d{2}-\d{2}-legacy-ledger\.jsonl$/);
+      expect(readFileSync(join(archiveDir, files[0]!), "utf8")).toBe(body);
+      expect(readFileSync(join(fx.treeDir, ".ledger.jsonl"), "utf8")).toBe(body);
+      // -2 suffix when the dated name is taken
+      expect(nextArchivePath(target, files[0]!.slice(0, 10))).toContain("-2.jsonl");
+      capture();
+      await placement(["migrate", "--apply", "--ledger-dir", target], fx.config);
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(readdirSync(archiveDir)).toHaveLength(1);
+    } finally {
+      if (saved === undefined) delete process.env.GIWT_LEDGER_DIR;
+      else process.env.GIWT_LEDGER_DIR = saved;
+      teardown(fx);
+    }
+  });
+
+  test("apply archive failure (archive path is a file): exit 1, no marker, source intact", async () => {
+    const fx = makeRepo();
+    const saved = process.env.GIWT_LEDGER_DIR;
+    delete process.env.GIWT_LEDGER_DIR;
+    try {
+      const body = seedLedger(fx.treeDir);
+      const target = join(fx.root, "migrated-ledger");
+      mkdirSync(target, { recursive: true });
+      writeFileSync(join(target, "archive"), "not a dir\n");
+      capture();
+      await placement(["migrate", "--apply", "--ledger-dir", target], fx.config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("placement migrate: archive failed:");
+      const markers = readdirSync(fx.treeDir).filter((n) => n.startsWith(".migrated-"));
+      expect(markers).toEqual([]);
+      expect(readFileSync(join(fx.treeDir, ".ledger.jsonl"), "utf8")).toBe(body);
+    } finally {
+      if (saved === undefined) delete process.env.GIWT_LEDGER_DIR;
+      else process.env.GIWT_LEDGER_DIR = saved;
       teardown(fx);
     }
   });

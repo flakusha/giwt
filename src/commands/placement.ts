@@ -2,13 +2,10 @@
 // SPDX-FileCopyrightText: 2026 giwt Contributors
 
 /**
- * `giwt placement migrate` — P1 placement migration, state files only.
- * Copies `.ledger.jsonl` + `.backup.jsonl` from the current ledger dir to
- * the target ledger dir under the strict ledger lock (temp+fsync+rename,
- * verified, marker on success; source never deleted). Worktree moves are
- * plan-only lines — never executed here. Default is a dry-run report.
- * Ledger-visible (not in LEDGER_SILENT_COMMANDS): --apply mutates shared
- * state, like backup/sync; the auto ledger line records the invocation.
+ * `giwt placement migrate|repair|move` — migrate copies state files to the
+ * target ledger dir under lock (verified, marker + ledger archive; source
+ * never deleted). Default migrate is dry-run. Ledger-visible: the auto
+ * ledger line records the invocation (not LEDGER_SILENT_COMMANDS).
  */
 
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -17,13 +14,17 @@ import { ledgerDirOf, type WorktreeConfig } from "../utils/config";
 import { getWorktrees } from "../utils/git";
 import { tryAcquireLedgerLock } from "../utils/ledger-lock";
 import { log, outcomeLine, raw } from "../utils/output";
+import { runMove } from "./placement-move";
 import { runRepair } from "./placement-repair";
 import {
+  archiveLedgerIfCopied,
   atomicWrite,
   decideState,
   describeState,
   isInside,
+  nextArchivePath,
   placementWarnings,
+  resolveLedgerTargetDir,
   STATE_FILES,
   stateInfo,
 } from "./placement-state";
@@ -44,7 +45,7 @@ function failUsage(message: string): null {
 function parseArgs(args: string[]): ParsedArgs | null {
   const rest = [...args];
   if (rest[0] !== "migrate") {
-    return failUsage(`unknown subcommand '${rest[0] ?? ""}' (expected: migrate)`);
+    return failUsage(`unknown subcommand '${rest[0] ?? ""}' (expected: migrate, repair, move)`);
   }
   rest.shift();
   let apply = false;
@@ -66,21 +67,9 @@ function parseArgs(args: string[]): ParsedArgs | null {
   return { apply, ...(ledgerDir !== undefined ? { ledgerDir } : {}) };
 }
 
-/** Target resolution: --ledger-dir > GIWT_LEDGER_DIR > config ledgerDir
- *  (loadConfig folds [paths] ledger_dir in) > [paths] ledger_dir > treeDir. */
-function resolveTargetDir(flag: string | undefined, config: WorktreeConfig): string {
-  if (flag !== undefined) return resolve(config.repoRoot, flag);
-  if (process.env.GIWT_LEDGER_DIR) return resolve(process.env.GIWT_LEDGER_DIR);
-  if (config.ledgerDir) return resolve(config.ledgerDir);
-  if (config.settings.paths.ledgerDir) {
-    return resolve(config.repoRoot, config.settings.paths.ledgerDir);
-  }
-  return resolve(config.treeDir);
-}
-
 async function runMigrate(parsed: ParsedArgs, config: WorktreeConfig): Promise<void> {
   const sourceDir = ledgerDirOf(config);
-  const targetDir = resolveTargetDir(parsed.ledgerDir, config);
+  const targetDir = resolveLedgerTargetDir(parsed.ledgerDir, config);
   const alreadyMigrated = resolve(sourceDir) === resolve(targetDir);
   const legacyTree = resolve(config.repoRoot, "tree");
 
@@ -124,6 +113,9 @@ async function runMigrate(parsed: ParsedArgs, config: WorktreeConfig): Promise<v
       const verb = parsed.apply ? "copy" : "would copy";
       if (decideState(src, tgt) === "copy") {
         raw(`  ${verb} ${name} ${join(sourceDir, name)} -> ${join(targetDir, name)}`);
+        if (name === STATE_FILES[0]) {
+          raw(`  archive: ${nextArchivePath(targetDir, new Date().toISOString().slice(0, 10))}`);
+        }
       } else if (decideState(src, tgt) === "refuse") {
         raw(
           `  refuse ${name}: target comparable ${tgt.comparable} > source ${src.comparable} (never clobber newer target)`,
@@ -166,8 +158,7 @@ async function runMigrate(parsed: ParsedArgs, config: WorktreeConfig): Promise<v
       const tgt = stateInfo(targetDir, d.name);
       log(
         "error",
-        `refusing to clobber newer target ${d.name} at ${targetDir} `
-          + `(target comparable ${tgt.comparable} > source ${src.comparable})`,
+        `refusing to clobber newer target ${d.name} at ${targetDir} (target comparable ${tgt.comparable} > source ${src.comparable})`,
       );
     }
     process.exitCode = 1;
@@ -210,6 +201,20 @@ async function runMigrate(parsed: ParsedArgs, config: WorktreeConfig): Promise<v
         return;
       }
     }
+    // Archive only when the ledger was copied this run (see placement-state).
+    let archivePath: string | null = null;
+    try {
+      archivePath = archiveLedgerIfCopied(
+        copied,
+        sourceDir,
+        targetDir,
+        new Date().toISOString().slice(0, 10),
+      );
+    } catch (e) {
+      log("error", `placement migrate: archive failed: ${(e as Error).message}`);
+      process.exitCode = 1;
+      return;
+    }
     let markerPath: string | null = null;
     if (copied.length > 0) {
       const ts = new Date().toISOString().replace(/[:.]/g, "-");
@@ -227,6 +232,7 @@ async function runMigrate(parsed: ParsedArgs, config: WorktreeConfig): Promise<v
     raw(`skipped: ${skipped.length > 0 ? skipped.join(", ") : "(none)"}`);
     for (const name of copied) raw(`verified: ${name} lines+tailSeq match source`);
     if (markerPath !== null) raw(`marker: ${markerPath}`);
+    if (archivePath !== null) raw(`archive: ${archivePath}`);
     outcomeLine(
       true,
       copied.length > 0
@@ -239,6 +245,10 @@ async function runMigrate(parsed: ParsedArgs, config: WorktreeConfig): Promise<v
 }
 
 export async function placement(args: string[], config: WorktreeConfig): Promise<void> {
+  if (args[0] === "move") {
+    await runMove(args.slice(1), config);
+    return;
+  }
   if (args[0] === "repair") {
     await runRepair(args.slice(1), config);
     return;

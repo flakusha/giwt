@@ -20,6 +20,8 @@ export interface GitWorktree {
   path: string;
   branch: string;
   HEAD: string;
+  /** Porcelain `locked` reason ("" for a bare lock); absent when unlocked. */
+  locked?: string;
 }
 
 export interface GitStatus {
@@ -240,6 +242,8 @@ export async function getWorktrees(repoRoot: string): Promise<GitWorktree[]> {
       if (current) current.HEAD = trimmed.slice(5);
     } else if (trimmed.startsWith("branch ")) {
       if (current) current.branch = trimmed.slice(7);
+    } else if (trimmed === "locked" || trimmed.startsWith("locked ")) {
+      if (current) current.locked = trimmed === "locked" ? "" : trimmed.slice(7);
     } else if (!current && !trimmed.startsWith("bare") && !trimmed.startsWith("detached")) {
       // Older git: bare path on first line
       current = { path: trimmed, branch: "", HEAD: "" };
