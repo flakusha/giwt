@@ -114,6 +114,7 @@ export async function runDoctorCheck(args: string[], config: WorktreeConfig): Pr
         },
         rootDir: config.settings.scratch.root,
       },
+      placement: { repoRoot: config.repoRoot, treeDir: config.treeDir },
       intercom: {
         backend: config.settings.intercom.backend,
         laneStaleDays: config.settings.intercom.laneStaleDays,

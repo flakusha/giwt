@@ -9,36 +9,37 @@
  * Plugins: typescript, unicorn, import, oxc. env.builtin=true.
  */
 
-import type { GeneratedFile, GeneratorContext } from "../types.ts";
+import { type GeneratedFile, type GeneratorContext, treeDirRel } from "../types.ts";
 
-const IGNORE_PATTERNS: readonly string[] = [
-  "dist/**",
-  "node_modules/**",
-  ".tmp/**",
-  "tree/**",
-  "bun.lock",
-  "scripts/**",
-  "data/**",
-  "coverage/**",
-  "*.test.ts",
-];
+function oxlintConfig(ctx: GeneratorContext) {
+  const rel = treeDirRel(ctx.report.root, ctx.options.treeDir);
+  return {
+    $schema: "./node_modules/oxlint/configuration_schema.json",
+    plugins: ["typescript", "unicorn", "import", "oxc"],
+    categories: {
+      correctness: "error",
+      suspicious: "warn",
+      perf: "warn",
+      style: "warn",
+    },
+    env: {
+      builtin: true,
+    },
+    ignorePatterns: [
+      "dist/**",
+      "node_modules/**",
+      ".tmp/**",
+      ...(rel === null ? [] : [`${rel}/**`]),
+      "bun.lock",
+      "scripts/**",
+      "data/**",
+      "coverage/**",
+      "*.test.ts",
+    ],
+  };
+}
 
-const OXLINT_CONFIG = {
-  $schema: "./node_modules/oxlint/configuration_schema.json",
-  plugins: ["typescript", "unicorn", "import", "oxc"],
-  categories: {
-    correctness: "error",
-    suspicious: "warn",
-    perf: "warn",
-    style: "warn",
-  },
-  env: {
-    builtin: true,
-  },
-  ignorePatterns: [...IGNORE_PATTERNS],
-} as const;
-
-export function generateOxlint(_ctx: GeneratorContext): GeneratedFile[] {
-  const content = JSON.stringify(OXLINT_CONFIG, null, 2) + "\n";
+export function generateOxlint(ctx: GeneratorContext): GeneratedFile[] {
+  const content = JSON.stringify(oxlintConfig(ctx), null, 2) + "\n";
   return [{ path: ".oxlintrc.json", content }];
 }

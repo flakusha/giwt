@@ -17,6 +17,7 @@ import { ledgerDirOf, type WorktreeConfig } from "../utils/config";
 import { getWorktrees } from "../utils/git";
 import { tryAcquireLedgerLock } from "../utils/ledger-lock";
 import { log, outcomeLine, raw } from "../utils/output";
+import { runRepair } from "./placement-repair";
 import {
   atomicWrite,
   decideState,
@@ -77,12 +78,7 @@ function resolveTargetDir(flag: string | undefined, config: WorktreeConfig): str
   return resolve(config.treeDir);
 }
 
-export async function placement(args: string[], config: WorktreeConfig): Promise<void> {
-  const parsed = parseArgs(args);
-  if (parsed === null) {
-    process.exitCode = 1;
-    return;
-  }
+async function runMigrate(parsed: ParsedArgs, config: WorktreeConfig): Promise<void> {
   const sourceDir = ledgerDirOf(config);
   const targetDir = resolveTargetDir(parsed.ledgerDir, config);
   const alreadyMigrated = resolve(sourceDir) === resolve(targetDir);
@@ -240,4 +236,17 @@ export async function placement(args: string[], config: WorktreeConfig): Promise
   } finally {
     release?.();
   }
+}
+
+export async function placement(args: string[], config: WorktreeConfig): Promise<void> {
+  if (args[0] === "repair") {
+    await runRepair(args.slice(1), config);
+    return;
+  }
+  const parsed = parseArgs(args);
+  if (parsed === null) {
+    process.exitCode = 1;
+    return;
+  }
+  await runMigrate(parsed, config);
 }

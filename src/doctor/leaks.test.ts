@@ -150,7 +150,7 @@ describe("leaks applicability", () => {
     const root = makeRepo();
     try {
       expect(hasTestFiles(root)).toBe(false);
-      expect(applicableChecks(root)).toEqual(["scratchpad", "intercom"]);
+      expect(applicableChecks(root)).toEqual(["scratchpad", "intercom", "placement"]);
     } finally {
       cleanup(root);
     }

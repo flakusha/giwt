@@ -15,6 +15,7 @@ import { applicableChecks } from "./applicable.ts";
 import { runDepsCheck } from "./deps.ts";
 import { type IntercomCheckOptions, runIntercom } from "./intercom.ts";
 import { runVcsCheck } from "./jj.ts";
+import { runPlacement } from "./placement.ts";
 import { runLint, runTests, runTypecheck } from "./run.ts";
 import { runLeaks, runScratchpad, type ScratchpadCheckOptions } from "./scans.ts";
 import { boundedSpawn, CHECK_TIMEOUT_DEFAULT_MS, defaultSpawn, type SpawnFn } from "./spawn.ts";
@@ -72,6 +73,8 @@ export interface DoctorCheckOptions {
    *  the jsonl backend, the default stale threshold, and `root` as the
    *  checkout whose link is inspected. */
   intercom?: IntercomCheckOptions;
+  /** Placement check inputs. Absent = legacy `<repoRoot>/tree` inside root. */
+  placement?: { repoRoot?: string; treeDir?: string; };
   /** Configured VCS backend; the jj/pijul checks skip unless they match. */
   vcsBackend?: VcsBackendName;
 }
@@ -194,6 +197,15 @@ export async function runDoctorChecks(
             }),
         });
         break;
+      case "placement": {
+        const p = opts.placement;
+        const arg = {
+          repoRoot: p?.repoRoot ?? root,
+          ...(p?.treeDir ? { treeDir: p.treeDir } : {}),
+        };
+        tasks.push({ at, run: () => runPlacement(arg) });
+        break;
+      }
       case "jj":
       case "pijul":
         tasks.push({

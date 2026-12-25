@@ -185,6 +185,7 @@ describe("applicableChecks", () => {
         "deps",
         "scratchpad",
         "intercom",
+        "placement",
       ]);
     } finally {
       cleanup(root);
@@ -195,7 +196,7 @@ describe("applicableChecks", () => {
     const root = makeRepo();
     try {
       // scratchpad + intercom are pure FS — applicable to every repo, empty or not.
-      expect(applicableChecks(root)).toEqual(["scratchpad", "intercom"]);
+      expect(applicableChecks(root)).toEqual(["scratchpad", "intercom", "placement"]);
     } finally {
       cleanup(root);
     }

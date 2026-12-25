@@ -55,5 +55,7 @@ export function applicableChecks(root: string): CheckId[] {
   // Pure FS store/link health — applies wherever giwt runs (init is the
   // only fixer; the check itself never creates anything).
   out.push("intercom");
+  // Pure FS/git plumbing — placement hazards apply wherever giwt runs.
+  out.push("placement");
   return out;
 }

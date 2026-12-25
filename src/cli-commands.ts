@@ -224,7 +224,7 @@ export const commands: Record<string, CommandHandler> = {
   },
   "placement": {
     description:
-      "Placement migration: copy ledger/backup state files to the target ledger dir (dry-run report; --apply executes under lock, worktree moves stay plan-only)",
+      "Placement: migrate ledger/backup state (dry-run; --apply under lock) or repair moved worktrees (git worktree repair + .git normalize)",
     run: placement,
   },
   "prs": {

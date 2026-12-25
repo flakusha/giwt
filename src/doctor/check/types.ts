@@ -16,6 +16,7 @@ export type CheckId =
   | "scratchpad"
   | "deps"
   | "intercom"
+  | "placement"
   | "jj"
   | "pijul";
 
@@ -30,6 +31,7 @@ export const CHECK_IDS: readonly CheckId[] = [
   "scratchpad",
   "deps",
   "intercom",
+  "placement",
   "jj",
   "pijul",
 ];

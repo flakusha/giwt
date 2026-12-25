@@ -14,6 +14,7 @@
  *   todo       TODO/FIXME comments in code (pure FS scan)
  *   leaks      openers of src test files with no teardown (pure FS scan)
  *   deps       lockfile sync warning, gated on package manifest (read-only)
+ *   placement  treeDir in a different git repo / cross-device EXDEV (warn-only)
  *   scratchpad .tmp scratchpad bloat — total bytes, orphan *.tmp count,
  *              oldest artifact age, largest dirs (pure FS, scanScratch)
  *

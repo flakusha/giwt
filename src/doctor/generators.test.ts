@@ -110,6 +110,22 @@ describe("generateOxlint", () => {
     expect(files[0]?.path).toBe(".oxlintrc.json");
     expect(files[0]?.content).toContain("correctness");
     expect(files[0]?.content).toContain("suspicious");
+    expect(files[0]?.content).toContain("\"tree/**\"");
+  });
+
+  it("uses custom inside-repo treeDir rel and omits outside treeDir", () => {
+    const inside = generateOxlint({
+      report: baseReport({ root: "/tmp/x" }),
+      options: { dryRun: true, treeDir: "/tmp/x/trees" },
+    });
+    expect(inside[0]?.content).toContain("\"trees/**\"");
+    expect(inside[0]?.content).not.toContain("\"tree/**\"");
+    const outside = generateOxlint({
+      report: baseReport({ root: "/tmp/x" }),
+      options: { dryRun: true, treeDir: "/tmp/elsewhere/trees" },
+    });
+    expect(outside[0]?.content).not.toContain("trees/**");
+    expect(outside[0]?.content).not.toContain("\"tree/**\"");
   });
 });
 
@@ -164,6 +180,22 @@ describe("generateDprint", () => {
     expect(files).toHaveLength(1);
     expect(files[0]?.path).toBe("dprint.json");
     expect(files[0]?.content).toContain("typescript");
+    expect(files[0]?.content).toContain("\"**/tree/\"");
+  });
+
+  it("uses custom inside-repo treeDir rel and omits outside treeDir", () => {
+    const inside = generateDprint({
+      report: baseReport({ root: "/tmp/x" }),
+      options: { dryRun: true, treeDir: "/tmp/x/trees" },
+    });
+    expect(inside[0]?.content).toContain("\"**/trees/\"");
+    expect(inside[0]?.content).not.toContain("\"**/tree/\"");
+    const outside = generateDprint({
+      report: baseReport({ root: "/tmp/x" }),
+      options: { dryRun: true, treeDir: "/tmp/elsewhere/trees" },
+    });
+    expect(outside[0]?.content).not.toContain("trees/");
+    expect(outside[0]?.content).not.toContain("\"**/tree/\"");
   });
 });
 

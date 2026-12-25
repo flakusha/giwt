@@ -22,6 +22,7 @@ import {
 import { join, resolve, sep } from "node:path";
 import { STATE_FILENAME } from "../backup/state";
 import type { WorktreeConfig } from "../utils/config";
+import { gitSyncQuiet } from "../utils/git";
 import { LEDGER_FILENAME } from "../utils/ledger-core";
 
 export const STATE_FILES = [LEDGER_FILENAME, STATE_FILENAME] as const;
@@ -84,24 +85,87 @@ export function isInside(dir: string, root: string): boolean {
   return d === r || d.startsWith(r + sep);
 }
 
-export function placementWarnings(config: WorktreeConfig): string[] {
-  const out: string[] = [];
-  if (!isInside(config.treeDir, config.repoRoot)) {
-    out.push(
-      `treeDir ${config.treeDir} is outside repoRoot ${config.repoRoot} — `
-        + `backups/snapshots of ${config.repoRoot} will miss worktrees under ${config.treeDir} `
-        + `— include it in backup scope`,
-    );
+export type PlacementHazardKind = "outside-repo" | "different-repo" | "cross-device";
+
+export interface PlacementHazard {
+  kind: PlacementHazardKind;
+  treeDir: string;
+  repoRoot: string;
+  message: string;
+  otherRepoRoot?: string;
+  treeDev?: number;
+  repoDev?: number;
+}
+
+function commonDirOf(dir: string): string {
+  const out = gitSyncQuiet(dir, "rev-parse", "--git-common-dir");
+  return out ? resolve(dir, out) : resolve(dir, ".git");
+}
+
+/** Nearest ancestor (starting at treeDir itself) holding a `.git` entry. */
+function gitBoundaryOf(dir: string): string | null {
+  let cur = resolve(dir);
+  for (;;) {
+    if (existsSync(join(cur, ".git"))) return cur;
+    const parent = resolve(cur, "..");
+    if (parent === cur) return null;
+    cur = parent;
   }
-  const treeDev = devOf(config.treeDir);
-  const repoDev = devOf(config.repoRoot);
+}
+
+/**
+ * Shared placement-hazard core for `placement migrate` warnings and the
+ * doctor `placement` check — one definition so the two never diverge.
+ * `outside-repo` keeps the P1 backup-scope wording; `different-repo`
+ * fires only when treeDir sits inside another git repo; `cross-device`
+ * fires on differing nearest-ancestor stat.dev values (EXDEV risk).
+ */
+export function placementHazards(
+  config: Pick<WorktreeConfig, "repoRoot" | "treeDir">,
+): PlacementHazard[] {
+  const out: PlacementHazard[] = [];
+  const { repoRoot, treeDir } = config;
+  if (!isInside(treeDir, repoRoot)) {
+    out.push({
+      kind: "outside-repo",
+      treeDir,
+      repoRoot,
+      message: `treeDir ${treeDir} is outside repoRoot ${repoRoot} — `
+        + `backups/snapshots of ${repoRoot} will miss worktrees under ${treeDir} `
+        + `— include it in backup scope`,
+    });
+    const boundary = gitBoundaryOf(treeDir);
+    if (boundary !== null && commonDirOf(boundary) !== commonDirOf(resolve(repoRoot))) {
+      out.push({
+        kind: "different-repo",
+        treeDir,
+        repoRoot,
+        otherRepoRoot: boundary,
+        message: `treeDir ${treeDir} is inside a different git repository (${boundary}) `
+          + `— worktrees under it register against that repo, not ${repoRoot}`,
+      });
+    }
+  }
+  const treeDev = devOf(treeDir);
+  const repoDev = devOf(repoRoot);
   if (treeDev !== null && repoDev !== null && treeDev !== repoDev) {
-    out.push(
-      `treeDir ${config.treeDir} is on a different device than repoRoot ${config.repoRoot} `
+    out.push({
+      kind: "cross-device",
+      treeDir,
+      repoRoot,
+      treeDev,
+      repoDev,
+      message: `treeDir ${treeDir} is on a different device than repoRoot ${repoRoot} `
         + `(dev ${treeDev} != ${repoDev}) — EXDEV staging risk for cross-device renames/copies`,
-    );
+    });
   }
   return out;
+}
+
+export function placementWarnings(config: WorktreeConfig): string[] {
+  return placementHazards(config)
+    .filter((h) => h.kind !== "different-repo")
+    .map((h) => h.message);
 }
 
 export function atomicWrite(path: string, bytes: Buffer): void {

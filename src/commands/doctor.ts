@@ -49,6 +49,7 @@ export async function doctor(
   }
 
   const opts = parseArgs(args);
+  opts.treeDir ??= config.treeDir;
   const root = opts.root ?? config.worktreeRoot;
   if (root === config.worktreeRoot && config.worktreeRoot !== config.repoRoot) {
     log(

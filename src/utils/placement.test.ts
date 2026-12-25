@@ -10,6 +10,7 @@
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import {
   existsSync,
+  lstatSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -1109,6 +1110,89 @@ describe("placement migrate (P1)", () => {
         expect(warnings.some((w) => w.includes("include it in backup scope"))).toBe(true);
         expect(warnings.some((w) => w.includes("EXDEV staging risk"))).toBe(true);
       }
+    } finally {
+      teardown(fx);
+    }
+  });
+});
+
+describe("placement repair (P2)", () => {
+  test("symlinked .git: dry-run reports without writing; apply repair+normalize restores rev-parse", async () => {
+    const fx = makeRepo();
+    const restore = () => {
+      delete process.env.GIWT_LEDGER_DIR;
+    };
+    delete process.env.GIWT_LEDGER_DIR;
+    try {
+      git(fx.root, ["branch", "feat-repair"]);
+      const wtPath = join(fx.treeDir, "feat-repair");
+      git(fx.root, ["worktree", "add", "-q", wtPath, "feat-repair"]);
+      const dotGit = join(wtPath, ".git");
+      const admin = readFileSync(dotGit, "utf8").trim().replace(/^gitdir:\s*/, "");
+      rmSync(dotGit);
+      symlinkSync(admin, dotGit);
+      expect(lstatSync(dotGit).isSymbolicLink()).toBe(true);
+      capture();
+      await placement(["repair", "--dry-run"], fx.config);
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(captured()).toContain(wtPath);
+      expect(captured()).toContain("symlink");
+      expect(captured()).toContain("git worktree repair");
+      expect(lstatSync(dotGit).isSymbolicLink()).toBe(true);
+      capture();
+      await placement(["repair"], fx.config);
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(captured()).toContain("normalized: 1");
+      expect(lstatSync(dotGit).isFile()).toBe(true);
+      expect(git(wtPath, ["rev-parse", "--git-dir"])).toContain("feat-repair");
+      expect(git(wtPath, ["rev-parse", "--show-toplevel"])).toBe(wtPath);
+    } finally {
+      restore();
+      teardown(fx);
+    }
+  });
+
+  test("unknown repair flag exits 1 with repair usage", async () => {
+    const fx = makeRepo();
+    const restore = () => {
+      delete process.env.GIWT_LEDGER_DIR;
+    };
+    delete process.env.GIWT_LEDGER_DIR;
+    try {
+      capture();
+      await placement(["repair", "--nope"], fx.config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("unknown flag --nope");
+      expect(captured()).toContain("usage: giwt placement repair");
+    } finally {
+      restore();
+      teardown(fx);
+    }
+  });
+
+  test("dry-run describes missing, stale and malformed .git pointers; bad repoRoot errors", async () => {
+    const fx = makeRepo();
+    try {
+      git(fx.root, ["branch", "feat-desc"]);
+      const wtPath = join(fx.treeDir, "feat-desc");
+      git(fx.root, ["worktree", "add", "-q", wtPath, "feat-desc"]);
+      const dotGit = join(wtPath, ".git");
+      rmSync(dotGit);
+      capture();
+      await placement(["repair", "--dry-run"], fx.config);
+      expect(captured()).toContain("missing");
+      writeFileSync(dotGit, "gitdir: /nonexistent/admin\n");
+      capture();
+      await placement(["repair", "--dry-run"], fx.config);
+      expect(captured()).toContain("regular-file stale");
+      writeFileSync(dotGit, "junk\n");
+      capture();
+      await placement(["repair", "--dry-run"], fx.config);
+      expect(captured()).toContain("malformed");
+      capture();
+      await placement(["repair"], { ...fx.config, repoRoot: join(fx.root, "nope") });
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("placement repair:");
     } finally {
       teardown(fx);
     }
