@@ -14,6 +14,7 @@ import { ledgerDirOf, type WorktreeConfig } from "../utils/config";
 import { getWorktrees } from "../utils/git";
 import { tryAcquireLedgerLock } from "../utils/ledger-lock";
 import { log, outcomeLine, raw } from "../utils/output";
+import { runIncoming } from "./placement-incoming";
 import { runMove } from "./placement-move";
 import { runRepair } from "./placement-repair";
 import {
@@ -45,7 +46,9 @@ function failUsage(message: string): null {
 function parseArgs(args: string[]): ParsedArgs | null {
   const rest = [...args];
   if (rest[0] !== "migrate") {
-    return failUsage(`unknown subcommand '${rest[0] ?? ""}' (expected: migrate, repair, move)`);
+    return failUsage(
+      `unknown subcommand '${rest[0] ?? ""}' (expected: migrate, repair, move, incoming)`,
+    );
   }
   rest.shift();
   let apply = false;
@@ -244,15 +247,15 @@ async function runMigrate(parsed: ParsedArgs, config: WorktreeConfig): Promise<v
   }
 }
 
+const SUBCOMMANDS: Record<string, (args: string[], config: WorktreeConfig) => Promise<void>> = {
+  incoming: runIncoming,
+  move: runMove,
+  repair: runRepair,
+};
+
 export async function placement(args: string[], config: WorktreeConfig): Promise<void> {
-  if (args[0] === "move") {
-    await runMove(args.slice(1), config);
-    return;
-  }
-  if (args[0] === "repair") {
-    await runRepair(args.slice(1), config);
-    return;
-  }
+  const sub = SUBCOMMANDS[args[0] ?? ""];
+  if (sub) return sub(args.slice(1), config);
   const parsed = parseArgs(args);
   if (parsed === null) {
     process.exitCode = 1;

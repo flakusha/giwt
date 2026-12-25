@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 giwt Contributors
 
 import { existsSync, mkdirSync } from "node:fs";
-import { resolve } from "node:path";
+import { dirname, resolve } from "node:path";
 import {
   configureGpgSigningSilently,
   linkWorktreeCredentials,
@@ -48,8 +48,9 @@ export async function bootstrapWorktree(
   { config, wtPath, branch, base, hooksReason }: BootstrapOptions,
 ): Promise<void> {
   assertGitMutationAllowed({ settings: config.settings, where: "giwt worktree bootstrap" });
-  // Ensure tree dir
-  mkdirSync(config.treeDir, { recursive: true });
+  // Ensure the worktree parent dir (config.treeDir normally; a custom
+  // --tree-dir parent otherwise — dirname(wtPath) covers both).
+  mkdirSync(dirname(wtPath), { recursive: true });
 
   const addArgs = base !== undefined
     ? ["worktree", "add", "-b", branch, wtPath, base]

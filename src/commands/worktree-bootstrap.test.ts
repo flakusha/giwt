@@ -40,4 +40,36 @@ describe("bootstrapWorktree backend guard", () => {
       rmSync(repoRoot, { recursive: true, force: true });
     }
   });
+
+  describe("bootstrapWorktree custom tree-dir parent", () => {
+    test("creates the wtPath parent when it is not config.treeDir", async () => {
+      const repoRoot = mkdtempSync(join(scratchRoot(), "giwt-bootstrap-nested-"));
+      const run = (args: string[]) => {
+        const p = Bun.spawnSync(["git", "-C", repoRoot, ...args], {
+          stdout: "pipe",
+          stderr: "pipe",
+        });
+        if (p.exitCode !== 0) throw new Error(p.stderr.toString());
+      };
+      try {
+        run(["init", "-q", "-b", "master", "."]);
+        run(["config", "user.email", "giwt-test@localhost"]);
+        run(["config", "user.name", "giwt test"]);
+        run(["config", "commit.gpgsign", "false"]);
+        run(["commit", "-q", "--allow-empty", "-m", "init"]);
+        run(["branch", "feature"]);
+        const config: WorktreeConfig = {
+          repoRoot,
+          worktreeRoot: repoRoot,
+          treeDir: join(repoRoot, "tree"),
+          settings: DEFAULT_SETTINGS,
+        };
+        const wtPath = join(repoRoot, "deep", "nested", "feat");
+        await bootstrapWorktree({ config, wtPath, branch: "feature", hooksReason: "test" });
+        expect(existsSync(join(wtPath, ".git"))).toBe(true);
+      } finally {
+        rmSync(repoRoot, { recursive: true, force: true });
+      }
+    });
+  });
 });

@@ -38,6 +38,7 @@ import {
   type StateInfo,
   stateInfo,
 } from "../commands/placement-state";
+import { execute as removeWorktree } from "../commands/remove";
 import { report } from "../commands/report";
 import { execute as signCmd } from "../commands/sign";
 import { execute as statusCmd } from "../commands/status";
@@ -1687,6 +1688,23 @@ describe("placement migrate archival (P3)", () => {
     } finally {
       if (saved === undefined) delete process.env.GIWT_LEDGER_DIR;
       else process.env.GIWT_LEDGER_DIR = saved;
+      teardown(fx);
+    }
+  });
+});
+
+describe("placement remove (P4)", () => {
+  test("remove by branch resolves a sibling-placed worktree via porcelain", async () => {
+    const fx = makeRepo();
+    try {
+      git(fx.root, ["branch", "feat-sib"]);
+      const sibPath = join(fx.siblingRoot, "feat-sib");
+      git(fx.root, ["worktree", "add", "-q", sibPath, "feat-sib"]);
+      capture();
+      await removeWorktree(["feat-sib"], fx.config);
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(existsSync(sibPath)).toBe(false);
+    } finally {
       teardown(fx);
     }
   });

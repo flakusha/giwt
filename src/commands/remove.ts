@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 giwt Contributors
 
 import { resolve } from "path";
-import { branchToPath, type WorktreeConfig } from "../utils/config";
+import { branchToPath, findWorktree, type WorktreeConfig } from "../utils/config";
 import { isolatedGitEnv } from "../utils/git";
 import { log, raw } from "../utils/output";
 import {
@@ -46,7 +46,10 @@ export async function execute(args: string[], config: WorktreeConfig): Promise<v
   // no lossy branchToPath inversion. Anything else is treated as a branch.
   let branch: string | null = target;
   let wtPath = resolve(config.treeDir, branchToPath(target));
+  // Branch targets resolve via porcelain too, so a worktree placed
+  // outside treeDir (sibling/custom --tree-dir) is still removable.
   const pathMatched = await registrationFor(config.repoRoot, target);
+  if (!pathMatched) wtPath = findWorktree(target, config) ?? wtPath;
   if (pathMatched) {
     wtPath = resolve(pathMatched.path);
     branch = pathMatched.branch.replace(/^refs\/heads\//, "") || null;
