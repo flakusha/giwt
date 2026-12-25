@@ -10,7 +10,7 @@ import type { GateName } from "../../plan/validate";
 import { runSync } from "../../tickets/sync-index";
 import { ledgerDirOf, type WorktreeConfig } from "../../utils/config";
 import { gitSync, gitSyncQuiet, isolatedGitEnv } from "../../utils/git";
-import { printRecentLedger } from "../../utils/ledger";
+import { legacyLedgerDirOf, printRecentLedger } from "../../utils/ledger";
 import { log, logLevelAtLeast, outcomeLine, raw, section } from "../../utils/output";
 import { activeRun } from "../../utils/runlog";
 import { reconcilePlanPostMerge } from "../scoped-reconcile";
@@ -72,7 +72,7 @@ export async function runFinalize(
   // Shared-state preamble is opt-in (--show-ledger / GIWT_LOG=debug): the
   // ~700 B of pre-step ledger chatter is one `giwt ledger --last 10` away.
   if (args.includes("--show-ledger") || logLevelAtLeast("debug")) {
-    printRecentLedger(ledgerDirOf(config), 10);
+    printRecentLedger(ledgerDirOf(config), 10, legacyLedgerDirOf(config));
   }
   // Step 1: Check worktree clean
   const wtMissing = ensureWorktreeClean(wtPath);

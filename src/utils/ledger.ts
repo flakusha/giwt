@@ -26,7 +26,12 @@
 // read side in ledger-read, write side in ledger-write.
 export { formatRecord, LEDGER_FILENAME, LEDGER_MAX_MSG, LEDGER_MAX_RECORDS } from "./ledger-core";
 export type { LedgerRecord, LedgerRecordView } from "./ledger-core";
-export { LEDGER_DUMP_DEFAULT, printRecentLedger, readLedger } from "./ledger-read";
+export {
+  LEDGER_DUMP_DEFAULT,
+  legacyLedgerDirOf,
+  printRecentLedger,
+  readLedger,
+} from "./ledger-read";
 export {
   appendCommitOutcome,
   appendGripe,

@@ -62,6 +62,7 @@ export {
   LEDGER_DUMP_DEFAULT,
   LEDGER_MAX_MSG,
   LEDGER_MAX_RECORDS,
+  legacyLedgerDirOf,
   printRecentLedger,
   readLedger,
   truncateMsg,

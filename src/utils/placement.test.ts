@@ -7,27 +7,46 @@
  * [paths] ledger_dir when pinned. Real scratch repos (mkdtemp under the
  * repo scratch root) driven by the real git binary.
  */
-import { DEFAULT_SETTINGS } from "./settings";
-import { abort } from "../commands/abort";
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
-import { appendLedger, readLedger } from "./ledger";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
-import { commitWt } from "../commands/commit-wt";
-import { discoverWorktreeDirs } from "./worktree-discovery";
+import { runStatusCommand } from "../backup/orchestrate";
+import { readState } from "../backup/state";
+import { abort } from "../commands/abort";
 import { execute as cleanup } from "../commands/cleanup";
+import { commitWt } from "../commands/commit-wt";
+import { findStagingDirs } from "../commands/finalize/staging-tree";
 import { execute as newBranch } from "../commands/new-branch";
+import { placement } from "../commands/placement";
+import {
+  decideState,
+  describeState,
+  placementWarnings,
+  type StateInfo,
+  stateInfo,
+} from "../commands/placement-state";
+import { report } from "../commands/report";
 import { execute as signCmd } from "../commands/sign";
 import { execute as statusCmd } from "../commands/status";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { findStagingDirs } from "../commands/finalize/staging-tree";
-import { isolatedGitEnv } from "./git";
-import { ledgerDirOf, loadConfig, resolveBranch, type WorktreeConfig } from "./config";
 import { pijulBackend } from "../vcs/pijul";
-import { readState } from "../backup/state";
-import { report } from "../commands/report";
-import { runStatusCommand } from "../backup/orchestrate";
-import { scratchRoot } from "./scratch-tmp";
+import { ledgerDirOf, loadConfig, resolveBranch, type WorktreeConfig } from "./config";
+import { isolatedGitEnv } from "./git";
+import { appendLedger, readLedger } from "./ledger";
+import { tryAcquireLedgerLock } from "./ledger-lock";
 import { setOutputFormat } from "./output";
+import { scratchRoot } from "./scratch-tmp";
+import { DEFAULT_SETTINGS } from "./settings";
+import { discoverWorktreeDirs } from "./worktree-discovery";
 
 let outSpy: { mockRestore: () => void; } | null = null;
 let errSpy: { mockRestore: () => void; } | null = null;
@@ -378,6 +397,32 @@ describe("pijul workspace probe honours [paths] tree", () => {
       teardown(fx);
     }
   });
+
+  test("finds clones under GIWT_TREE_DIR (above TREE_DIR/[paths])", async () => {
+    const fx = makeRepo();
+    const savedGiwt = process.env.GIWT_TREE_DIR;
+    const savedTreeDir = process.env.TREE_DIR;
+    try {
+      const envRoot = join(fx.root, "env-tree");
+      const clone = join(envRoot, "feat-env");
+      mkdirSync(clone, { recursive: true });
+      writeFileSync(
+        join(clone, ".giwt-pijul-clone.json"),
+        JSON.stringify({ root: fx.root, branch: "feat-env" }),
+      );
+      process.env.GIWT_TREE_DIR = envRoot;
+      process.env.TREE_DIR = join(fx.root, "wrong-tree");
+      const workspaces = await pijulBackend.listWorkspaces(fx.root);
+      expect(workspaces.map((w) => w.path)).toContain(clone);
+      expect(workspaces.map((w) => w.branch)).toContain("feat-env");
+    } finally {
+      if (savedGiwt === undefined) delete process.env.GIWT_TREE_DIR;
+      else process.env.GIWT_TREE_DIR = savedGiwt;
+      if (savedTreeDir === undefined) delete process.env.TREE_DIR;
+      else process.env.TREE_DIR = savedTreeDir;
+      teardown(fx);
+    }
+  });
 });
 
 describe("treeDir-only consumers find sibling-placed worktrees", () => {
@@ -670,6 +715,400 @@ describe("GIWT_TREE_DIR precedence (P1)", () => {
       expect(existsSync(join(fx.siblingRoot, "feat-td", ".git"))).toBe(true);
       expect(existsSync(join(fx.treeDir, "feat-td"))).toBe(false);
       expect(existsSync(join(fx.root, "rel-tree", "feat-td2", ".git"))).toBe(true);
+    } finally {
+      teardown(fx);
+    }
+  });
+});
+
+describe("placement migrate (P1)", () => {
+  function ledgerLine(seq: number): string {
+    return JSON.stringify({
+      v: 2,
+      ts: `2026-01-01T00:00:0${seq}Z`,
+      pid: 7,
+      agent: "t:7",
+      cmd: "new",
+      branch: "x",
+      msg: `m${seq}`,
+      state: "finished",
+      seq,
+    });
+  }
+
+  function seedState(treeDir: string): void {
+    writeFileSync(join(treeDir, ".ledger.jsonl"), `${ledgerLine(1)}\n${ledgerLine(2)}\n`);
+    writeFileSync(
+      join(treeDir, ".backup.jsonl"),
+      `${JSON.stringify({ kind: "dump", ts: "2026-01-01T00:00:00Z" })}\n`,
+    );
+  }
+
+  function markers(dir: string): string[] {
+    return existsSync(dir) ? readdirSync(dir).filter((n) => n.startsWith(".migrated-")) : [];
+  }
+
+  function cleanEnv(): () => void {
+    const saved = process.env.GIWT_LEDGER_DIR;
+    delete process.env.GIWT_LEDGER_DIR;
+    return () => {
+      if (saved === undefined) delete process.env.GIWT_LEDGER_DIR;
+      else process.env.GIWT_LEDGER_DIR = saved;
+    };
+  }
+
+  test("dry-run reports sources/targets/seqs and writes nothing", async () => {
+    const fx = makeRepo();
+    const restore = cleanEnv();
+    try {
+      seedState(fx.treeDir);
+      const target = join(fx.root, "migrated-ledger");
+      capture();
+      await placement(["migrate", "--ledger-dir", target], fx.config);
+      const out = captured();
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(out).toContain(`ledgerDir (source): ${fx.treeDir}`);
+      expect(out).toContain(`ledgerDir (target): ${target}`);
+      expect(out).toContain(".ledger.jsonl: exists lines=2 tailSeq=2");
+      expect(out).toContain("would copy .ledger.jsonl");
+      expect(out).toContain("worktree move deferred:");
+      expect(existsSync(target)).toBe(false);
+      expect(markers(fx.treeDir)).toEqual([]);
+    } finally {
+      restore();
+      teardown(fx);
+    }
+  });
+
+  test("apply copies ledger+backup, verifies tail seq, writes marker; second apply no-ops", async () => {
+    const fx = makeRepo();
+    const restore = cleanEnv();
+    try {
+      seedState(fx.treeDir);
+      const target = join(fx.root, "migrated-ledger");
+      capture();
+      await placement(["migrate", "--apply", "--ledger-dir", target], fx.config);
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(captured()).toContain("verified: .ledger.jsonl");
+      const sourceLedger = readFileSync(join(fx.treeDir, ".ledger.jsonl"), "utf8");
+      expect(readFileSync(join(target, ".ledger.jsonl"), "utf8")).toBe(sourceLedger);
+      expect(existsSync(join(target, ".backup.jsonl"))).toBe(true);
+      expect(readFileSync(join(fx.treeDir, ".ledger.jsonl"), "utf8")).toBe(sourceLedger);
+      const found = markers(fx.treeDir);
+      expect(found).toHaveLength(1);
+      expect(readFileSync(join(fx.treeDir, found[0]!), "utf8")).toContain(`target=${target}`);
+      capture();
+      await placement(["migrate", "--apply", "--ledger-dir", target], fx.config);
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(captured()).toContain("nothing to copy");
+      expect(markers(fx.treeDir)).toHaveLength(1);
+    } finally {
+      restore();
+      teardown(fx);
+    }
+  });
+
+  test("apply refuses to clobber a newer target (no marker, exit 1)", async () => {
+    const fx = makeRepo();
+    const restore = cleanEnv();
+    try {
+      seedState(fx.treeDir);
+      const target = join(fx.root, "migrated-ledger");
+      mkdirSync(target, { recursive: true });
+      const newer = `${ledgerLine(1)}\n${ledgerLine(2)}\n${ledgerLine(9)}\n`;
+      writeFileSync(join(target, ".ledger.jsonl"), newer);
+      capture();
+      await placement(["migrate", "--apply", "--ledger-dir", target], fx.config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("refusing to clobber newer target .ledger.jsonl");
+      expect(readFileSync(join(target, ".ledger.jsonl"), "utf8")).toBe(newer);
+      expect(markers(fx.treeDir)).toEqual([]);
+    } finally {
+      restore();
+      teardown(fx);
+    }
+  });
+
+  test("dual-read merges legacy ledger deduped and sorted", () => {
+    const fx = makeRepo();
+    try {
+      const primary = join(fx.root, "primary-ledger");
+      mkdirSync(primary, { recursive: true });
+      const seq3 = ledgerLine(3);
+      writeFileSync(join(primary, ".ledger.jsonl"), `${ledgerLine(1)}\n${seq3}\n`);
+      writeFileSync(join(fx.treeDir, ".ledger.jsonl"), `${ledgerLine(2)}\n${seq3}\n{corrupt\n`);
+      const records = readLedger(primary, 10, fx.treeDir);
+      expect(records.map((r) => r.seq)).toEqual([1, 2, 3]);
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("dry-run warns when treeDir is outside repoRoot", async () => {
+    const fx = makeRepo();
+    const restore = cleanEnv();
+    try {
+      const config = { ...fx.config, treeDir: fx.siblingRoot };
+      capture();
+      await placement(["migrate"], config);
+      const out = captured();
+      expect(out).toContain(`warning: treeDir ${fx.siblingRoot} is outside repoRoot ${fx.root}`);
+      expect(out).toContain(`will miss worktrees under ${fx.siblingRoot}`);
+      expect(out).toContain("include it in backup scope");
+    } finally {
+      restore();
+      teardown(fx);
+    }
+  });
+
+  test("already-migrated (target==source) is a no-op in dry-run and apply", async () => {
+    const fx = makeRepo();
+    const restore = cleanEnv();
+    try {
+      seedState(fx.treeDir);
+      const before = readFileSync(join(fx.treeDir, ".ledger.jsonl"), "utf8");
+      capture();
+      await placement(["migrate"], fx.config);
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(captured()).toContain("already migrated");
+      capture();
+      await placement(["migrate", "--apply"], fx.config);
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(captured()).toContain("already migrated");
+      expect(markers(fx.treeDir)).toEqual([]);
+      expect(readFileSync(join(fx.treeDir, ".ledger.jsonl"), "utf8")).toBe(before);
+    } finally {
+      restore();
+      teardown(fx);
+    }
+  });
+
+  test("usage errors exit 1 naming usage (bad subcommand, unknown flag, missing --ledger-dir value)", async () => {
+    const fx = makeRepo();
+    const restore = cleanEnv();
+    try {
+      capture();
+      await placement(["bogus"], fx.config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("unknown subcommand 'bogus'");
+      expect(captured()).toContain("usage: giwt placement migrate");
+      process.exitCode = 0;
+      capture();
+      await placement(["migrate", "--nope"], fx.config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("unknown flag '--nope'");
+      process.exitCode = 0;
+      capture();
+      await placement(["migrate", "--ledger-dir"], fx.config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("--ledger-dir requires a path");
+      process.exitCode = 0;
+      capture();
+      await placement([], fx.config);
+      expect(process.exitCode).toBe(1);
+      expect(captured()).toContain("unknown subcommand ''");
+    } finally {
+      restore();
+      teardown(fx);
+    }
+  });
+
+  test("--ledger-dir= form and env/config/settings resolution pick the target", async () => {
+    const fx = makeRepo();
+    const restore = cleanEnv();
+    try {
+      seedState(fx.treeDir);
+      const eqTarget = join(fx.root, "eq-ledger");
+      capture();
+      await placement(["migrate", `--ledger-dir=${eqTarget}`], fx.config);
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(captured()).toContain(`ledgerDir (target): ${eqTarget}`);
+      const envTarget = join(fx.root, "env-ledger");
+      process.env.GIWT_LEDGER_DIR = envTarget;
+      capture();
+      await placement(["migrate"], fx.config);
+      expect(captured()).toContain(`ledgerDir (target): ${envTarget}`);
+      delete process.env.GIWT_LEDGER_DIR;
+      const pinned = { ...fx.config, ledgerDir: join(fx.root, "pinned-ledger") };
+      capture();
+      await placement(["migrate"], pinned);
+      expect(captured()).toContain(`ledgerDir (target): ${join(fx.root, "pinned-ledger")}`);
+      const settingsConfig = {
+        ...fx.config,
+        settings: {
+          ...DEFAULT_SETTINGS,
+          paths: { ...DEFAULT_SETTINGS.paths, ledgerDir: ".giwt-state" },
+        },
+      };
+      capture();
+      await placement(["migrate"], settingsConfig);
+      expect(captured()).toContain(`ledgerDir (target): ${join(fx.root, ".giwt-state")}`);
+    } finally {
+      restore();
+      teardown(fx);
+    }
+  });
+
+  test("apply fails loudly when the ledger lock is busy (no copy, no marker)", async () => {
+    const fx = makeRepo();
+    const restore = cleanEnv();
+    try {
+      seedState(fx.treeDir);
+      const target = join(fx.root, "migrated-ledger");
+      const release = tryAcquireLedgerLock(fx.treeDir);
+      expect(release).not.toBeNull();
+      try {
+        capture();
+        await placement(["migrate", "--apply", "--ledger-dir", target], fx.config);
+        expect(process.exitCode).toBe(1);
+        expect(captured()).toContain("ledger lock busy");
+        expect(existsSync(target)).toBe(false);
+        expect(markers(fx.treeDir)).toEqual([]);
+      } finally {
+        release?.();
+      }
+    } finally {
+      restore();
+      teardown(fx);
+    }
+  });
+
+  test("dry-run buckets worktrees as main/legacy-tree/treeDir/elsewhere", async () => {
+    const fx = makeRepo();
+    const restore = cleanEnv();
+    const elsewhereRoot = join(dirname(fx.root), `${basename(fx.root)}-elsewhere`);
+    try {
+      const config = { ...fx.config, treeDir: fx.siblingRoot };
+      git(fx.root, ["branch", "feat-legacy"]);
+      git(fx.root, ["branch", "feat-configured"]);
+      git(fx.root, ["branch", "feat-elsewhere"]);
+      const legacyPath = join(fx.treeDir, "feat-legacy");
+      const configuredPath = join(fx.siblingRoot, "feat-configured");
+      const elsewherePath = join(elsewhereRoot, "feat-elsewhere");
+      mkdirSync(elsewhereRoot, { recursive: true });
+      git(fx.root, ["worktree", "add", "-q", legacyPath, "feat-legacy"]);
+      git(fx.root, ["worktree", "add", "-q", configuredPath, "feat-configured"]);
+      git(fx.root, ["worktree", "add", "-q", elsewherePath, "feat-elsewhere"]);
+      capture();
+      await placement(["migrate"], config);
+      const out = captured();
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(out).toContain("[main]");
+      expect(out).toContain(`[legacy-tree] feat-legacy ${legacyPath}`);
+      expect(out).toContain(`[treeDir] feat-configured ${configuredPath}`);
+      expect(out).toContain(`[elsewhere] feat-elsewhere ${elsewherePath}`);
+      expect(out).toContain(
+        `worktree move deferred: giwt git worktree move ${legacyPath} ${
+          join(fx.siblingRoot, "feat-legacy")
+        } per tree, then repair`,
+      );
+    } finally {
+      restore();
+      rmSync(elsewhereRoot, { recursive: true, force: true });
+      teardown(fx);
+    }
+  });
+
+  test("dry-run still reports when porcelain fails (non-git repoRoot)", async () => {
+    const fx = makeRepo();
+    const restore = cleanEnv();
+    const notRepo = join(dirname(fx.root), `${basename(fx.root)}-notrepo`);
+    try {
+      mkdirSync(notRepo, { recursive: true });
+      const config = { ...fx.config, repoRoot: notRepo };
+      capture();
+      await placement(["migrate"], config);
+      expect(process.exitCode ?? 0).toBe(0);
+      expect(captured()).toContain("placement migrate report");
+      expect(captured()).toContain("worktrees:");
+    } finally {
+      restore();
+      rmSync(notRepo, { recursive: true, force: true });
+      teardown(fx);
+    }
+  });
+
+  test("state helpers: corrupt/missing/unreadable state, decide branches, describe", () => {
+    const fx = makeRepo();
+    try {
+      expect(stateInfo(fx.treeDir, ".ledger.jsonl")).toEqual({
+        exists: false,
+        lines: 0,
+        tailSeq: null,
+        comparable: -1,
+      });
+      writeFileSync(join(fx.treeDir, ".ledger.jsonl"), `${ledgerLine(4)}\n{corrupt\n`);
+      expect(stateInfo(fx.treeDir, ".ledger.jsonl").tailSeq).toBe(4);
+      const unreadable = join(fx.root, "unreadable");
+      mkdirSync(join(unreadable, ".ledger.jsonl"), { recursive: true });
+      expect(stateInfo(unreadable, ".ledger.jsonl")).toEqual({
+        exists: true,
+        lines: 0,
+        tailSeq: null,
+        comparable: -1,
+      });
+      const info = (comparable: number): StateInfo => ({
+        exists: true,
+        lines: comparable,
+        tailSeq: comparable,
+        comparable,
+      });
+      const missing: StateInfo = { exists: false, lines: 0, tailSeq: null, comparable: -1 };
+      expect(decideState(missing, info(1))).toBe("skip");
+      expect(decideState(info(2), missing)).toBe("copy");
+      expect(decideState(info(2), info(3))).toBe("refuse");
+      expect(decideState(info(2), info(2))).toBe("skip");
+      expect(decideState(info(3), info(2))).toBe("copy");
+      expect(describeState(".ledger.jsonl", missing)).toBe(".ledger.jsonl: missing");
+      expect(describeState(".backup.jsonl", info(2))).toBe(
+        ".backup.jsonl: exists lines=2 tailSeq=2",
+      );
+      expect(
+        describeState(".backup.jsonl", { exists: true, lines: 2, tailSeq: null, comparable: 2 }),
+      )
+        .toBe(".backup.jsonl: exists lines=2 tailSeq=n/a");
+    } finally {
+      teardown(fx);
+    }
+  });
+
+  test("apply surfaces atomic-write failures (ENOSPC) and releases the lock", async () => {
+    const fx = makeRepo();
+    const restore = cleanEnv();
+    try {
+      if (existsSync("/dev/full")) {
+        seedState(fx.treeDir);
+        const target = join(fx.root, "migrated-ledger");
+        mkdirSync(target, { recursive: true });
+        const tmpLink = join(target, `.ledger.jsonl.tmp-${process.pid}`);
+        symlinkSync("/dev/full", tmpLink);
+        capture();
+        await expect(placement(["migrate", "--apply", "--ledger-dir", target], fx.config)).rejects
+          .toThrow();
+        expect(existsSync(tmpLink)).toBe(false);
+        expect(markers(fx.treeDir)).toEqual([]);
+        const rel = tryAcquireLedgerLock(fx.treeDir);
+        expect(rel).not.toBeNull();
+        rel?.();
+      }
+    } finally {
+      restore();
+      teardown(fx);
+    }
+  });
+
+  test("placementWarnings: ancestor-walk for missing treeDir and EXDEV push", () => {
+    const fx = makeRepo();
+    try {
+      expect(placementWarnings({ ...fx.config, treeDir: join(fx.root, "nope", "deep") })).toEqual(
+        [],
+      );
+      const shm = "/dev/shm";
+      if (existsSync(shm) && statSync(shm).dev !== statSync(fx.root).dev) {
+        const warnings = placementWarnings({ ...fx.config, treeDir: shm });
+        expect(warnings.some((w) => w.includes("include it in backup scope"))).toBe(true);
+        expect(warnings.some((w) => w.includes("EXDEV staging risk"))).toBe(true);
+      }
     } finally {
       teardown(fx);
     }

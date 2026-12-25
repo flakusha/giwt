@@ -44,6 +44,7 @@ import { lock } from "./commands/lock";
 import { merge } from "./commands/merge";
 import { execute as newBranchCmd } from "./commands/new-branch";
 import { pijulPassthrough } from "./commands/pijul";
+import { placement } from "./commands/placement";
 import { plan } from "./commands/plan";
 import { execute as prsCmd } from "./commands/prs";
 import { rebase } from "./commands/rebase";
@@ -220,6 +221,11 @@ export const commands: Record<string, CommandHandler> = {
   "plan": {
     description: "Plan tooling — code map, docs, link check, validate",
     run: plan,
+  },
+  "placement": {
+    description:
+      "Placement migration: copy ledger/backup state files to the target ledger dir (dry-run report; --apply executes under lock, worktree moves stay plan-only)",
+    run: placement,
   },
   "prs": {
     description: "Create worktrees for open PRs",

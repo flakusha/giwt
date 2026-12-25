@@ -14,6 +14,7 @@ import {
   LEDGER_DUMP_DEFAULT,
   LEDGER_MAX_RECORDS,
   type LedgerRecordView,
+  legacyLedgerDirOf,
   readLedger,
 } from "../utils/ledger";
 import { log, raw } from "../utils/output";
@@ -82,7 +83,10 @@ export async function ledger(
 ): Promise<void> {
   const { json, last, filter } = parseLedgerArgs(args);
 
-  const records = applyFilter(readLedger(ledgerDirOf(config), last), filter);
+  const records = applyFilter(
+    readLedger(ledgerDirOf(config), last, legacyLedgerDirOf(config)),
+    filter,
+  );
   if (json) {
     raw(JSON.stringify(records, null, 2));
     return;

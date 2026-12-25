@@ -65,3 +65,24 @@ export function withLedgerLock<T>(treeDir: string, fn: () => T): T {
     return fn();
   }
 }
+
+/**
+ * Single-attempt strict acquire: returns an idempotent release fn, or null
+ * when the lock is already held (or the dir is unusable). Load-bearing
+ * mutations (placement migrate) use this instead of withLedgerLock's
+ * bounded-wait-then-proceed fallback so a busy lock fails loudly.
+ */
+export function tryAcquireLedgerLock(treeDir: string): (() => void) | null {
+  const lockPath = join(treeDir, LOCK_DIRNAME);
+  try {
+    mkdirSync(lockPath);
+  } catch {
+    return null;
+  }
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    rmSync(lockPath, { recursive: true, force: true });
+  };
+}
