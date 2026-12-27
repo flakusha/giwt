@@ -224,7 +224,7 @@ export const commands: Record<string, CommandHandler> = {
   },
   "placement": {
     description:
-      "Placement: migrate ledger/backup state (dry-run; --apply under lock + archive), repair moved worktrees (git worktree repair + .git normalize), move a worktree to treeDir/--to, report incoming drop zones (read-only), or intake a bundle into an incoming worktree with provenance",
+      "Placement: migrate ledger/backup state (dry-run; --apply under lock + archive), repair moved worktrees (git worktree repair + .git normalize), move a worktree to treeDir/--to, report incoming drop zones (read-only), intake a bundle into an incoming worktree with provenance, or export an asset pack from a worktree",
     run: placement,
   },
   "prs": {

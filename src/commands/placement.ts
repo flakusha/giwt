@@ -2,8 +2,7 @@
 // SPDX-FileCopyrightText: 2026 giwt Contributors
 
 /**
- * `giwt placement migrate|repair|move|incoming|intake` — migrate copies state
- * files to the target ledger dir under lock; default dry-run. Ledger-visible.
+ * `giwt placement migrate|repair|move|incoming|intake|export` — migrate copies state files under lock; dry-run default.
  */
 
 import { existsSync, mkdirSync, readFileSync } from "node:fs";
@@ -12,6 +11,7 @@ import { ledgerDirOf, type WorktreeConfig } from "../utils/config";
 import { getWorktrees } from "../utils/git";
 import { tryAcquireLedgerLock } from "../utils/ledger-lock";
 import { log, outcomeLine, raw } from "../utils/output";
+import { runExport } from "./placement-export";
 import { runIncoming } from "./placement-incoming";
 import { runIntake } from "./placement-intake";
 import { runMove } from "./placement-move";
@@ -247,6 +247,7 @@ async function runMigrate(parsed: ParsedArgs, config: WorktreeConfig): Promise<v
 }
 
 const SUBCOMMANDS: Record<string, (args: string[], config: WorktreeConfig) => Promise<void>> = {
+  export: runExport,
   incoming: runIncoming,
   intake: runIntake,
   move: runMove,
