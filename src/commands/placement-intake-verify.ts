@@ -199,11 +199,16 @@ export interface Parsed {
   machine?: string;
   signature?: string;
   requireSignature: boolean;
+  /** Patch-series vector: directory of .patch files (mutually exclusive with bundle). */
+  series?: string;
+  base?: string;
 }
 
 export function parseArgs(args: string[]): Parsed | null {
   const positional: string[] = [];
   let remote: string | undefined;
+  let series: string | undefined;
+  let base: string | undefined;
   let principal: string | undefined;
   let machine: string | undefined;
   let signature: string | undefined;
@@ -219,15 +224,19 @@ export function parseArgs(args: string[]): Parsed | null {
     else if ((v = value("--machine")) !== undefined) machine = v;
     else if ((v = value("--signature")) !== undefined) signature = v;
     else if ((v = value("--remote")) !== undefined) remote = v;
+    else if ((v = value("--series")) !== undefined) series = v;
+    else if ((v = value("--base")) !== undefined) base = v;
     else if (arg === "--require-signature") requireSignature = true;
     else if (arg.startsWith("-")) return null;
     else positional.push(arg);
   }
-  const bad = principal === "" || machine === "" || signature === "" || remote === "";
+  const bad = principal === "" || machine === "" || signature === "" || remote === ""
+    || series === "" || base === "";
   if (bad) return null;
   if (remote !== undefined) {
     if (
-      positional.length !== 1 || positional[0] === "" || signature !== undefined || requireSignature
+      positional.length !== 1 || positional[0] === "" || series !== undefined || base !== undefined
+      || signature !== undefined || requireSignature
     ) return null;
     return {
       remote,
@@ -237,7 +246,17 @@ export function parseArgs(args: string[]): Parsed | null {
       ...(machine !== undefined && { machine }),
     };
   }
-  if (positional.length !== 1 || positional[0] === "") return null;
+  if (series !== undefined) {
+    if (positional.length !== 0 || signature !== undefined || requireSignature) return null;
+    return {
+      requireSignature,
+      series,
+      ...(base !== undefined && { base }),
+      ...(principal !== undefined && { principal }),
+      ...(machine !== undefined && { machine }),
+    };
+  }
+  if (positional.length !== 1 || positional[0] === "" || base !== undefined) return null;
   return {
     bundle: positional[0]!,
     requireSignature,

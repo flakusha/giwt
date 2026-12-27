@@ -26,11 +26,13 @@ export interface IntakeRecord {
   received_at: string;
   received_by: string;
   source: {
-    kind: "bundle" | "fetch";
+    kind: "bundle" | "fetch" | "patch-series";
     principal: string;
     machine: string;
     uri: string;
     bundle_sha256: string | null;
+    /** Patch-series vector only: sha256 over concatenated per-patch sha256 hexes. */
+    series_sha256?: string;
     signature: { status: string; signer?: string; key_id?: string; };
   };
   refs: {
@@ -40,7 +42,14 @@ export interface IntakeRecord {
     base_sha: string | null;
     stale_by: number | null;
   };
-  verification: { bundle_verify: string; fsck: string; path_audit: string; size_bytes: number; };
+  verification: {
+    bundle_verify: string;
+    fsck: string;
+    path_audit: string;
+    size_bytes: number;
+    /** Patch-series vector only: tree sha of the applied series. */
+    applied_tree?: string;
+  };
   target?: { branch: string; worktree_path: string; placement: string; };
   state: string;
   reject_reason: string | null;
@@ -59,9 +68,13 @@ export function findReceivedId(recordPath: string, sha: string): string | null {
       const rec = JSON.parse(line) as {
         id?: string;
         state?: string;
-        source?: { bundle_sha256?: string; };
+        source?: { bundle_sha256?: string | null; series_sha256?: string; };
       };
-      if (rec.state === "worktree-created" && rec.source?.bundle_sha256 === sha && rec.id) {
+      if (
+        rec.state === "worktree-created"
+        && (rec.source?.bundle_sha256 === sha || rec.source?.series_sha256 === sha)
+        && rec.id
+      ) {
         return rec.id;
       }
     } catch { /* skip malformed line */ }
