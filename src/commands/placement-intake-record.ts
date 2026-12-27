@@ -26,11 +26,11 @@ export interface IntakeRecord {
   received_at: string;
   received_by: string;
   source: {
-    kind: "bundle";
+    kind: "bundle" | "fetch";
     principal: string;
     machine: string;
     uri: string;
-    bundle_sha256: string;
+    bundle_sha256: string | null;
     signature: { status: string; signer?: string; key_id?: string; };
   };
   refs: {

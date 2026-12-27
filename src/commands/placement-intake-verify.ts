@@ -65,7 +65,7 @@ function listHeads(repoRoot: string, bundlePath: string): { sha: string; ref: st
   return heads;
 }
 
-function auditTree(scratch: string, headSha: string): void {
+export function auditTree(scratch: string, headSha: string): void {
   const r = runGit(scratch, ["ls-tree", "-r", "-z", headSha]);
   if (r.code !== 0) {
     throw new IntakeReject("path_audit", `ls-tree failed: ${r.err || "unknown error"}`);
@@ -192,7 +192,9 @@ export function removeScratch(scratch: string): void {
   rmSync(scratch, { recursive: true, force: true });
 }
 export interface Parsed {
-  bundle: string;
+  bundle?: string;
+  remote?: string;
+  ref?: string;
   principal?: string;
   machine?: string;
   signature?: string;
@@ -200,7 +202,8 @@ export interface Parsed {
 }
 
 export function parseArgs(args: string[]): Parsed | null {
-  let bundle: string | undefined;
+  const positional: string[] = [];
+  let remote: string | undefined;
   let principal: string | undefined;
   let machine: string | undefined;
   let signature: string | undefined;
@@ -215,13 +218,28 @@ export function parseArgs(args: string[]): Parsed | null {
     if ((v = value("--principal")) !== undefined) principal = v;
     else if ((v = value("--machine")) !== undefined) machine = v;
     else if ((v = value("--signature")) !== undefined) signature = v;
+    else if ((v = value("--remote")) !== undefined) remote = v;
     else if (arg === "--require-signature") requireSignature = true;
-    else if (arg.startsWith("-") || bundle !== undefined) return null;
-    else bundle = arg;
+    else if (arg.startsWith("-")) return null;
+    else positional.push(arg);
   }
-  if (bundle === undefined || principal === "" || machine === "" || signature === "") return null;
+  const bad = principal === "" || machine === "" || signature === "" || remote === "";
+  if (bad) return null;
+  if (remote !== undefined) {
+    if (
+      positional.length !== 1 || positional[0] === "" || signature !== undefined || requireSignature
+    ) return null;
+    return {
+      remote,
+      ref: positional[0]!,
+      requireSignature,
+      ...(principal !== undefined && { principal }),
+      ...(machine !== undefined && { machine }),
+    };
+  }
+  if (positional.length !== 1 || positional[0] === "") return null;
   return {
-    bundle,
+    bundle: positional[0]!,
     requireSignature,
     ...(principal !== undefined && { principal }),
     ...(machine !== undefined && { machine }),

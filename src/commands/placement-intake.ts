@@ -3,8 +3,9 @@
 
 /**
  * `giwt placement intake <bundle-file> [--principal <p>] [--machine <m>]
- * [--signature <sigfile>] [--require-signature]` — BUNDLE vector only
- * (fetch/patch-series are named deferrals, not promised here). All
+ * [--signature <sigfile>] [--require-signature]` — BUNDLE vector;
+ * `--remote <name-or-url> <ref>` dispatches to placement-intake-fetch.
+ * All
  * verification happens in quarantine scratch before any project-repo
  * write; success creates `incoming/<principal>-<head7>` + a worktree at
  * the configured placement, and appends one provenance line to
@@ -17,6 +18,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { branchToPath, ledgerDirOf, type WorktreeConfig } from "../utils/config";
 import { log, outcomeLine, raw } from "../utils/output";
 import { scratchRoot } from "../utils/scratch-tmp";
+import { runFetchIntake } from "./placement-intake-fetch";
 import {
   appendIntakeRecord,
   findReceivedId,
@@ -37,7 +39,7 @@ import {
 import { bootstrapWorktree } from "./worktree-bootstrap";
 
 export const INTAKE_USAGE =
-  "usage: giwt placement intake <bundle-file> [--principal <p>] [--machine <m>] [--signature <sigfile>] [--require-signature]";
+  "usage: giwt placement intake <bundle-file> [--principal <p>] [--machine <m>] [--signature <sigfile>] [--require-signature] | giwt placement intake --remote <name-or-url> <ref> [--principal <p>] [--machine <m>]";
 
 /** Receive-side size cap: bundles above this are rejected before verify. */
 export const INTAKE_CAP_BYTES = 512 * 1024 * 1024;
@@ -49,7 +51,8 @@ export async function runIntake(args: string[], config: WorktreeConfig): Promise
     process.exitCode = 1;
     return;
   }
-  const bundlePath = resolve(parsed.bundle);
+  if (parsed.remote !== undefined) return runFetchIntake(parsed, config);
+  const bundlePath = resolve(parsed.bundle!);
   let size: number;
   try {
     if (!statSync(bundlePath).isFile()) throw new Error("not a file");
