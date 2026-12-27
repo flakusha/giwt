@@ -4,8 +4,8 @@
 /**
  * `giwt placement intake <bundle-file> [--principal <p>] [--machine <m>]
  * [--signature <sigfile>] [--require-signature]` — BUNDLE vector;
- * `--remote <name-or-url> <ref>` dispatches to placement-intake-fetch.
- * All
+ * `--remote <name-or-url> <ref>` dispatches to placement-intake-fetch;
+ * `--series <dir>` dispatches to placement-intake-patch. All
  * verification happens in quarantine scratch before any project-repo
  * write; success creates `incoming/<principal>-<head7>` + a worktree at
  * the configured placement, and appends one provenance line to
@@ -19,6 +19,7 @@ import { branchToPath, ledgerDirOf, type WorktreeConfig } from "../utils/config"
 import { log, outcomeLine, raw } from "../utils/output";
 import { scratchRoot } from "../utils/scratch-tmp";
 import { runFetchIntake } from "./placement-intake-fetch";
+import { runPatchIntake } from "./placement-intake-patch";
 import {
   appendIntakeRecord,
   findReceivedId,
@@ -37,21 +38,6 @@ import {
   verifySignature,
 } from "./placement-intake-verify";
 import { bootstrapWorktree } from "./worktree-bootstrap";
-
-import { runPatchIntake } from "./placement-intake-patch";
-
-// SPDX-License-Identifier: AGPL-3.0-or-later
-// SPDX-FileCopyrightText: 2026 giwt Contributors
-/**
- * `giwt placement intake <bundle-file> [--principal <p>] [--machine <m>]
- * [--signature <sigfile>] [--require-signature]` — BUNDLE vector;
- * `--remote <name-or-url> <ref>` dispatches to placement-intake-fetch;
- * `--series <dir>` dispatches to placement-intake-patch. All
- * verification happens in quarantine scratch before any project-repo
- * write; success creates `incoming/<principal>-<head7>` + a worktree at
- * the configured placement, and appends one provenance line to
- * `<ledgerDir>/.incoming.jsonl` under the strict ledger lock.
- */
 
 export const INTAKE_USAGE =
   "usage: giwt placement intake <bundle-file> [--principal <p>] [--machine <m>] [--signature <sigfile>] [--require-signature] | giwt placement intake --remote <name-or-url> <ref> [--principal <p>] [--machine <m>] | giwt placement intake --series <dir> [--base <ref>] [--principal <p>] [--machine <m>]";
